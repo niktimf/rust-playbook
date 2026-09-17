@@ -1,0 +1,9 @@
+{
+  "name": "rust-playbook",
+  "description": "Personal Rust playbook for Claude Code: type-driven design, functional core / imperative shell, FP style and a fixed testing stack — as rules, skills, reference code and toolchain templates",
+  "author": {
+    "name": "nikita"
+  },
+  "repository": "https://github.com/niktimf/rust-playbook",
+  "keywords": ["rust", "conventions", "type-driven-design", "functional-core"]
+}

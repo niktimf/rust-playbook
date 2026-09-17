@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "niktimf",
+  "description": "Personal Claude Code plugins by niktimf",
+  "owner": {
+    "name": "nikita"
+  },
+  "plugins": [
+    {
+      "name": "rust-playbook",
+      "description": "Personal Rust playbook: type-driven design, functional core, FP style, testing stack",
+      "source": "./"
+    }
+  ]
+}

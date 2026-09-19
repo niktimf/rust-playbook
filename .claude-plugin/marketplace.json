@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "niktimf",
-  "description": "Personal Claude Code plugins by niktimf",
+  "description": "Personal agent plugins by niktimf",
   "owner": {
     "name": "nikita"
   },

@@ -1,6 +1,6 @@
 {
   "name": "rust-playbook",
-  "description": "Personal Rust playbook for Claude Code: type-driven design, functional core / imperative shell, FP style and a fixed testing stack — as rules, skills, reference code and toolchain templates",
+  "description": "Personal Rust playbook for Claude Code and Codex: type-driven design, functional core / imperative shell, FP style and a fixed testing stack — as rules, skills, reference code and toolchain templates",
   "author": {
     "name": "nikita"
   },

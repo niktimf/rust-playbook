@@ -1,0 +1,31 @@
+{
+  "name": "rust-playbook",
+  "version": "0.1.0",
+  "description": "Personal Rust playbook: type-driven design, functional core, FP style, and testing conventions",
+  "author": {
+    "name": "nikita",
+    "url": "https://github.com/niktimf"
+  },
+  "repository": "https://github.com/niktimf/rust-playbook",
+  "keywords": [
+    "rust",
+    "conventions",
+    "type-driven-design",
+    "functional-core"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Rust Playbook",
+    "shortDescription": "Personal conventions for Rust development",
+    "longDescription": "Apply type-driven design, functional-core architecture, FP style, and testing conventions to Rust projects.",
+    "developerName": "nikita",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Apply Rust Playbook conventions to this Rust task."
+    ]
+  }
+}

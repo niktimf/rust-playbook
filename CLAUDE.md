@@ -1,6 +1,7 @@
 # rust-playbook — как работать в этом репозитории
 
-Это личные Rust-конвенции автора, упакованные как плагин Claude Code. Полный
+Это личные Rust-конвенции автора, упакованные как общий плагин Claude Code и
+Codex. Полный
 контекст решений, дорожная карта и открытые вопросы — в
 `docs/superpowers/specs/2026-09-17-rust-playbook-design.md`. Прочитай спеку
 перед любой содержательной работой.
@@ -22,7 +23,8 @@
 - `templates/` — эталонные конфиги тулчейна: lints, `clippy.toml`, `deny.toml`,
   CI.
 - `rules/rust.md` — always-on ядро, ≤ ~200 строк, только отклонения от дефолта.
-- `skills/<имя>/` — `SKILL.md` с карточками; статьи целиком — в `references/`.
+- `skills/<имя>/` — общий для Claude Code и Codex `SKILL.md` с карточками;
+  статьи целиком — в `references/`.
 - `reference/` — эталонный Cargo-крейт; обязан собираться и проходить тесты.
 - `agents/`, `hooks/` — ревьюер и hooks. Каждый `.md` в `agents/` считается
   определением агента, README туда не класть.
@@ -36,8 +38,11 @@
 
 - Исключение — отдельное условие с наблюдаемым признаком. Никаких «если не
   нужно».
-- `description` у skill: только `Use when …`, по-английски, без пересказа
-  содержимого.
+- Frontmatter каждого skill обязательно содержит `name` и `description`.
+  `name` совпадает с именем каталога; `description` — только `Use when …`,
+  по-английски, без пересказа содержимого.
+- Тело skill не должно называть Claude или Codex, если инструкция не относится
+  только к одному из них.
 - Один отличный пример из реального кода вместо нескольких средних.
 
 ## Язык и коммиты
@@ -52,6 +57,9 @@ Conventional Commits.
 # перед каждым коммитом; обе команды должны завершиться с кодом 0
 claude plugin validate .
 claude plugin validate .claude-plugin/plugin.json
+
+# Codex compatibility manifest
+python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
 
 claude --plugin-dir .   # локальный запуск; после правок — /reload-plugins
 ```

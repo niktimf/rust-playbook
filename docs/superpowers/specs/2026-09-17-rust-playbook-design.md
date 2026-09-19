@@ -239,8 +239,11 @@ with-without` сам гоняет baseline без плагина и показы
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.
 
-1. Полный список тестовых библиотек и их роли: нужны ли `proptest`, `insta`,
-   `assert_cmd`; используется ли mocking crate или только граничные adapters.
+1. Каталог crates пока намеренно широкий: кроме `rstest` и
+   `testcontainers`/`testcontainers-modules` в него предварительно включены
+   production- и test-кандидаты (`serde`, `clap`, `axum`, `sqlx`, `proptest`,
+   `insta`, `assert_cmd`, `wiremock` и другие). После eval-прогонов нужно
+   удалить лишнее и отделить defaults от ситуативных вариантов.
 2. Конкретная политика `cargo-deny`: разрешённые лицензии, запрещённые sources
    и crates, отношение к нескольким версиям зависимости.
 3. Какой toolchain/MSRV считать базовым для копируемых templates.

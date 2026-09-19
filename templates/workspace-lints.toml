@@ -1,0 +1,11 @@
+# Merge these sections into the root Cargo.toml of an ordinary application
+# workspace. A workspace that intentionally contains low-level unsafe code
+# needs a separately reviewed lint boundary instead of this blanket forbid.
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cognitive_complexity = "warn"

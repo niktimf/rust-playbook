@@ -1,0 +1,148 @@
+use std::fmt;
+use std::marker::PhantomData;
+
+pub struct Id<Tag> {
+    raw: u64,
+    marker: PhantomData<fn() -> Tag>,
+}
+
+impl<Tag> Id<Tag> {
+    #[must_use]
+    pub const fn new(raw: u64) -> Self {
+        Self {
+            raw,
+            marker: PhantomData,
+        }
+    }
+
+    #[must_use]
+    pub const fn get(self) -> u64 {
+        self.raw
+    }
+}
+
+impl<Tag> Copy for Id<Tag> {}
+
+impl<Tag> Clone for Id<Tag> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<Tag> fmt::Debug for Id<Tag> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_tuple("Id").field(&self.raw).finish()
+    }
+}
+
+pub struct HNil;
+
+pub struct HCons<Head, Tail> {
+    pub head: Head,
+    pub tail: Tail,
+}
+
+pub trait HListLength {
+    const LENGTH: usize;
+}
+
+impl HListLength for HNil {
+    const LENGTH: usize = 0;
+}
+
+impl<Head, Tail: HListLength> HListLength for HCons<Head, Tail> {
+    const LENGTH: usize = 1 + Tail::LENGTH;
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct IncomingOrder {
+    pub quantity: u64,
+}
+
+pub struct Parsed;
+pub struct RiskChecked;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Valid<Proofs> {
+    order: IncomingOrder,
+    proofs: PhantomData<fn() -> Proofs>,
+}
+
+impl Valid<(Parsed, RiskChecked)> {
+    /// Proves the local parsing and risk invariants required by this example.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ValidationError::ZeroQuantity`] for an empty order.
+    pub fn try_new(order: IncomingOrder) -> Result<Self, ValidationError> {
+        if order.quantity == 0 {
+            return Err(ValidationError::ZeroQuantity);
+        }
+
+        Ok(Self {
+            order,
+            proofs: PhantomData,
+        })
+    }
+
+    #[must_use]
+    pub const fn order(&self) -> &IncomingOrder {
+        &self.order
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ValidationError {
+    ZeroQuantity,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OrderState {
+    Draft,
+    Working { remaining: u64 },
+    Filled,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OrderEvent {
+    Submitted { quantity: u64 },
+    Filled { quantity: u64 },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReplayError {
+    InvalidTransition,
+    QuantityExceedsRemainder,
+}
+
+/// Applies one stored event to a runtime state.
+///
+/// # Errors
+///
+/// Returns [`ReplayError`] when the event is not valid for the supplied state
+/// or fills more than the remaining quantity.
+pub const fn replay(state: OrderState, event: OrderEvent) -> Result<OrderState, ReplayError> {
+    match (state, event) {
+        (OrderState::Draft, OrderEvent::Submitted { quantity }) if quantity > 0 => {
+            Ok(OrderState::Working {
+                remaining: quantity,
+            })
+        }
+        (OrderState::Working { remaining }, OrderEvent::Filled { quantity })
+            if quantity < remaining =>
+        {
+            Ok(OrderState::Working {
+                remaining: remaining - quantity,
+            })
+        }
+        (OrderState::Working { remaining }, OrderEvent::Filled { quantity })
+            if quantity == remaining =>
+        {
+            Ok(OrderState::Filled)
+        }
+        (OrderState::Working { .. }, OrderEvent::Filled { .. }) => {
+            Err(ReplayError::QuantityExceedsRemainder)
+        }
+        _ => Err(ReplayError::InvalidTransition),
+    }
+}

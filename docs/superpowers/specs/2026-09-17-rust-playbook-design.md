@@ -1,7 +1,8 @@
 # rust-playbook — дизайн
 
-Статус: СПЕКА (2026-09-17). Реализован только шаг 1 дорожной карты (скелет
-репозитория).
+Статус: СПЕКА (2026-09-17). Скелет реализован; rules, templates, первые skills
+и reference-крейт находятся в первой редакции. До стабилизации карточек нужны
+baseline/eval-прогоны.
 
 Назначение файла: полный контекст решений, чтобы новый агент (или автор через
 полгода) мог продолжить работу без разговора, в котором это было придумано.
@@ -101,7 +102,8 @@ Codex в любом Rust-проекте автора писали так по у
   тогда. Этот случай закрывают skills: их `description` должен называть ситуации
   «создание проекта / добавление зависимости / выбор крейта».
 - Корневой `CLAUDE.md` этого репо — для работы *над* playbook. В сессии других
-  проектов через плагин он не попадает.
+  проектов через плагин он не попадает. Корневой `AGENTS.md` направляет Codex в
+  этот же файл, чтобы инструкции по разработке playbook не дублировались.
 
 ## 4. Источники контента
 
@@ -109,13 +111,9 @@ Codex в любом Rust-проекте автора писали так по у
   Habr (`articles/01-foundations.md` … `05-future.md`; на 2026-09-17 части 1–3
   готовы, 4 в работе, 5 запланирована) и workspace `examples/` с компилируемыми
   примерами к частям 1–4.
-- Живой код автора, прежде всего `~/RustroverProjects/chIP`
-  (`crates/core/src/model.rs`, `crates/core/src/verdict/latency.rs`). Что в нём
-  видно: валидируемые newtype через `TryFrom`/`FromStr` с маленькими
-  `thiserror`-ошибками; enum вместо bool; чистые функции `Facts -> Verdict`;
-  doc-комментарии, объясняющие «почему»; тесты с именами-предложениями, `sut`,
-  `#[case::имя]`, AAA через пустую строку; стек тестов — rstest,
-  pretty_assertions, wiremock.
+- Живой код автора в `~/RustroverProjects/yp_project_work_2` …
+  `~/RustroverProjects/yp_project_work_5`. `chIP` намеренно не используется как
+  источник конвенций: проект ещё слишком сырой.
 - Прямые ответы автора.
 
 **Конвенции не выдумывать.** Если порог или граница неизвестны — спросить
@@ -140,8 +138,7 @@ imperative shell», «make illegal states unrepresentable» достаточно
 
 ### 5.2. Формат карточки (одна на приём)
 
-Пример собран из doc-комментария к `CountryCode` в chIP — там уже есть и
-триггер, и причина:
+Пример показывает требуемую форму с наблюдаемым триггером и явной границей:
 
 ```markdown
 ### Валидируемый newtype
@@ -199,9 +196,9 @@ with-without` сам гоняет baseline без плагина и показы
 
 ## 6. Механический слой — идеи для `templates/` (шаг 2)
 
-- `[workspace.lints]`: база из chIP (`clippy::pedantic = warn` и allow-список).
-  Кандидаты на добавление: `unwrap_used`, `dbg_macro`, `todo`, `unsafe_code =
-  "forbid"`.
+- `[workspace.lints]`: `clippy::pedantic`, `clippy::nursery`, стандартный порог
+  `clippy::cognitive_complexity` и `unsafe_code = "forbid"` для обычных
+  прикладных workspace.
 - `clippy.toml`: `disallowed-methods` / `disallowed-types` / `disallowed-macros`
   с полем `reason`. Текст `reason` попадает в вывод clippy — это инструкция,
   доставленная Claude в момент нарушения. Для чистоты `core` — отдельный
@@ -211,8 +208,8 @@ with-without` сам гоняет baseline без плагина и показы
   на шаге 2.
 - `deny.toml` (`cargo-deny`), секция `[bans]`: нежелательные крейты (выбран
   rustls -> запретить `openssl-sys`, `native-tls`).
-- Тест на границы зависимостей — как `crates/core/tests/no_network_deps.rs` в
-  chIP.
+- Проектный тест на границы зависимостей `core`, проверяющий его Cargo-
+  зависимости.
 - CI: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D
   warnings`, `cargo test --workspace`.
 - Hook `Stop` (шаг 6): fmt --check и clippy, если менялись `.rs`; провал -> exit
@@ -226,37 +223,27 @@ with-without` сам гоняет baseline без плагина и показы
 1. **Скелет** (сделано 2026-09-17): манифесты, эта спека, `CLAUDE.md`,
    `README.md`, пустые каталоги. Критерий: обе команды проверки из §3
    завершаются с кодом 0, репо запушен.
-2. **`templates/`**: линты, `clippy.toml`, `deny.toml`, rustfmt, CI — на базе
-   конфигов chIP.
-3. **`rules/rust.md`** и скрипт установки симлинка. Текст правил — от автора;
-   формулировки проверяются baseline-прогонами.
-4. **Первый skill** из `01-foundations.md` (newtype, ADT, uninhabited types,
-   phantom types, typestate): карточки, eval-кейсы, baseline. По нему
-   фиксируется формат для остальных статей.
-5. **`reference/`**: решить — отдельный крейт или переиспользование
-   `type_driven_development_rust/examples`; CI для него.
+2. **`templates/`** (первая редакция): workspace lints, `clippy.toml` и команды
+   CI добавлены. `deny.toml`, toolchain и license/ban lists ждут конкретных
+   решений проекта — значения не выдумываются.
+3. **`rules/rust.md`** (первая редакция) и безопасный скрипт установки симлинка
+   добавлены. Формулировки ждут baseline-прогонов.
+4. **Skills** (первая редакция): domain modeling, architecture, testing,
+   dependency selection и project tooling разложены по карточкам/references;
+   статьи 1–3 скопированы локально. Нужны eval-кейсы и baseline.
+5. **`reference/`** (первая редакция): отдельный std-only Cargo-крейт
+   собирается, проходит Clippy и тесты. Нужно подключить его к общему CI.
 6. **`rust-reviewer`** (субагент с `skills:`) и hooks.
 
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.
 
-1. В chIP `ReputationFacts` — шесть `bool`, `PingSweepFacts` — параллельные
-   `Vec<Option<f64>>` с общим индексом. Это сознательная граница («`*Facts` —
-   сырые измерения в форме внешнего API, доменные типы начинаются на выходе
-   judge-функций») или долг? От ответа зависит блок «Не делай, когда» в
-   карточках.
-2. Ошибки: где `thiserror`, где `anyhow`? В chIP `chip-io` зависит от обоих —
-   какое правило?
-3. Тесты: полный список библиотек и что чем тестируется (видны rstest,
-   pretty_assertions, wiremock; proptest? insta? assert_cmd?). Что запрещено
-   (моки через mockall?).
-4. ФП-стиль: когда `for` предпочтительнее цепочки итераторов? (В
-   `summarize_latency` — цикл по индексу с `let … else { continue }` над
-   параллельными векторами.)
-5. Статьи 4–5 (nightly, будущее языка) — только в `references/` как фон или из
-   них тоже делаются правила?
-6. Имя marketplace `niktimf` — подходит?
+1. Полный список тестовых библиотек и их роли: нужны ли `proptest`, `insta`,
+   `assert_cmd`; используется ли mocking crate или только граничные adapters.
+2. Конкретная политика `cargo-deny`: разрешённые лицензии, запрещённые sources
+   и crates, отношение к нескольким версиям зависимости.
+3. Какой toolchain/MSRV считать базовым для копируемых templates.
 
 ## 9. Проверенные факты о Claude Code (на 2026-09-17)
 

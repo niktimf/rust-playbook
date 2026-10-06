@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Tests hooks/rust-hook.sh with Claude Code and Codex hook payloads on a
+# temporary Cargo crate. RUST_PLAYBOOK_HOOK_DEBUG=1 makes the hook print its
+# decision (skip or check) to stderr, so the tests can tell a skipped check
+# from a passed one. Needs cargo, rustfmt, clippy and jq.
+set -uo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+hook="$repo/hooks/rust-hook.sh"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+export CLAUDE_PLUGIN_DATA="$work/data"
+export CARGO_TARGET_DIR="$work/target"
+export RUST_PLAYBOOK_HOOK_DEBUG=1
+
+crate="$work/crate"
+plain="$work/plain"
+mkdir -p "$plain"
+cargo new --lib --quiet --vcs none --name sample "$crate" \
+    || { echo "cannot create the test crate" >&2; exit 1; }
+session="session-1"
+failures=0
+
+# payload EVENT CWD [AGENT_ID] [STOP_HOOK_ACTIVE]
+payload() {
+    jq -n --arg event "$1" --arg cwd "$2" --arg session "$session" \
+        --arg agent "${3:-}" --argjson active "${4:-false}" '
+        {hook_event_name: $event, cwd: $cwd, session_id: $session,
+         transcript_path: null, stop_hook_active: $active}
+        + (if $agent == "" then {}
+           else {agent_id: $agent, agent_type: "general-purpose"} end)'
+}
+
+# run PAYLOAD [HOOK_ARGS...]: sets rc, out, err
+run() {
+    local input=$1
+    shift
+    out=$(printf '%s' "$input" | bash "$hook" "$@" 2> "$work/err")
+    rc=$?
+    err=$(cat "$work/err")
+}
+
+check() {
+    local name=$1
+    shift
+    if "$@"; then
+        printf 'ok   %s\n' "$name"
+    else
+        printf 'FAIL %s\n  rc=%s\n  stdout: %s\n  stderr: %s\n' \
+            "$name" "$rc" "$out" "$err" | head -n 40
+        failures=$((failures + 1))
+    fi
+}
+
+write_lib() {
+    printf '%s\n' "$1" > "$crate/src/lib.rs"
+}
+
+run "$(payload Stop "$plain")"
+check "outside a Cargo workspace the hook does nothing" \
+    test "$rc" -eq 0 -a -z "$out"
+
+run "$(payload SessionStart "$crate")"
+check "SessionStart prints nothing without --inject-rules" \
+    test "$rc" -eq 0 -a -z "$out"
+
+run "$(payload SessionStart "$crate")" --inject-rules
+check "SessionStart --inject-rules adds the core rules without frontmatter" \
+    bash -c '[ "$1" -eq 0 ] &&
+        jq -e ".hookSpecificOutput.hookEventName == \"SessionStart\"
+            and (.hookSpecificOutput.additionalContext
+                 | contains(\"Rust playbook core\"))
+            and (.hookSpecificOutput.additionalContext
+                 | contains(\"paths:\") | not)" <<< "$2" > /dev/null' \
+    _ "$rc" "$out"
+
+run "$(payload SessionStart "$plain")" --inject-rules
+check "--inject-rules prints nothing outside a Cargo workspace" \
+    test "$rc" -eq 0 -a -z "$out"
+
+run "$(payload Stop "$crate")"
+check "Stop without changes skips the checks" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "skip: no changes" <<< "$2"' \
+    _ "$rc" "$err"
+
+write_lib 'pub fn answer()->u32{ return 42; }'
+run "$(payload Stop "$crate" | jq '. + {turn_id: "t1", model: "gpt"}')"
+check "Stop reports rustfmt and clippy failures with exit 2" \
+    bash -c '[ "$1" -eq 2 ] && grep -q "cargo fmt --all --check" <<< "$2" &&
+        grep -q "needless_return" <<< "$2"' _ "$rc" "$err"
+
+run "$(payload Stop "$crate" "" true)"
+check "Stop with stop_hook_active lets the agent stop" \
+    test "$rc" -eq 0 -a -z "$out"
+
+write_lib 'pub const fn answer() -> u32 {
+    42
+}'
+run "$(payload Stop "$crate")"
+check "Stop runs the checks after the fix and they pass" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "check: passed" <<< "$2"' _ "$rc" "$err"
+
+run "$(payload Stop "$crate")"
+check "Stop after a passed check skips the checks" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "skip: no changes" <<< "$2"' \
+    _ "$rc" "$err"
+
+run "$(payload SubagentStart "$crate" reader)"
+run "$(payload SubagentStop "$crate" reader)"
+check "SubagentStop of a subagent without changes skips the checks" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "skip: no changes" <<< "$2"' \
+    _ "$rc" "$err"
+
+run "$(payload SubagentStart "$crate" writer)" --inject-rules
+check "SubagentStart --inject-rules adds the core rules" \
+    bash -c '[ "$1" -eq 0 ] &&
+        jq -e ".hookSpecificOutput.hookEventName == \"SubagentStart\"" \
+            <<< "$2" > /dev/null' _ "$rc" "$out"
+
+write_lib 'pub const fn answer() -> u32 {
+    42
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn answer_is_forty_one() {
+        assert_eq!(super::answer(), 41);
+    }
+}'
+run "$(payload SubagentStop "$crate" writer)"
+check "SubagentStop reports a failing test of the subagent change" \
+    bash -c '[ "$1" -eq 2 ] && grep -q "answer_is_forty_one" <<< "$2"' \
+    _ "$rc" "$err"
+
+run "$(payload SubagentStop "$crate" writer true)"
+check "SubagentStop with stop_hook_active lets the subagent stop" \
+    test "$rc" -eq 0 -a -z "$out"
+
+if [ "$failures" -eq 0 ]; then
+    echo "hooks: OK"
+    exit 0
+fi
+echo "hooks: $failures failed"
+exit 1

@@ -27,5 +27,6 @@
     "defaultPrompt": [
       "Apply Rust Playbook conventions to this Rust task."
     ]
-  }
+  },
+  "hooks": "./hooks/codex-hooks.json"
 }

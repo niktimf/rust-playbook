@@ -194,24 +194,89 @@ with-without` сам гоняет baseline без плагина и показы
 изучить на шаге 4 (`claude plugin eval --help`, документация) — в этой спеке он
 не зафиксирован.
 
-## 6. Механический слой — идеи для `templates/` (шаг 2)
+## 6. Механический слой (`templates/`, шаг 2)
 
-- `[workspace.lints]`: `clippy::pedantic`, `clippy::nursery`, стандартный порог
-  `clippy::cognitive_complexity` и `unsafe_code = "forbid"` для обычных
-  прикладных workspace.
-- `clippy.toml`: `disallowed-methods` / `disallowed-types` / `disallowed-macros`
-  с полем `reason`. Текст `reason` попадает в вывод clippy — это инструкция,
-  доставленная Claude в момент нарушения. Для чистоты `core` — отдельный
-  `crates/core/clippy.toml`: запрет `SystemTime::now`, `Instant::now`,
-  `std::env::var`, функций `std::fs`, `std::process::Command::new`. Поведение
-  поиска конфига (от манифеста крейта вверх, без слияния с корневым) проверить
-  на шаге 2.
-- `deny.toml` (`cargo-deny`), секция `[bans]`: нежелательные крейты (выбран
-  rustls -> запретить `openssl-sys`, `native-tls`).
-- Проектный тест на границы зависимостей `core`, проверяющий его Cargo-
-  зависимости.
-- CI: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D
-  warnings`, `cargo test --workspace`.
+Решения приняты автором 2026-10-06. Шум каждого кандидата оценивался прогоном
+на `yp_project_work_1..6`: старый код служил оценкой, а не образцом.
+
+- `cargo-workspace.toml` сливается в корневой `Cargo.toml`. Проект из одного
+  крейта тоже объявляет `[workspace]`. `publish = false` нужен cargo-deny,
+  чтобы пропускать path-зависимости и лицензии собственных крейтов.
+- Lint-ы поверх pedantic, nursery и `cognitive_complexity`:
+  - паники: `unwrap_used`, `expect_used`, `panic`, `panic_in_result_fn`,
+    `todo`, `unimplemented`, `unreachable`, `dbg_macro`. Тесты освобождены
+    через `clippy.toml`, оправданное исключение помечается
+    `#[expect(..., reason = "...")]`;
+  - ошибки не теряются: `map_err_ignore`, `let_underscore_must_use`,
+    `unused_result_ok`;
+  - CLI: `print_stdout` и `print_stderr` (`println!` паникует на закрытом
+    stdout), `exit` (код выхода выставляется только в `main`);
+  - тесты: `redundant_test_prefix`, `assertions_on_result_states`;
+  - типы: `partial_pub_fields`, `clone_on_ref_ptr`,
+    `missing_debug_implementations`, пороги `max-fn-params-bools = 0` и
+    `max-struct-bools = 1`;
+  - исключения объясняются: `allow_attributes_without_reason`;
+  - раскладка модулей через `mod.rs`: `self_named_module_files`;
+  - безопасность: `disallowed_script_idents`. Остальное уже включают default,
+    pedantic и nursery: `join_absolute_paths`, `path_buf_push_overwrite`,
+    `permissions_set_readonly_false`, `suspicious_open_options`;
+  - unsafe: `undocumented_unsafe_blocks`, `multiple_unsafe_ops_per_block`,
+    `unnecessary_safety_comment`, `unnecessary_safety_doc`,
+    `unsafe_op_in_unsafe_fn`.
+
+  `must_use_candidate` выключен: в коде приложений он требует `#[must_use]` на
+  каждом геттере.
+- Отклонены:
+  - группа `cargo`: дубли и wildcard-версии проверяет cargo-deny;
+  - `indexing_slicing` и `string_slice` на весь workspace: срабатывают на
+    корректных индексах из `find` и проверок длины. Модуль разбора
+    недоверенного входа включает их у себя;
+  - `arithmetic_side_effects` и `as_conversions`: raw.md оставляет обычную
+    арифметику там, где переполнение невозможно, а сужающие приведения уже
+    ловят `cast_*` из pedantic;
+  - `unreachable_pub` (243 срабатывания на старом коде);
+  - `wildcard_enum_match_arm`: срабатывает на чужих `#[non_exhaustive]` enum;
+  - `allow_attributes`: `#[expect(dead_code)]` у хелпера, который вызывают
+    только тесты, не выполняется в тестовой сборке;
+  - `tests_outside_test_module`: срабатывает на интеграционных тестах;
+  - `if_then_some_else_none`: ждёт решения по ФП-стилю.
+- `clippy.toml`: разрешения в тестах, пороги для `bool`, запрет
+  неограниченных каналов через `disallowed-methods` и удержания
+  `span.enter()` через `.await` через `await-holding-invalid-types`. Текст
+  `reason` попадает в вывод clippy и работает как инструкция в момент
+  нарушения.
+- `core-clippy.toml` кладётся в крейт functional core. Clippy не сливает его с
+  корневым файлом, поэтому он повторяет корневые настройки и запрещает время,
+  окружение, случайность, потоки и задачи, stdio, файлы, сеть и процессы.
+- `unsafe_code = "forbid"`. Крейт с unsafe получает свою полную таблицу
+  lint-ов с `unsafe_code = "deny"`, `allow` с причиной на нужном модуле и Miri
+  в CI.
+- `rustfmt.toml` взят из проектов автора: `max_width = 80`,
+  `fn_call_width = 80`.
+- `rust-toolchain.toml` фиксирует `1.99.0`, обновление идёт отдельным
+  изменением. Edition и MSRV выбирает проект.
+- `deny.toml`:
+  - advisories: уязвимости, unmaintained, unsound и yanked;
+  - sources: только crates.io;
+  - bans: wildcard-версии, `openssl-sys` и `native-tls`, потому что TLS идёт
+    через rustls;
+  - лицензии разрешены списком, а `OpenSSL`, `MPL-2.0` и `NCSA` только для
+    `aws-lc-sys`, `option-ext` и `libfuzzer-sys`.
+
+  На `yp_project_work_3` шаблон пропустил все лицензии и нашёл в его
+  `Cargo.lock` 12 уязвимостей и 4 unsound-advisory.
+- `[profile.release] overflow-checks = true`: переполнение ведёт себя
+  одинаково в debug и release.
+- `ci/check.sh`: fmt, clippy с `-D warnings` и test с `--locked`,
+  `cargo deny check`, `cargo machete`, Miri для крейта с unsafe.
+  Release-бинарник бэкенда собирается через `cargo auditable build`.
+- Секреты хранятся только в типах `secrecy`, ручной `Debug` для них не
+  пишется (решение автора 2026-10-06).
+- `scripts/check-templates.sh` собирает фикстуру из `tests/templates` с
+  шаблонами. Каждая ожидаемая диагностика помечена в исходнике, и лишних быть
+  не должно. Скрипт же сверяет конфиги `reference/` с шаблонами.
+- Не сделан проектный тест границ зависимостей `core`: ему нужны имена
+  крейтов конкретного проекта.
 - Hook `Stop` (шаг 6): fmt --check и clippy, если менялись `.rs`; провал -> exit
   2, stderr уходит Claude. Обязательно проверять поле `stop_hook_active` во
   входе hook-а, чтобы не зациклиться.
@@ -223,16 +288,18 @@ with-without` сам гоняет baseline без плагина и показы
 1. **Скелет** (сделано 2026-09-17): манифесты, эта спека, `CLAUDE.md`,
    `README.md`, пустые каталоги. Критерий: обе команды проверки из §3
    завершаются с кодом 0, репо запушен.
-2. **`templates/`** (первая редакция): workspace lints, `clippy.toml` и команды
-   CI добавлены. `deny.toml`, toolchain и license/ban lists ждут конкретных
-   решений проекта — значения не выдумываются.
+2. **`templates/`** (сделано 2026-10-06): lint-ы, `clippy.toml`,
+   `core-clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `deny.toml`, CI
+   и самопроверка `scripts/check-templates.sh`. Решения перечислены в §6.
 3. **`rules/rust.md`** (первая редакция) и безопасный скрипт установки симлинка
    добавлены. Формулировки ждут baseline-прогонов.
 4. **Skills** (первая редакция): domain modeling, architecture, testing,
    dependency selection и project tooling разложены по карточкам/references;
    статьи 1–3 скопированы локально. Нужны eval-кейсы и baseline.
-5. **`reference/`** (первая редакция): отдельный std-only Cargo-крейт
-   собирается, проходит Clippy и тесты. Нужно подключить его к общему CI.
+5. **`reference/`** (первая редакция): отдельный Cargo-крейт с единственной
+   зависимостью `secrecy` собирается, проходит Clippy с lint-ами шаблона и
+   тесты. Самопроверка шаблонов сверяет его конфиги с `templates/`. Нужно
+   подключить его к общему CI.
 6. **`rust-reviewer`** (субагент с `skills:`) и hooks.
 
 ## 8. Открытые вопросы к автору
@@ -244,9 +311,8 @@ with-without` сам гоняет baseline без плагина и показы
    production- и test-кандидаты (`serde`, `clap`, `axum`, `sqlx`, `proptest`,
    `insta`, `assert_cmd`, `wiremock` и другие). После eval-прогонов нужно
    удалить лишнее и отделить defaults от ситуативных вариантов.
-2. Конкретная политика `cargo-deny`: разрешённые лицензии, запрещённые sources
-   и crates, отношение к нескольким версиям зависимости.
-3. Какой toolchain/MSRV считать базовым для копируемых templates.
+
+Политика `cargo-deny` и базовый toolchain решены 2026-10-06, см. §6.
 
 ## 9. Проверенные факты о Claude Code (на 2026-09-17)
 
@@ -289,3 +355,30 @@ with-without` сам гоняет baseline без плагина и показы
   (sub-agents.md) этот случай не описывает.
 - В `agents/` и `commands/` каждый `.md` считается определением — README туда не
   класть.
+
+## 10. Проверенные факты о тулчейне Rust (2026-10-06)
+
+Проверено на clippy 1.99 и cargo-deny 0.20.2 пробами в отдельных крейтах.
+
+- Clippy читает ближайший `clippy.toml` и не сливает его с файлами
+  родительских каталогов: у крейта со своим файлом корневые настройки не
+  действуют.
+- `allow-unwrap-in-tests` и соседние ключи действуют в `#[test]` и
+  `#[cfg(test)]`, но не во вспомогательных функциях `tests/*.rs`.
+- Пути в `disallowed-methods` и `disallowed-types` к крейтам, которых нет в
+  зависимостях, clippy молча пропускает.
+- `forbid` не даёт поставить локальный `allow` (ошибка E0453). Cargo
+  отклоняет частичное переопределение `workspace.lints` в крейте: «cannot
+  override `workspace.lints` in `lints`».
+- `#[expect(dead_code)]` у функции, которую вызывают только тесты, в тестовой
+  сборке даёт `unfulfilled_lint_expectations`.
+- `module_name_repetitions` больше не входит в pedantic.
+  `unchecked_duration_subtraction` переименован в `unchecked_time_subtraction`.
+- `max-fn-params-bools = 0` ловит любой параметр `bool`, `max-struct-bools =
+  1` ловит второй `bool` в структуре. `Option<bool>` и inherent `parse_*`
+  clippy не ловит.
+- cargo-deny: `allow-wildcard-paths` действует только для крейтов с
+  `publish = false`. Ключи `unused-allowed-license` и
+  `unused-license-exception` выключают предупреждения о неиспользованных
+  записях. Чужой конфиг передаётся глобальным флагом:
+  `cargo deny --config <path> check`.

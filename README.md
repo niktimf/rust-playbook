@@ -19,13 +19,15 @@ always-on правила, базовые toolchain templates и компилир
 plugin.json       portable-манифест Agent Plugins для Codex
 AGENTS.md          вход в общие инструкции репозитория для Codex
 CLAUDE.md          общие инструкции, напрямую загружаемые Claude Code
-templates/        эталонные конфиги тулчейна (lints, clippy.toml, CI)
+templates/        эталонные конфиги тулчейна: lints, clippy, rustfmt,
+                  toolchain, cargo-deny, CI
 rules/            always-on ядро -> симлинк в ~/.claude/rules/
 skills/           общие skills; статьи целиком — в references/ внутри skill
 reference/        эталонный Cargo-крейт с каноническими примерами
 agents/ hooks/    ревьюер и автоматические проверки
 notes/            заметки для человека
-scripts/          установка локальных интеграций
+scripts/          установка интеграций и самопроверка шаблонов
+tests/templates/  фикстура самопроверки шаблонов
 ```
 
 Содержательные точки входа:
@@ -34,7 +36,8 @@ scripts/          установка локальных интеграций
 - `rust-application-architecture` — core/shell, I/O, async и production-код;
 - `rust-testing` — unit, test doubles и integration tests;
 - `rust-dependency-selection` — выбор и обновление crates;
-- `rust-project-tooling` — lints и CI.
+- `rust-project-tooling` — lints, форматирование, политика зависимостей и
+  CI.
 
 ## Установка в Claude Code
 
@@ -82,6 +85,8 @@ claude plugin validate .
 claude plugin validate .claude-plugin/plugin.json
 # compatibility-манифест Codex
 python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
+# шаблоны тулчейна и их синхронизация с reference/
+bash scripts/check-templates.sh
 # эталонный крейт
 cargo clippy --manifest-path reference/Cargo.toml --all-targets --all-features -- -D warnings
 cargo test --manifest-path reference/Cargo.toml

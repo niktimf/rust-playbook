@@ -27,6 +27,8 @@ Codex. Полный
 - `skills/<имя>/` — общий для Claude Code и Codex `SKILL.md` с карточками;
   статьи целиком — в `references/`.
 - `reference/` — эталонный Cargo-крейт; обязан собираться и проходить тесты.
+- `tests/templates/` — фикстура для `scripts/check-templates.sh`: каждая
+  ожидаемая диагностика clippy помечена в исходнике.
 - `agents/`, `hooks/` — ревьюер и hooks. Каждый `.md` в `agents/` считается
   определением агента, README туда не класть.
 - `notes/` — заметки для человека; в контекст не грузятся.
@@ -58,6 +60,9 @@ Conventional Commits.
 # перед каждым коммитом; обе команды должны завершиться с кодом 0
 claude plugin validate .
 claude plugin validate .claude-plugin/plugin.json
+
+# после правок templates/ или reference/
+bash scripts/check-templates.sh
 
 # Codex compatibility manifest
 python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .

@@ -46,10 +46,12 @@ Codex в любом Rust-проекте автора писали так по у
 - **Эталонный код.** Канонические примеры стиля. Живёт в `reference/` — это
   Cargo-крейт, он собирается и тестируется в CI. Почему: код модель копирует
   надёжнее, чем следует описаниям.
-- **Проверка постфактум.** Сверка diff с правилами-суждениями; fmt и clippy
-  перед завершением работы. Живёт в `agents/rust-reviewer.md` (с полем
-  `skills:`) и `hooks/hooks.json`. Почему: это единственная проверка для того,
-  что линтер не ловит.
+- **Проверка постфактум.** Сверка diff с правилами-суждениями; fmt, clippy и
+  тесты перед завершением работы. Живёт в `agents/rust-reviewer.md` (с полем
+  `skills:`) и в `hooks/` (`hooks.json` для Claude Code, `codex-hooks.json`
+  для Codex, общий `rust-hook.sh`). Почему: ревьюер остаётся единственной
+  проверкой для того, что линтер не ловит, а hook не даёт агенту закончить
+  работу с красным clippy или тестами.
 - **Заметки.** «Почему я так решил», сравнения, черновики. Живут в `notes/`. Для
   человека; в контекст не грузятся.
 
@@ -61,19 +63,20 @@ Codex в любом Rust-проекте автора писали так по у
 
 - Один репозиторий = marketplace + плагин: `.claude-plugin/marketplace.json`
   (`name: "niktimf"`, `source: "./"`) и `.claude-plugin/plugin.json` (`name:
-  "rust-playbook"`) для Claude Code; корневой portable `plugin.json` и
-  `.codex-plugin/plugin.json` для Codex. Оба клиента читают один каталог
-  `skills/`, поэтому копий `SKILL.md` и синхронизации между ними нет.
-- Корневой `plugin.json` следует Agent Plugins 1.0 и является каноническим
-  portable-манифестом. `.codex-plugin/plugin.json` — compatibility layer с
-  метаданными интерфейса Codex. Их версии должны совпадать.
+  "rust-playbook"`) для Claude Code; `.codex-plugin/plugin.json` для Codex.
+  Оба клиента читают один каталог `skills/`, поэтому копий `SKILL.md` и
+  синхронизации между ними нет.
+- Корневой portable `plugin.json` (Agent Plugins 1.0) удалён 2026-10-06. Codex
+  читает его раньше `.codex-plugin/plugin.json`, а для этого формата не
+  загружает hooks плагина (см. §11). `.codex-plugin/plugin.json` указывает
+  `skills` и `hooks` (`./hooks/codex-hooks.json`).
 - `version` в `.claude-plugin/plugin.json` намеренно не задан: тогда для Claude
   Code версией считается SHA коммита и любая правка доезжает при обновлении. С
   заданной версией её пришлось бы поднимать на каждое изменение. Проверено
   локально: плагины без `version` записаны в
-  `~/.claude/plugins/installed_plugins.json` с SHA вместо версии. Portable
-  `plugin.json` и `.codex-plugin/plugin.json`, напротив, содержат одинаковый
-  semver; пока playbook не завершён, это `0.1.0`.
+  `~/.claude/plugins/installed_plugins.json` с SHA вместо версии.
+  `.codex-plugin/plugin.json`, напротив, содержит semver; пока playbook не
+  завершён, это `0.1.0`.
 - Установка: `/plugin marketplace add niktimf/rust-playbook`, затем `/plugin
   install rust-playbook@niktimf`, scope — user. Приватный репо работает, если у
   git есть доступ (здесь — `gh auth`, протокол https).
@@ -92,11 +95,12 @@ Codex в любом Rust-проекте автора писали так по у
   сознательно: «No version specified» (см. выше про SHA) и «CLAUDE.md at the
   plugin root is not loaded as project context» (он и не должен поставляться).
   Из-за них `--strict` здесь неприменим: он превращает предупреждения в ошибки.
-- Always-on: плагин не может поставлять CLAUDE.md-подобный файл. Решение —
-  `rules/rust.md` симлинком в `~/.claude/rules/` (скрипт установки — шаг 3).
-  Альтернатива, если симлинк окажется неудобен: SessionStart-hook с
-  `hookSpecificOutput.additionalContext` (так superpowers инжектит свой текст),
-  с проверкой наличия `Cargo.toml` в рабочем каталоге.
+- Always-on: плагин не может поставлять CLAUDE.md-подобный файл. В Claude
+  Code ядро ставится симлинком `rules/rust.md` в `~/.claude/rules/`
+  (`scripts/install-claude-rules.sh`); оно доходит и до субагентов (§9). В
+  Codex путевых правил нет, поэтому hook `SessionStart`/`SubagentStart` с
+  флагом `--inject-rules` отдаёт текст `rules/rust.md` как
+  `additionalContext` в любом Cargo-workspace.
 - Известная дыра: правило с `paths` грузится, когда Claude *читает* подходящий
   файл. В пустом проекте файлов ещё нет, а стек и архитектура выбираются именно
   тогда. Этот случай закрывают skills: их `description` должен называть ситуации
@@ -277,9 +281,27 @@ with-without` сам гоняет baseline без плагина и показы
   не должно. Скрипт же сверяет конфиги `reference/` с шаблонами.
 - Не сделан проектный тест границ зависимостей `core`: ему нужны имена
   крейтов конкретного проекта.
-- Hook `Stop` (шаг 6): fmt --check и clippy, если менялись `.rs`; провал -> exit
-  2, stderr уходит Claude. Обязательно проверять поле `stop_hook_active` во
-  входе hook-а, чтобы не зациклиться.
+- Hooks (сделано 2026-10-06), один скрипт `hooks/rust-hook.sh` для обоих
+  клиентов:
+  - `SessionStart` и `SubagentStart` запоминают момент начала работы;
+  - `Stop` (главная сессия) и `SubagentStop` (субагент) запускают
+    `cargo fmt --all --check`, clippy с `-D warnings` и тесты, если `.rs` или
+    Cargo-файлы менялись после этого момента или после последней успешной
+    проверки. Субагент без изменений не проверяется;
+  - провал -> exit 2 и отчёт в stderr, оба клиента возвращают его агенту;
+    при `stop_hook_active` hook пропускает ход, чтобы не зациклиться;
+  - проверки выполняют код проекта (build-скрипты, процедурные макросы,
+    тесты) с правами пользователя и вне песочницы агента. Поэтому они идут
+    только в workspace с `[workspace.metadata.rust-playbook] hooks = true`;
+    таблица стоит в `cargo-workspace.toml`. Это же убирает срабатывания в
+    чужих проектах с уже существующими предупреждениями clippy;
+  - для Codex `codex-hooks.json` добавляет `--inject-rules`: ядро правил
+    приходит как `additionalContext` с `additionalContextLimit = 4000`.
+
+  `scripts/check-hooks.sh` проверяет hook на полезных нагрузках обоих
+  клиентов. Живые прогоны 2026-10-06: в Claude Code `Stop` и `SubagentStop`
+  вернули модели ошибку clippy, и она исправила код; в Codex `SessionStart`
+  доставил ядро, а `Stop` вернул ошибку clippy с тем же результатом.
 
 ## 7. Дорожная карта
 
@@ -300,7 +322,8 @@ with-without` сам гоняет baseline без плагина и показы
    зависимостью `secrecy` собирается, проходит Clippy с lint-ами шаблона и
    тесты. Самопроверка шаблонов сверяет его конфиги с `templates/`. Нужно
    подключить его к общему CI.
-6. **`rust-reviewer`** (субагент с `skills:`) и hooks.
+6. **Hooks** (сделано 2026-10-06, §6). **`rust-reviewer`** и исполнитель
+   (субагенты с `skills:`) ещё впереди.
 
 ## 8. Открытые вопросы к автору
 
@@ -355,6 +378,20 @@ with-without` сам гоняет baseline без плагина и показы
   (sub-agents.md) этот случай не описывает.
 - В `agents/` и `commands/` каждый `.md` считается определением — README туда не
   класть.
+- Hooks, проверено 2026-10-06 на Claude Code 2.1.291:
+  - `Stop` срабатывает только в конце хода главной сессии, субагент
+    завершается событием `SubagentStop`. У обоих есть `stop_hook_active`, у
+    `SubagentStop` ещё `agent_id`, `agent_type`, `last_assistant_message`;
+  - matcher у `SubagentStart`/`SubagentStop` фильтрует по типу агента;
+    `additionalContext` из `SubagentStart` попадает в контекст субагента;
+  - агенты плагина игнорируют во frontmatter `hooks`, `permissionMode`,
+    `mcpServers` и `initialPrompt`, поэтому hooks живут в `hooks/hooks.json`;
+  - `CLAUDE_PLUGIN_DATA` для плагина из `--plugin-dir` указывает на
+    `~/.claude/plugins/data/<имя>-inline`;
+  - у command-hook-а таймаут по умолчанию 10 минут.
+
+  — https://code.claude.com/docs/en/hooks.md,
+  https://code.claude.com/docs/en/plugins/components.md
 
 ## 10. Проверенные факты о тулчейне Rust (2026-10-06)
 
@@ -382,3 +419,33 @@ with-without` сам гоняет baseline без плагина и показы
   `unused-license-exception` выключают предупреждения о неиспользованных
   записях. Чужой конфиг передаётся глобальным флагом:
   `cargo deny --config <path> check`.
+
+## 11. Проверенные факты о Codex (0.160.0, 2026-10-06)
+
+Сверено по исходникам тега `rust-v0.160.0` и руководству Codex; поведение
+hooks проверено живыми прогонами `codex exec`.
+
+- Манифест плагина Codex ищет в порядке: корневой `plugin.json` со `$schema`
+  Agent Plugins, затем `.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`
+  (`utils/plugins/src/plugin_namespace.rs`). Для формата Agent Plugins
+  загрузчик не возвращает hooks (`core-plugins/src/loader.rs`).
+- `.codex-plugin/plugin.json` принимает `hooks` путём, списком путей или
+  объектом; без ключа читается `hooks/hooks.json`. Hook плагина получает
+  `PLUGIN_ROOT`, `PLUGIN_DATA`, `CLAUDE_PLUGIN_ROOT` и `CLAUDE_PLUGIN_DATA`.
+- События `SessionStart`, `SubagentStart`, `Stop`, `SubagentStop` с теми же
+  полями, что в Claude Code: `stop_hook_active`, `agent_id`, `agent_type`.
+  `session_id` у hooks субагента родительский. Exit 2 и stderr продолжают ход
+  с этим текстом как новым запросом.
+- `additionalContext` длиннее примерно 2500 токенов уходит в файл с превью,
+  если у handler-а не задан `additionalContextLimit`.
+- Hook плагина работает только после доверия в `/hooks`; доверие привязано к
+  хешу определения. `codex exec --dangerously-bypass-hook-trust` запускает
+  hooks без сохранённого доверия.
+- Роли субагентов Codex читает только из конфига (`~/.codex/agents/*.toml`,
+  `[agents.*]`); плагин их поставлять не может. `sandbox_mode` в роли
+  игнорируется. Предзагрузки skills, как `skills:` у Claude Code, нет.
+- Путевых правил, как `paths:` в Claude Code, нет: `AGENTS.md` подключается
+  по каталогам, а постоянный текст плагин добавить не может.
+- `validate_plugin.py` удалён из Codex в 0.160.0 (openai/codex#48604).
+- Локальный marketplace не обновляется командой `marketplace upgrade`;
+  обновление плагина: `codex plugin remove`, затем `codex plugin add`.

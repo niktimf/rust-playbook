@@ -6,7 +6,8 @@ functional core / imperative shell, ФП-стиль, фиксированный 
 плагин и marketplace.
 
 Статус: упаковка подключается в Claude Code и Codex; добавлены пять skills,
-always-on правила, базовые toolchain templates и компилируемый reference-крейт.
+always-on правила, toolchain templates с самопроверкой, hooks с проверками
+перед завершением работы агента и компилируемый reference-крейт.
 Карточки ещё должны пройти baseline/eval-прогоны перед стабилизацией. Дизайн,
 дорожная карта и открытые вопросы — в
 [спеке](docs/superpowers/specs/2026-09-17-rust-playbook-design.md).
@@ -15,8 +16,7 @@ always-on правила, базовые toolchain templates и компилир
 
 ```
 .claude-plugin/   манифесты Claude Code и общий marketplace
-.codex-plugin/    метаданные интерфейса Codex (compatibility layer)
-plugin.json       portable-манифест Agent Plugins для Codex
+.codex-plugin/    манифест Codex: skills, hooks, метаданные интерфейса
 AGENTS.md          вход в общие инструкции репозитория для Codex
 CLAUDE.md          общие инструкции, напрямую загружаемые Claude Code
 templates/        эталонные конфиги тулчейна: lints, clippy, rustfmt,
@@ -24,9 +24,10 @@ templates/        эталонные конфиги тулчейна: lints, cli
 rules/            always-on ядро -> симлинк в ~/.claude/rules/
 skills/           общие skills; статьи целиком — в references/ внутри skill
 reference/        эталонный Cargo-крейт с каноническими примерами
-agents/ hooks/    ревьюер и автоматические проверки
+agents/           субагенты
+hooks/            проверки перед завершением работы агента (оба клиента)
 notes/            заметки для человека
-scripts/          установка интеграций и самопроверка шаблонов
+scripts/          установка интеграций, самопроверка шаблонов и hooks
 tests/templates/  фикстура самопроверки шаблонов
 ```
 
@@ -56,16 +57,21 @@ codex plugin marketplace add niktimf/rust-playbook
 codex plugin add rust-playbook@niktimf
 ```
 
-Обновление marketplace и установленного плагина:
+Обновление установленного плагина:
 
 ```sh
+# только для git-marketplace; локальный каталог читается напрямую
 codex plugin marketplace upgrade niktimf
 codex plugin remove rust-playbook@niktimf
 codex plugin add rust-playbook@niktimf
 ```
 
-Перед публикацией обновления нужно синхронно поднять `version` в `plugin.json`
-и `.codex-plugin/plugin.json`.
+Перед публикацией обновления нужно поднять `version` в
+`.codex-plugin/plugin.json`.
+
+Hooks плагина Codex запускает только после доверия: один раз открой `/hooks`
+и подтверди их. Доверие привязано к хешу определения hook-а, поэтому после
+изменения `hooks/codex-hooks.json` его нужно подтвердить заново.
 
 Skills из общего каталога `skills/` автоматически доступны обоим клиентам.
 
@@ -75,6 +81,26 @@ Always-on правило Claude Code устанавливается отдель
 ```sh
 sh scripts/install-claude-rules.sh
 ```
+
+Codex получает то же ядро через hook `SessionStart`/`SubagentStart` в любом
+Cargo-проекте.
+
+## Hooks
+
+Перед тем как агент или субагент закончит работу, hook запускает
+`cargo fmt --all --check`, clippy с `-D warnings` и тесты, если с начала
+сессии или с последней успешной проверки менялись `.rs` или Cargo-файлы.
+Провал возвращается агенту, и он исправляет код; повторно hook один и тот же
+ход не останавливает. Проверки выполняют код проекта (build-скрипты,
+процедурные макросы, тесты), поэтому они идут только в workspace, который
+включил их в корневом `Cargo.toml`:
+
+```toml
+[workspace.metadata.rust-playbook]
+hooks = true
+```
+
+Шаблон `templates/cargo-workspace.toml` уже содержит эту таблицу.
 
 ## Разработка
 
@@ -87,6 +113,8 @@ claude plugin validate .claude-plugin/plugin.json
 python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
 # шаблоны тулчейна и их синхронизация с reference/
 bash scripts/check-templates.sh
+# hook на полезных нагрузках Claude Code и Codex
+bash scripts/check-hooks.sh
 # эталонный крейт
 cargo clippy --manifest-path reference/Cargo.toml --all-targets --all-features -- -D warnings
 cargo test --manifest-path reference/Cargo.toml

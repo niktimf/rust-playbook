@@ -63,6 +63,8 @@ claude plugin validate .claude-plugin/plugin.json
 
 # после правок templates/ или reference/
 bash scripts/check-templates.sh
+# после правок hooks/ или rules/
+bash scripts/check-hooks.sh
 
 # Codex compatibility manifest
 python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .

@@ -29,6 +29,15 @@ description: Use when creating a Rust workspace or configuring its lint, formatt
 5. Добавь проектный тест границ зависимостей, если `core` должен быть свободен
    от network, process, database и runtime crates.
 
+## Проверки перед завершением работы
+
+Hook плагина запускает `cargo fmt --all --check`, clippy с `-D warnings` и
+тесты, когда агент заканчивает работу с изменёнными `.rs` или Cargo-файлами.
+Проверки выполняют build-скрипты, процедурные макросы и тесты проекта, поэтому
+hook работает только в workspace с таблицей
+`[workspace.metadata.rust-playbook]` и ключом `hooks = true`. В шаблоне она
+уже есть; не удаляй её.
+
 ## Исключения из lint-ов
 
 - Исключение ставится на минимальный элемент через

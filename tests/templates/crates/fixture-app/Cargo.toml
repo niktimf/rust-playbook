@@ -1,0 +1,11 @@
+[package]
+name = "fixture-app"
+version = "0.1.0"
+edition = "2024"
+publish.workspace = true
+
+[dependencies]
+fixture-core = { path = "../fixture-core" }
+
+[lints]
+workspace = true

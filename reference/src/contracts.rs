@@ -13,6 +13,7 @@ pub trait ExchangeClient {
     fn place(&mut self, quantity: u64) -> Result<Self::OrderId, Self::Error>;
 }
 
+#[derive(Debug)]
 pub struct Depth<const N: usize>;
 
 pub trait SupportedDepth {}

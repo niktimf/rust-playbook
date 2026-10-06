@@ -4,6 +4,7 @@ use std::str::FromStr;
 
 use crate::value_types::{UserId, UserIdError};
 
+#[derive(Debug)]
 pub struct RawRequest {
     pub user_id: String,
     pub requested_credits: u64,
@@ -20,7 +21,8 @@ impl TryFrom<RawRequest> for Command {
 
     fn try_from(raw: RawRequest) -> Result<Self, Self::Error> {
         Ok(Self {
-            user_id: UserId::from_str(&raw.user_id).map_err(CommandError::InvalidUserId)?,
+            user_id: UserId::from_str(&raw.user_id)
+                .map_err(CommandError::InvalidUserId)?,
             requested_credits: raw.requested_credits,
         })
     }
@@ -82,8 +84,12 @@ pub enum ExecuteError<E> {
 impl<E: Display> Display for ExecuteError<E> {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Command(error) => write!(formatter, "invalid command: {error}"),
-            Self::Effect(error) => write!(formatter, "failed to apply decision: {error}"),
+            Self::Command(error) => {
+                write!(formatter, "invalid command: {error}")
+            }
+            Self::Effect(error) => {
+                write!(formatter, "failed to apply decision: {error}")
+            }
         }
     }
 }
@@ -105,7 +111,9 @@ pub enum CommandError {
 impl Display for CommandError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidUserId(error) => write!(formatter, "invalid user id: {error}"),
+            Self::InvalidUserId(error) => {
+                write!(formatter, "invalid user id: {error}")
+            }
         }
     }
 }

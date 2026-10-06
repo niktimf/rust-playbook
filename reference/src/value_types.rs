@@ -1,9 +1,11 @@
 use std::collections::BTreeSet;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
-use std::num::{NonZeroU16, NonZeroU64, NonZeroUsize};
+use std::num::{NonZeroU16, NonZeroU64, NonZeroUsize, ParseIntError};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
+
+use secrecy::{ExposeSecret, SecretString};
 
 /// Stable domain identifier parsed once at the application boundary.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -18,20 +20,29 @@ impl UserId {
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum UserIdError {
-    NotAnInteger,
+    NotAnInteger(ParseIntError),
     Zero,
 }
 
 impl Display for UserIdError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotAnInteger => formatter.write_str("user id must be an integer"),
+            Self::NotAnInteger(_) => {
+                formatter.write_str("user id must be an integer")
+            }
             Self::Zero => formatter.write_str("user id must be non-zero"),
         }
     }
 }
 
-impl Error for UserIdError {}
+impl Error for UserIdError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::NotAnInteger(error) => Some(error),
+            Self::Zero => None,
+        }
+    }
+}
 
 impl TryFrom<u64> for UserId {
     type Error = UserIdError;
@@ -47,7 +58,7 @@ impl FromStr for UserId {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         value
             .parse::<u64>()
-            .map_err(|_| UserIdError::NotAnInteger)?
+            .map_err(UserIdError::NotAnInteger)?
             .try_into()
     }
 }
@@ -155,8 +166,12 @@ pub enum PercentageError {
 impl Display for PercentageError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Self::OutOfRange(value) => write!(formatter, "percentage {value} is above 100"),
-            Self::Overflow => formatter.write_str("percentage addition overflowed"),
+            Self::OutOfRange(value) => {
+                write!(formatter, "percentage {value} is above 100")
+            }
+            Self::Overflow => {
+                formatter.write_str("percentage addition overflowed")
+            }
         }
     }
 }
@@ -216,23 +231,22 @@ impl Display for DuplicateTag {
 
 impl Error for DuplicateTag {}
 
-pub struct SecretToken(String);
+/// API token. `SecretString` prints `[REDACTED]` in `Debug`, has no
+/// `Display`, and wipes the value from memory on drop, so the newtype only
+/// derives `Debug` and adds the domain meaning.
+#[derive(Debug)]
+pub struct SecretToken(SecretString);
 
 impl SecretToken {
+    /// Returns the raw token for the single call that has to send it.
     #[must_use]
     pub fn expose(&self) -> &str {
-        &self.0
+        self.0.expose_secret()
     }
 }
 
 impl From<String> for SecretToken {
     fn from(value: String) -> Self {
-        Self(value)
-    }
-}
-
-impl fmt::Debug for SecretToken {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter.write_str("SecretToken([REDACTED])")
+        Self(SecretString::from(value))
     }
 }

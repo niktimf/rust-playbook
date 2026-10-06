@@ -1,0 +1,6 @@
+# Root manifest header of the template fixture. scripts/check-templates.sh
+# appends templates/cargo-workspace.toml to it.
+[workspace]
+members = ["crates/fixture-core", "crates/fixture-app"]
+resolver = "3"
+

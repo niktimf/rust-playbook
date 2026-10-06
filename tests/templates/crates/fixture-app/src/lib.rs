@@ -1,0 +1,238 @@
+//! Application fixture: every marked line triggers exactly the named lint and
+//! unmarked lines trigger nothing.
+
+mod layout;
+
+use std::io::Write;
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, SyncSender, channel, sync_channel};
+use std::time::SystemTime;
+
+pub use layout::inner::depth;
+
+/// The application reads the clock; only core may not.
+#[must_use]
+pub fn now() -> SystemTime {
+    SystemTime::now()
+}
+
+/// Uses the core crate through a path dependency without a version.
+#[must_use]
+pub fn core_mode() -> u8 {
+    fixture_core::mode(true)
+}
+
+/// A public type without `Debug`.
+pub struct NoDebug; // expect: missing_debug_implementations
+
+/// Two flags of a domain object.
+#[derive(Debug)]
+// expect-next: clippy::struct_excessive_bools
+pub struct Flags {
+    pub admin: bool,
+    pub active: bool,
+}
+
+/// CLI flags are independent facts, so the exception is explained.
+#[derive(Debug)]
+#[expect(clippy::struct_excessive_bools, reason = "independent CLI flags")]
+pub struct CliArgs {
+    pub verbose: bool,
+    pub dry_run: bool,
+}
+
+/// Mixed field visibility.
+#[derive(Debug)]
+pub struct Account {
+    pub id: u64,
+    balance: u64, // expect: clippy::partial_pub_fields
+}
+
+impl Account {
+    /// Creates an account.
+    #[must_use]
+    pub const fn new(id: u64, balance: u64) -> Self {
+        Self { id, balance }
+    }
+
+    /// Returns the balance.
+    #[must_use]
+    pub const fn balance(&self) -> u64 {
+        self.balance
+    }
+}
+
+/// Parses with `unwrap`.
+///
+/// # Panics
+///
+/// Panics when `raw` is not a port.
+#[must_use]
+pub fn port_unwrap(raw: &str) -> u16 {
+    raw.parse().unwrap() // expect: clippy::unwrap_used
+}
+
+/// Parses with `expect`.
+///
+/// # Panics
+///
+/// Panics when `raw` is not a port.
+#[must_use]
+pub fn port_expect(raw: &str) -> u16 {
+    raw.parse().expect("caller passes a port") // expect: clippy::expect_used
+}
+
+/// Panics unconditionally.
+///
+/// # Panics
+///
+/// Always.
+pub fn boom() {
+    panic!("boom"); // expect: clippy::panic
+}
+
+/// Is not written yet.
+#[must_use]
+pub fn later() -> u8 {
+    todo!() // expect: clippy::todo
+}
+
+/// Picks a value.
+///
+/// # Panics
+///
+/// Panics when `x` is not zero.
+#[must_use]
+pub fn pick(x: u8) -> u8 {
+    match x {
+        0 => 1,
+        _ => unreachable!("x is always zero"), // expect: clippy::unreachable
+    }
+}
+
+/// Asserts inside a fallible function.
+///
+/// # Errors
+///
+/// Never returns an error.
+///
+/// # Panics
+///
+/// Panics when `x` is zero.
+// expect-next: clippy::panic_in_result_fn
+pub fn checked(x: u8) -> Result<u8, String> {
+    assert!(x > 0, "x must be positive");
+    Ok(x)
+}
+
+/// Prints a debug value.
+#[must_use]
+pub fn traced(x: u8) -> u8 {
+    dbg!(x) // expect: clippy::dbg_macro
+}
+
+/// Drops the source error.
+///
+/// # Errors
+///
+/// Returns a message when `raw` is not a number.
+pub fn parse(raw: &str) -> Result<u16, String> {
+    raw.parse().map_err(|_| "not a number".to_owned()) // expect: clippy::map_err_ignore
+}
+
+/// Ignores a send error.
+pub fn notify(tx: &SyncSender<u8>) {
+    let _ = tx.send(1); // expect: clippy::let_underscore_must_use
+}
+
+/// Ignores a parse error.
+pub fn ignore(raw: &str) {
+    raw.parse::<u16>().ok(); // expect: clippy::unused_result_ok
+}
+
+/// Prints to stdout.
+pub fn report(total: u8) {
+    println!("total: {total}"); // expect: clippy::print_stdout
+}
+
+/// Prints to stderr.
+pub fn warn_user() {
+    eprintln!("warning"); // expect: clippy::print_stderr
+}
+
+/// Writes to stdout and returns the error.
+///
+/// # Errors
+///
+/// Returns the write error, for example when stdout is closed.
+pub fn report_handled(total: u8) -> std::io::Result<()> {
+    writeln!(std::io::stdout().lock(), "total: {total}")
+}
+
+/// Exits outside `main`.
+pub fn quit() {
+    std::process::exit(2); // expect: clippy::exit
+}
+
+/// Creates an unbounded queue.
+#[must_use]
+pub fn queue() -> Receiver<u8> {
+    let (_tx, rx) = channel(); // expect: clippy::disallowed_methods
+    rx
+}
+
+/// Creates a bounded queue.
+#[must_use]
+pub fn bounded_queue() -> Receiver<u8> {
+    let (_tx, rx) = sync_channel(16);
+    rx
+}
+
+/// Clones a reference-counted pointer like a value.
+#[must_use]
+pub fn share(value: &Arc<u8>) -> Arc<u8> {
+    value.clone() // expect: clippy::clone_on_ref_ptr
+}
+
+/// Clones a reference-counted pointer explicitly.
+#[must_use]
+pub fn share_explicit(value: &Arc<u8>) -> Arc<u8> {
+    Arc::clone(value)
+}
+
+/// Narrows without a reason for the exception.
+#[allow(clippy::cast_possible_truncation)] // expect: clippy::allow_attributes_without_reason
+#[must_use]
+pub const fn narrow(x: u32) -> u8 {
+    x as u8
+}
+
+/// Narrows with an explained exception.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "x is a byte index below 256"
+)]
+#[must_use]
+pub const fn narrow_justified(x: u32) -> u8 {
+    x as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn digits_parse_into_a_port() {
+        let port: u16 = "80".parse().unwrap();
+
+        assert_eq!(port, 80);
+    }
+
+    #[test]
+    fn letters_are_rejected() {
+        assert!(parse("x").is_err()); // expect: clippy::assertions_on_result_states
+    }
+
+    #[test]
+    fn test_prefix_is_redundant() {} // expect: clippy::redundant_test_prefix
+}

@@ -1,0 +1,85 @@
+# Merge these sections into the root Cargo.toml of an application workspace
+# (backend, CLI). A single-package project declares `[workspace]` too, with
+# `members = ["."]`, so every crate gets the same settings. Each member adds:
+#
+#     [package]
+#     publish.workspace = true
+#
+#     [lints]
+#     workspace = true
+#
+# A crate that needs unsafe code (FFI, a `*-sys` wrapper) cannot relax a
+# single workspace lint: Cargo rejects partial overrides of `workspace.lints`,
+# and `forbid` rejects a local `allow`. Such a crate copies both lint tables
+# into its own `[lints.rust]` and `[lints.clippy]`, sets
+# `unsafe_code = "deny"`, allows unsafe code only in the module that needs it
+# with `#[allow(unsafe_code, reason = "...")]`, and runs its tests under Miri.
+
+[workspace.package]
+# Application crates are not published. cargo-deny relies on this to skip
+# license checks and versionless path dependencies of workspace crates.
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unsafe_op_in_unsafe_fn = "warn"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cognitive_complexity = "warn"
+# `#[must_use]` belongs on library APIs, not on every application function.
+must_use_candidate = "allow"
+
+# Panic paths. clippy.toml exempts tests. A panic that guards a local
+# invariant is marked `#[expect(clippy::expect_used, reason = "...")]` with
+# the reason the branch cannot happen.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+panic_in_result_fn = "warn"
+todo = "warn"
+unimplemented = "warn"
+unreachable = "warn"
+dbg_macro = "warn"
+
+# Errors are handled or propagated with their source, never dropped.
+map_err_ignore = "warn"
+let_underscore_must_use = "warn"
+unused_result_ok = "warn"
+
+# `println!` panics when stdout is closed, for example in `cli | head`. CLI
+# output goes through `writeln!` and returns the error; backends log through
+# `tracing`. The exit code is set only in `main`.
+print_stdout = "warn"
+print_stderr = "warn"
+exit = "warn"
+
+# Test names describe behaviour; a negative test checks the error.
+redundant_test_prefix = "warn"
+assertions_on_result_states = "warn"
+
+# A type with an invariant keeps all fields private; a DTO opens all of them.
+partial_pub_fields = "warn"
+# `Arc::clone(&x)` separates a reference count increment from a deep copy.
+clone_on_ref_ptr = "warn"
+
+# Every lint exception explains itself.
+allow_attributes_without_reason = "warn"
+
+# One module layout: `foo/mod.rs`, not `foo.rs` next to `foo/`.
+self_named_module_files = "warn"
+
+# Identifiers use Latin script only, which rules out homoglyphs.
+disallowed_script_idents = "warn"
+
+# Unsafe code. These fire only in a crate that allows unsafe code.
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+
+[profile.release]
+# Integer overflow behaves the same in debug and release builds.
+overflow-checks = true

@@ -35,8 +35,10 @@ impl<Tag> fmt::Debug for Id<Tag> {
     }
 }
 
+#[derive(Debug)]
 pub struct HNil;
 
+#[derive(Debug)]
 pub struct HCons<Head, Tail> {
     pub head: Head,
     pub tail: Tail,
@@ -59,7 +61,10 @@ pub struct IncomingOrder {
     pub quantity: u64,
 }
 
+#[derive(Debug)]
 pub struct Parsed;
+
+#[derive(Debug)]
 pub struct RiskChecked;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -121,25 +126,28 @@ pub enum ReplayError {
 ///
 /// Returns [`ReplayError`] when the event is not valid for the supplied state
 /// or fills more than the remaining quantity.
-pub const fn replay(state: OrderState, event: OrderEvent) -> Result<OrderState, ReplayError> {
+pub const fn replay(
+    state: OrderState,
+    event: OrderEvent,
+) -> Result<OrderState, ReplayError> {
     match (state, event) {
-        (OrderState::Draft, OrderEvent::Submitted { quantity }) if quantity > 0 => {
+        (OrderState::Draft, OrderEvent::Submitted { quantity })
+            if quantity > 0 =>
+        {
             Ok(OrderState::Working {
                 remaining: quantity,
             })
         }
-        (OrderState::Working { remaining }, OrderEvent::Filled { quantity })
-            if quantity < remaining =>
-        {
-            Ok(OrderState::Working {
-                remaining: remaining - quantity,
-            })
-        }
-        (OrderState::Working { remaining }, OrderEvent::Filled { quantity })
-            if quantity == remaining =>
-        {
-            Ok(OrderState::Filled)
-        }
+        (
+            OrderState::Working { remaining },
+            OrderEvent::Filled { quantity },
+        ) if quantity < remaining => Ok(OrderState::Working {
+            remaining: remaining - quantity,
+        }),
+        (
+            OrderState::Working { remaining },
+            OrderEvent::Filled { quantity },
+        ) if quantity == remaining => Ok(OrderState::Filled),
         (OrderState::Working { .. }, OrderEvent::Filled { .. }) => {
             Err(ReplayError::QuantityExceedsRemainder)
         }

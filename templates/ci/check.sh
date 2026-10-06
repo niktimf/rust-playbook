@@ -1,6 +1,13 @@
 #!/usr/bin/env sh
 set -eu
 
+# Needs cargo-deny and cargo-machete:
+#     cargo install --locked cargo-deny cargo-machete
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+cargo test --workspace --locked
+cargo deny --locked check
+cargo machete
+
+# A crate that allows unsafe code also runs its tests under Miri:
+#     cargo +nightly miri test --package <crate>

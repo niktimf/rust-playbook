@@ -11,22 +11,83 @@ description: Use when creating a Rust workspace or configuring its lint, formatt
 ## Базовая настройка
 
 1. Перенеси секции из
-   [workspace-lints.toml](../../templates/workspace-lints.toml) в корневой
-   `Cargo.toml` и включи наследование lints в member-крейтах.
-2. Скопируй [clippy.toml](../../templates/clippy.toml) в корень workspace.
-3. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
-   проверку и CI после шага установки закреплённого toolchain.
-4. Зафиксируй edition, MSRV и toolchain проекта. Не выбирай их за пользователя.
-5. Настрой проверку advisories, лицензий, нежелательных crates/sources,
-   дубликатов и неиспользуемых зависимостей. Не придумывай license allowlist и
-   banlist: это решения конкретного проекта.
-6. Добавь проектный тест границ зависимостей, если `core` должен быть свободен
+   [cargo-workspace.toml](../../templates/cargo-workspace.toml) в корневой
+   `Cargo.toml`. Проект из одного крейта тоже объявляет `[workspace]` с
+   `members = ["."]`. Каждый крейт пишет `publish.workspace = true` и
+   `[lints] workspace = true`.
+2. Скопируй в корень workspace [clippy.toml](../../templates/clippy.toml),
+   [rustfmt.toml](../../templates/rustfmt.toml),
+   [rust-toolchain.toml](../../templates/rust-toolchain.toml) и
+   [deny.toml](../../templates/deny.toml).
+3. Положи [core-clippy.toml](../../templates/core-clippy.toml) под именем
+   `clippy.toml` рядом с `Cargo.toml` крейта functional core. Clippy не
+   сливает его с корневым файлом, поэтому в нём повторены все корневые
+   настройки и добавлены запреты эффектов: время, окружение, случайность,
+   файлы, сеть, процессы, задачи.
+4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
+   проверку и CI. Им нужны `cargo-deny` и `cargo-machete`.
+5. Добавь проектный тест границ зависимостей, если `core` должен быть свободен
    от network, process, database и runtime crates.
+
+## Исключения из lint-ов
+
+- Исключение ставится на минимальный элемент через
+  `#[expect(<lint>, reason = "...")]`. Без `reason` его отклонит
+  `allow_attributes_without_reason`.
+- `unwrap`, `expect` и `panic!` в production-коде допустимы только при
+  нарушении локального инварианта, и `reason` объясняет, почему ветка
+  невозможна. Ошибку входных данных, сети, БД и файловой системы возвращай
+  через `Result`.
+- Вспомогательные функции в `tests/*.rs` clippy считает обычным кодом. Такой
+  файл начинается с
+  `#![allow(clippy::unwrap_used, clippy::expect_used, reason = "...")]`.
+  `#[expect(dead_code)]` на хелпере, который вызывают только тесты, ломает
+  тестовую сборку: там ожидание не выполняется.
+- Структура на границе с независимыми флагами, например аргументы CLI,
+  получает `#[expect(clippy::struct_excessive_bools, reason = "...")]`.
+  Доменное состояние из нескольких `bool` переписывается на enum.
+- Модуль, который разбирает недоверенный вход, включает у себя
+  `#![warn(clippy::indexing_slicing, clippy::string_slice)]`: там паника на
+  индексе означает отказ в обслуживании.
+
+## Unsafe
+
+`unsafe_code = "forbid"` действует во всём workspace, и локальный `allow` его
+не ослабляет. Когда без `unsafe` не обойтись, выдели отдельный крейт (`ffi`,
+`*-sys`):
+
+1. Скопируй в его `[lints.rust]` и `[lints.clippy]` обе таблицы workspace:
+   Cargo не позволяет переопределить отдельный lint из `workspace.lints`.
+2. Поставь `unsafe_code = "deny"` и разреши `unsafe` только в нужном модуле
+   через `#[allow(unsafe_code, reason = "...")]`.
+3. Добавь в CI `cargo +nightly miri test --package <crate>`.
+
+Lint-ы `undocumented_unsafe_blocks` и `multiple_unsafe_ops_per_block` из
+шаблона требуют `// SAFETY:` перед каждым блоком и одну unsafe-операцию на
+блок.
+
+## Зависимости и сборка
+
+- `deny.toml` разрешает лицензии списком, а `OpenSSL`, `MPL-2.0` и `NCSA`
+  только конкретным крейтам. Новая лицензия вне списка или новый крейт под
+  этими тремя лицензиями требуют отдельного решения.
+- TLS идёт через rustls: `openssl-sys` и `native-tls` запрещены. Запрет
+  снимается только в `deny.toml` проекта, которому нужен OpenSSL.
+- Advisory игнорируется в `[advisories] ignore` только с `reason`.
+- Release-бинарник бэкенда собирай командой
+  `cargo auditable build --release --locked`: список зависимостей попадает в
+  бинарник, и развёрнутый сервис можно проверить на уязвимости.
+
+## Toolchain и обновления
+
+`rust-toolchain.toml` фиксирует версию компилятора. Обновление компилятора,
+rustfmt или набора lint-ов делай отдельным изменением: подними версию, исправь
+новые предупреждения и не клади в это изменение ничего другого. Edition и MSRV
+(`rust-version`) выбирает проект.
 
 `clippy::cognitive_complexity` использует стандартный порог Clippy. Не задавай
 `cognitive-complexity-threshold`, пока реальный код не показал необходимость
 другого значения. При превышении сначала разделяй решения и эффекты и упрощай
 ветвления; не нарезай функцию на бессмысленные helpers ради метрики.
 
-Для feature-heavy библиотеки проверь значимые сочетания features. Обновление
-toolchain, formatter-а или lint-набора делай отдельным изменением.
+Для feature-heavy библиотеки проверь значимые сочетания features.

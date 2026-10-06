@@ -15,10 +15,16 @@ export CARGO_TARGET_DIR="$work/target"
 export RUST_PLAYBOOK_HOOK_DEBUG=1
 
 crate="$work/crate"
+foreign="$work/foreign"
 plain="$work/plain"
 mkdir -p "$plain"
 cargo new --lib --quiet --vcs none --name sample "$crate" \
     || { echo "cannot create the test crate" >&2; exit 1; }
+cargo new --lib --quiet --vcs none --name foreign "$foreign" \
+    || { echo "cannot create the test crate" >&2; exit 1; }
+# Only a workspace that opts in gets its build scripts and tests executed.
+printf '\n[workspace]\n\n[workspace.metadata.rust-playbook]\nhooks = true\n' \
+    >> "$crate/Cargo.toml"
 session="session-1"
 failures=0
 
@@ -137,6 +143,18 @@ check "SubagentStop reports a failing test of the subagent change" \
 run "$(payload SubagentStop "$crate" writer true)"
 check "SubagentStop with stop_hook_active lets the subagent stop" \
     test "$rc" -eq 0 -a -z "$out"
+
+run "$(payload SessionStart "$foreign")" --inject-rules
+check "a workspace without the opt-in still gets the core rules" \
+    bash -c '[ "$1" -eq 0 ] &&
+        jq -e ".hookSpecificOutput.additionalContext" <<< "$2" > /dev/null' \
+    _ "$rc" "$out"
+
+printf '%s\n' 'pub fn answer()->u32{ return 42; }' > "$foreign/src/lib.rs"
+run "$(payload Stop "$foreign")"
+check "a workspace without the opt-in is never checked" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "skip: workspace has not opted in" \
+        <<< "$2"' _ "$rc" "$err"
 
 if [ "$failures" -eq 0 ]; then
     echo "hooks: OK"

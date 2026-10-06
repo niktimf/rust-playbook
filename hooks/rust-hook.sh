@@ -10,9 +10,15 @@
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
 # with -D warnings and the tests. On failure exit 2 with a report on stderr;
 # both clients send it back to the agent. A turn that was already continued
-# by this hook (stop_hook_active) is let through to avoid a loop.
+# by this hook (stop_hook_active) is let through to avoid a loop. The checks
+# execute code of the project (build scripts, procedural macros, tests) with
+# the user's rights and outside any agent sandbox, so they run only in a
+# workspace whose Cargo.toml contains
 #
-# The hook never blocks outside a Cargo workspace or when its own tools are
+#     [workspace.metadata.rust-playbook]
+#     hooks = true
+#
+# The hook never blocks outside such a workspace or when its own tools are
 # missing. RUST_PLAYBOOK_HOOK_DEBUG=1 prints the decision to stderr.
 set -uo pipefail
 
@@ -105,6 +111,13 @@ if [ "$(field stop_hook_active)" = "true" ]; then
     debug "skip: already continued once"
     finish 0
 fi
+# The checks execute build scripts, procedural macros and tests of the
+# project, so they run only in a workspace that opts in explicitly.
+if ! cargo metadata --no-deps --format-version 1 --offline 2> /dev/null \
+    | jq -e '.metadata["rust-playbook"].hooks == true' > /dev/null; then
+    debug "skip: workspace has not opted in"
+    finish 0
+fi
 if [ ! -e "$stamp" ]; then
     touch "$session_stamp"
     debug "skip: no start time recorded"
@@ -132,7 +145,9 @@ run_check() {
     status=$?
     [ "$status" -eq 0 ] && return 0
     failed=true
-    output=$(grep -vE '^ +(Compiling|Checking|Finished|Running|Blocking|Downloaded|Downloading|Locking|Updating) ' <<< "$output")
+    local noise='^ +(Compiling|Checking|Finished|Running|Blocking|Locking'
+    noise+='|Updating|Downloading|Downloaded) '
+    output=$(grep -vE "$noise" <<< "$output")
     lines=$(wc -l <<< "$output")
     {
         printf '\n== %s (exit %s)\n' "$*" "$status"

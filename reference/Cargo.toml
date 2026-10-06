@@ -21,6 +21,12 @@ members = ["."]
 # license checks and versionless path dependencies of workspace crates.
 publish = false
 
+[workspace.metadata.rust-playbook]
+# The rust-playbook hook runs cargo fmt, clippy and the tests before an agent
+# finishes. These checks execute build scripts, procedural macros and tests of
+# the workspace, so the hook runs them only where this key is set.
+hooks = true
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unsafe_op_in_unsafe_fn = "warn"

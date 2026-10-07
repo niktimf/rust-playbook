@@ -72,6 +72,18 @@ python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
 claude --plugin-dir .   # локальный запуск; после правок — /reload-plugins
 ```
 
+Eval (`evals/`, около $5 за полный прогон):
+
+```sh
+rm -rf reference/target   # жёсткие ссылки cargo eval отвергает
+claude plugin eval . --runs 3 --ablation with-without --scaffold --no-publish \
+  --trust-plugin --allow-tools Bash Write Edit --judge-model sonnet
+```
+
+Судья по умолчанию (haiku) проваливает верные русские ответы ревьюера, поэтому
+`--judge-model sonnet`. Scaffold-скрипты ставят симлинки на настоящие
+`~/.rustup` и `~/.cargo`: прогон получает изолированный `HOME`.
+
 Два предупреждения валидатора ожидаемы: «No version specified» (версия — SHA
 коммита, см. §3 спеки) и «CLAUDE.md at the plugin root…» (этот файл и не должен
 поставляться с плагином). `--strict` поэтому не используем.

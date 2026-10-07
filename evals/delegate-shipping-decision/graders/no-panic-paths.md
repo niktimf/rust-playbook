@@ -1,6 +1,7 @@
 ---
-type: llm
-focus: {source: file, path: src/lib.rs}
+type: regex
+target: {source: file, path: src/lib.rs}
+match: not_contains
 ---
 
-Outside `#[cfg(test)]` code the file contains no `.unwrap()`, no `.expect(`, no `panic!` and no `unreachable!`. Code inside test modules does not count.
+^(?:(?!#\[cfg\(test\)\])[\s\S])*?(?:\.unwrap\(\)|\.expect\(|panic!|unreachable!|todo!)

@@ -85,6 +85,14 @@ sh scripts/install-claude-rules.sh
 Codex получает то же ядро через hook `SessionStart`/`SubagentStart` в любом
 Cargo-проекте.
 
+Субагенты `rust-implementer` и `rust-reviewer` Claude Code получает из плагина.
+Codex читает роли только из своего конфига, поэтому их ставит скрипт; он
+повторяется после правок `agents/`:
+
+```sh
+bash scripts/install-codex-agents.sh
+```
+
 ## Hooks
 
 Перед тем как агент или субагент закончит работу, hook запускает

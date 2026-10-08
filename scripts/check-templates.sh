@@ -24,6 +24,7 @@ rm "$work/Cargo.header.toml"
 cp "$repo/templates/clippy.toml" "$repo/templates/rustfmt.toml" \
     "$repo/templates/deny.toml" "$work/"
 cp "$repo/templates/core-clippy.toml" "$work/crates/fixture-core/clippy.toml"
+cp "$repo/templates/core-deny.toml" "$work/crates/fixture-core/deny.toml"
 
 status=0
 cd "$work"
@@ -59,6 +60,8 @@ fi
 
 echo "== cargo-deny"
 cargo deny --offline check bans licenses sources || status=1
+cargo deny --offline --manifest-path crates/fixture-core/Cargo.toml \
+    --config crates/fixture-core/deny.toml check bans || status=1
 
 echo "== core-clippy.toml repeats every root setting"
 while IFS= read -r line; do

@@ -26,8 +26,11 @@ description: Use when creating a Rust workspace or configuring its lint, formatt
    файлы, сеть, процессы, задачи.
 4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
    проверку и CI. Им нужны `cargo-deny` и `cargo-machete`.
-5. Добавь проектный тест границ зависимостей, если `core` должен быть свободен
-   от network, process, database и runtime crates.
+5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
+   `deny.toml` рядом с `Cargo.toml` крейта core и добавь в CI команду из его
+   шапки: cargo-deny проверит граф зависимостей от `core`, включая
+   транзитивные, и запретит сеть, async runtime, БД и процессы. Отдельный
+   тест для этого не нужен.
 
 ## Проверки перед завершением работы
 

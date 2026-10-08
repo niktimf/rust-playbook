@@ -29,6 +29,15 @@ impl BlockReason {
     }
 }
 
+/// Domain event: the account was blocked. The shell turns it into external
+/// effects such as a notification.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AccountBlocked {
+    pub account: UserId,
+    pub reason: BlockReason,
+    pub blocked_at: SystemTime,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Account {
     id: UserId,
@@ -48,23 +57,42 @@ impl Account {
         }
     }
 
-    /// Blocks an active account.
+    /// Tells in advance whether the account can be blocked.
     ///
     /// # Errors
     ///
     /// Returns [`BlockAccountError::AlreadyBlocked`] if the account is already
     /// blocked.
+    pub const fn can_block(&self) -> Result<(), BlockAccountError> {
+        match self.state {
+            AccountState::Active => Ok(()),
+            AccountState::Blocked { .. } => {
+                Err(BlockAccountError::AlreadyBlocked)
+            }
+        }
+    }
+
+    /// Blocks an active account and returns the event for the shell to
+    /// publish.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of [`Account::can_block`].
     pub fn block(
         &mut self,
         reason: BlockReason,
         blocked_at: SystemTime,
-    ) -> Result<(), BlockAccountError> {
-        if matches!(self.state, AccountState::Blocked { .. }) {
-            return Err(BlockAccountError::AlreadyBlocked);
-        }
-
-        self.state = AccountState::Blocked { reason, blocked_at };
-        Ok(())
+    ) -> Result<AccountBlocked, BlockAccountError> {
+        self.can_block()?;
+        self.state = AccountState::Blocked {
+            reason: reason.clone(),
+            blocked_at,
+        };
+        Ok(AccountBlocked {
+            account: self.id,
+            reason,
+            blocked_at,
+        })
     }
 
     #[must_use]

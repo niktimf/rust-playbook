@@ -1,7 +1,7 @@
 use std::time::SystemTime;
 
 use rust_playbook_reference::entities::{
-    Account, AccountState, BlockReason, Role,
+    Account, AccountBlocked, AccountState, BlockAccountError, BlockReason, Role,
 };
 use rust_playbook_reference::value_types::{UserId, Username};
 
@@ -16,7 +16,14 @@ fn active_account_can_be_blocked_with_a_reason_and_timestamp() {
     let result =
         sut.block(BlockReason::new("manual review".to_owned()), blocked_at);
 
-    assert_eq!(result, Ok(()));
+    assert_eq!(
+        result,
+        Ok(AccountBlocked {
+            account: user_id,
+            reason: BlockReason::new("manual review".to_owned()),
+            blocked_at,
+        })
+    );
     assert_eq!(
         sut.state(),
         &AccountState::Blocked {
@@ -24,4 +31,18 @@ fn active_account_can_be_blocked_with_a_reason_and_timestamp() {
             blocked_at,
         }
     );
+}
+
+#[test]
+fn blocked_account_cannot_be_blocked_again() {
+    let user_id = UserId::try_from(42).expect("fixture user id is non-zero");
+    let username = Username::try_new("nikita".to_owned())
+        .expect("fixture name is not blank");
+    let mut sut = Account::new(user_id, username, Role::User);
+    sut.block(BlockReason::new("first".to_owned()), SystemTime::UNIX_EPOCH)
+        .expect("an active account can be blocked");
+
+    let result = sut.can_block();
+
+    assert_eq!(result, Err(BlockAccountError::AlreadyBlocked));
 }

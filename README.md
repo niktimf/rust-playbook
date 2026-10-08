@@ -117,8 +117,8 @@ hooks = true
 claude plugin validate .
 # манифест и содержимое плагина
 claude plugin validate .claude-plugin/plugin.json
-# compatibility-манифест Codex
-python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
+# манифест, hooks и skills со стороны Codex
+bash scripts/check-codex.sh
 # шаблоны тулчейна и их синхронизация с reference/
 bash scripts/check-templates.sh
 # hook на полезных нагрузках Claude Code и Codex

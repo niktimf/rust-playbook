@@ -66,8 +66,8 @@ bash scripts/check-templates.sh
 # после правок hooks/ или rules/
 bash scripts/check-hooks.sh
 
-# Codex compatibility manifest
-python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
+# манифест, hooks и skills со стороны Codex
+bash scripts/check-codex.sh
 
 claude --plugin-dir .   # локальный запуск; после правок — /reload-plugins
 ```

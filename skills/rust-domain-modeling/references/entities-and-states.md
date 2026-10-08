@@ -17,7 +17,7 @@ trait. `#[non_exhaustive]` оставляй публичному библиот�
 **Почему:** ADT исключает сочетания полей, которые не представляют состояния
 домена.
 
-**Эталон:** `reference/src/entities.rs` (`OrderKind`, `AccountState`).
+**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`OrderKind`, `AccountState`).
 
 ## Поведение принадлежит сущности
 
@@ -37,7 +37,7 @@ trait. `#[non_exhaustive]` оставляй публичному библиот�
 **Почему:** пассивная структура с публичными полями и россыпью функций
 позволяет обойти правила и скрывает API домена.
 
-**Эталон:** `reference/src/entities.rs` (`Account::block`).
+**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`Account::block`).
 
 ## Значение собирается итераторами
 
@@ -72,7 +72,7 @@ let response = headers
 **Почему:** значение без `mut` нельзя испортить между шагами, а цепочка с
 методами типов называет каждый шаг языком домена.
 
-**Эталон:** `reference/src/stock.rs` (`Order::check`).
+**Эталон:** [`reference/src/stock.rs`](../../../reference/src/stock.rs) (`Order::check`).
 
 ## Стандартные traits
 
@@ -94,7 +94,7 @@ let response = headers
 **Почему:** стандартный trait подключает generic API экосистемы. Это не то же
 самое, что преждевременно вводить собственный trait с одной реализацией.
 
-**Эталон:** `reference/src/value_types.rs` (`UserId`).
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`UserId`).
 
 ## Невозможные исходы
 
@@ -109,7 +109,7 @@ let response = headers
 
 **Почему:** `Infallible` выражает невозможный вариант без `unreachable!`.
 
-**Эталон:** `reference/src/entities.rs` (`RawLabel`).
+**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`RawLabel`).
 
 ## Typestate
 
@@ -126,4 +126,4 @@ let response = headers
 **Почему:** компилятор запрещает неверный порядок и повторное использование
 старого состояния.
 
-**Эталон:** `reference/src/entities.rs` (`DraftOrder`, `SubmittedOrder`).
+**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`DraftOrder`, `SubmittedOrder`).

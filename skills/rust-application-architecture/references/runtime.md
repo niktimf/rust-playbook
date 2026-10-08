@@ -14,7 +14,7 @@
 **Почему:** блокирующая или CPU-bound работа занимает executor threads и
 ухудшает latency остальных задач.
 
-**Эталон:** `reference/src/application.rs` оставляет `decide` синхронной.
+**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) оставляет `decide` синхронной.
 
 ## Timeout и retry
 
@@ -31,7 +31,7 @@
 в исчерпание ресурсов.
 
 **Эталон:** конкретная runtime-реализация зависит от выбранного runtime;
-deadline передаётся явным входом в `reference/src/application.rs`.
+deadline передаётся явным входом в [`reference/src/application.rs`](../../../reference/src/application.rs).
 
 ## Владение, locks и каналы
 
@@ -72,7 +72,7 @@ bounded; размер отражает допустимый буфер и соз
 недетерминированным.
 
 **Эталон:** shell должен владеть lifecycle; чистое решение показано в
-`reference/src/application.rs`.
+[`reference/src/application.rs`](../../../reference/src/application.rs).
 
 ## Тестируемая конкурентность
 
@@ -88,4 +88,4 @@ bounded; размер отражает допустимый буфер и соз
 
 **Почему:** детерминированный core не создаёт flaky timing-тесты.
 
-**Эталон:** `reference/src/application.rs` (`decide`).
+**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) (`decide`).

@@ -21,7 +21,7 @@
 **Почему:** тест тоже требует сопровождения и должен приносить больше пользы,
 чем затрат и ложных падений.
 
-**Эталон:** `reference/tests/account.rs`.
+**Эталон:** [`reference/tests/account.rs`](../../../reference/tests/account.rs).
 
 ## AAA и форма теста
 
@@ -48,7 +48,7 @@
 **Почему:** линейный тест показывает вход, действие и результат без второго
 алгоритма внутри теста.
 
-**Эталон:** `reference/tests/account.rs`.
+**Эталон:** [`reference/tests/account.rs`](../../../reference/tests/account.rs).
 
 ## Параметризованные тесты
 
@@ -87,8 +87,8 @@ production-функцию или проверяет private state/calls. Не д
 **Почему:** тест должен падать при изменении поведения, а не при безопасном
 рефакторинге реализации.
 
-**Эталон:** `reference/tests/account.rs` и
-`reference/tests/application.rs`.
+**Эталон:** [`reference/tests/account.rs`](../../../reference/tests/account.rs) и
+[`reference/tests/application.rs`](../../../reference/tests/application.rs).
 
 ## Сигналы плохого теста
 

@@ -17,7 +17,7 @@ enum используй только когда значение marker-а не 
 
 **Почему:** контекст участвует в проверке типов, не занимая место в runtime.
 
-**Эталон:** `reference/src/advanced.rs` (`Id<Tag>`).
+**Эталон:** [`reference/src/advanced.rs`](../../../reference/src/advanced.rs) (`Id<Tag>`).
 
 ## HList
 
@@ -34,7 +34,7 @@ enum используй только когда значение marker-а не 
 **Почему:** тип фиксирует состав цепочки, но длинные HList создают тяжёлые
 ошибки компилятора.
 
-**Эталон:** `reference/src/advanced.rs` (`HNil`, `HCons`, `HListLength`).
+**Эталон:** [`reference/src/advanced.rs`](../../../reference/src/advanced.rs) (`HNil`, `HCons`, `HListLength`).
 
 ## Compile-time proof
 
@@ -52,7 +52,7 @@ generic-параметрами функций.
 
 **Почему:** отдельный тип не позволяет случайно пропустить обязательный шаг.
 
-**Эталон:** `reference/src/advanced.rs` (`Valid<(Parsed, RiskChecked)>`).
+**Эталон:** [`reference/src/advanced.rs`](../../../reference/src/advanced.rs) (`Valid<(Parsed, RiskChecked)>`).
 
 ## Event sourcing и типизированные переходы
 
@@ -75,4 +75,4 @@ event sourcing не вводится ради удобного логирова�
 **Почему:** types защищают создание новых событий, но не могут доказать
 корректность данных, прочитанных из внешнего хранилища.
 
-**Эталон:** `reference/src/advanced.rs` (`OrderEvent`, `replay`).
+**Эталон:** [`reference/src/advanced.rs`](../../../reference/src/advanced.rs) (`OrderEvent`, `replay`).

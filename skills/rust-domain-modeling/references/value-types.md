@@ -15,7 +15,7 @@
 **Почему:** компилятор предотвращает перестановку значений, а проверка
 выполняется один раз на границе.
 
-**Эталон:** `reference/src/value_types.rs` (`UserId`, `Username`).
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`UserId`, `Username`).
 
 ## Parse, don't validate
 
@@ -39,7 +39,7 @@ DTO -> domain command. После успеха передавай только �
 **Почему:** `validate(&raw) -> Result<()>` не оставляет доказательства; рядом
 по-прежнему можно использовать непроверенный `raw`.
 
-**Эталон:** `reference/src/value_types.rs`.
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs).
 
 ## `Option` и булевы флаги
 
@@ -58,7 +58,7 @@ DTO -> domain command. После успеха передавай только �
 **Почему:** `None` и флаги допускают сочетания, смысл которых существует только
 в комментарии или условной логике.
 
-**Эталон:** `reference/src/entities.rs` (`Role`, `AccountState`).
+**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`Role`, `AccountState`).
 
 ## Ненулевые и ограниченные числа
 
@@ -84,7 +84,7 @@ DTO -> domain command. После успеха передавай только �
 После арифметики проверяй инвариант снова: разность ненулевых значений может
 дать ноль, а сумма допустимых процентов — выйти за диапазон.
 
-**Эталон:** `reference/src/value_types.rs` (`UserId`, `WorkerCount`,
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`UserId`, `WorkerCount`,
 `ListenPort`).
 
 ## Непустые значения и коллекции
@@ -102,7 +102,7 @@ DTO -> domain command. После успеха передавай только �
 **Почему:** стандартный контейнер сам по себе не хранит доказательство
 непустоты.
 
-**Эталон:** `reference/src/value_types.rs` (`Username`).
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`Username`).
 
 ## Единицы и время
 
@@ -123,7 +123,7 @@ DTO -> domain command. После успеха передавай только �
 **Почему:** `timeout: u64` не сообщает единицу, а wall clock может быть
 переведён во время измерения интервала.
 
-**Эталон:** `reference/src/entities.rs` (`Session::is_expired_at`).
+**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`Session::is_expired_at`).
 
 ## Разобранные значения и текст
 
@@ -144,7 +144,7 @@ scalar value, не обязательно один видимый grapheme; пр
 
 **Почему:** повторный разбор и строковые соглашения разносят ошибки по core.
 
-**Эталон:** `reference/src/value_types.rs` (`ConfigPath`).
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`ConfigPath`).
 
 ## Инварианты коллекций
 
@@ -161,7 +161,7 @@ scalar value, не обязательно один видимый grapheme; пр
 **Почему:** `Vec` с периодическим `dedup` не гарантирует уникальность между
 вызовами.
 
-**Эталон:** `reference/src/value_types.rs` (`UniqueTags`).
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`UniqueTags`).
 
 ## Арифметика и сужающие преобразования
 
@@ -177,7 +177,7 @@ scalar value, не обязательно один видимый grapheme; пр
 
 **Почему:** поведение не должно случайно различаться между debug и release.
 
-**Эталон:** `reference/src/value_types.rs` (`Percentage::checked_add`).
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`Percentage::checked_add`).
 
 ## Точные числа, float и секреты
 
@@ -202,4 +202,4 @@ drop. Доменный newtype оборачивает такой тип и по�
 **Почему:** обычные derive и float создают незаметные утечки и нарушают
 ожидания равенства/точности.
 
-**Эталон:** `reference/src/value_types.rs` (`SecretToken`).
+**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`SecretToken`).

@@ -48,7 +48,7 @@ chain и добавь контекст операции. `anyhow` оставь �
 **Почему:** вызывающий принимает решение по варианту, не разбирая строку;
 source error и контекст не теряются.
 
-**Эталон:** `reference/src/application.rs` (`CommandError`, `execute`).
+**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) (`CommandError`, `execute`).
 
 ## Structured tracing
 
@@ -72,7 +72,7 @@ span-ом с request/task/resource ID. Логируй ошибку один ра
 дублирования одной ошибки на каждом `?`.
 
 **Эталон:** доменное событие отделено от shell в
-`reference/src/application.rs`.
+[`reference/src/application.rs`](../../../reference/src/application.rs).
 
 ## Производительность
 
@@ -108,4 +108,4 @@ object pool, ручную многопоточность или сложные g
 **Почему:** документация фиксирует решения, неправильное понимание которых
 приводит к багу, а не дублирует код.
 
-**Эталон:** rustdoc в `reference/src/value_types.rs`.
+**Эталон:** rustdoc в [`reference/src/value_types.rs`](../../../reference/src/value_types.rs).

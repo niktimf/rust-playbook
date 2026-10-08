@@ -15,8 +15,8 @@
 **Почему:** комбинации правил проверяются быстрыми unit tests без моков, а
 integration tests сосредоточены на границах.
 
-**Эталон:** `reference/src/application.rs` и
-`reference/tests/application.rs`.
+**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) и
+[`reference/tests/application.rs`](../../../reference/tests/application.rs).
 
 ## Объём integration tests
 

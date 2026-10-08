@@ -15,7 +15,7 @@
 **Почему:** способ чтения входа и внутренняя кооперация — implementation
 details, не контракт клиента.
 
-**Эталон:** `reference/tests/application.rs` проверяет решение core без
+**Эталон:** [`reference/tests/application.rs`](../../../reference/tests/application.rs) проверяет решение core без
 interaction assertions.
 
 ## Что мокировать
@@ -34,7 +34,7 @@ interaction assertions.
 **Почему:** внутренние DB-вызовы не наблюдаются клиентом, а тест на SDK coupling
 ломается при обновлении библиотеки без изменения поведения системы.
 
-**Эталон:** граница эффекта отделена в `reference/src/application.rs`.
+**Эталон:** граница эффекта отделена в [`reference/src/application.rs`](../../../reference/src/application.rs).
 
 ## Trait ради тестирования
 
@@ -49,5 +49,5 @@ interaction assertions.
 **Почему:** множество test-only interfaces создаёт искусственную слабую
 связность и тесты внутренних вызовов.
 
-**Эталон:** `reference/src/application.rs` использует function boundary для
+**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) использует function boundary для
 чистого core.

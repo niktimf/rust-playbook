@@ -8,7 +8,8 @@ functional core / imperative shell, ФП-стиль, фиксированный 
 Статус: упаковка подключается в Claude Code и Codex; добавлены пять skills,
 always-on правила, toolchain templates с самопроверкой, hooks с проверками
 перед завершением работы агента и компилируемый reference-крейт.
-Карточки ещё должны пройти baseline/eval-прогоны перед стабилизацией. Дизайн,
+Агенты `rust-implementer` и `rust-reviewer` и eval-набор в `evals/`
+проверяют, что правила доходят до субагентов. Дизайн,
 дорожная карта и открытые вопросы — в
 [спеке](docs/superpowers/specs/2026-09-17-rust-playbook-design.md).
 

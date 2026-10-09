@@ -5,15 +5,17 @@
 # The default cognitive-complexity-threshold is intentional. Add an explicit
 # value only after measurements on a real codebase justify changing it.
 
-# Tests may fail fast. These keys cover `#[test]` functions and
+# Tests may fail fast, but they stay silent: `cargo test` shows output only
+# for a failing test, and assertions carry the result, so print and dbg!
+# stay forbidden in tests as well. These keys cover `#[test]` functions and
 # `#[cfg(test)]` modules only. Helper functions in `tests/*.rs` are ordinary
 # code for clippy, so such a file starts with
 # `#![allow(clippy::unwrap_used, clippy::expect_used, reason = "...")]`.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
-allow-dbg-in-tests = true
-allow-print-in-tests = true
+allow-dbg-in-tests = false
+allow-print-in-tests = false
 allow-indexing-slicing-in-tests = true
 
 # Roles, modes and states are enums, not bool flags. A boundary DTO with

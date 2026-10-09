@@ -1,7 +1,7 @@
 # rust-playbook
 
 Личные Rust-конвенции для Claude Code и Codex: моделирование через типы(type driven development),
-functional core / imperative shell, ФП-стиль, фиксированный стек тестирования(test driven development).
+functional core / imperative shell, ФП-стиль, фиксированный стек тестирования.
 Один каталог `skills/` поставляется обоим клиентам; репозиторий одновременно
 плагин и marketplace.
 

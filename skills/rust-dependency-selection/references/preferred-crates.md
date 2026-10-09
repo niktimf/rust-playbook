@@ -126,9 +126,12 @@ binary/orchestration boundary, где ошибку остаётся снабди
 **Когда:** приложение работает с поддерживаемой SQL database и команда хочет
 контролировать SQL явно.
 
-**Делай:** используй `sqlx` в repository adapter. Применяй query parameters,
-реальные migrations и, где это подходит, compile-time checked query macros с
-закоммиченными offline metadata. Выбирай только feature своей СУБД и runtime;
+**Делай:** используй `sqlx` в repository adapter. Применяй query parameters и
+реальные migrations. Запросы пиши макросами `query!`/`query_as!`, которые
+проверяют SQL против схемы при сборке; offline metadata (`.sqlx/` от
+`cargo sqlx prepare`) коммить и обновляй после каждой миграции, чтобы сборка
+и CI не требовали базы. `sqlx::query(...)` во время выполнения оставляй для
+SQL, который собирается динамически. Выбирай только feature своей СУБД и runtime;
 database rows преобразуй в доменные типы на границе repository.
 
 **Не делай, когда:** проекту нужен ORM/data mapper другого уровня или уже

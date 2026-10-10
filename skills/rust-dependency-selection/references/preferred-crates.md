@@ -229,3 +229,20 @@ runtime-independent Stream/Future combinators и `indexmap` для map/set со
 
 **Почему:** эти crates полезны как осознанные abstractions, но без конкретного
 контракта лишь расширяют dependency graph.
+
+## Parking_lot, crossbeam и dashmap — только по профилю
+
+**Когда:** хочется заменить `std::sync::Mutex`/`RwLock`, убрать poisoning
+или поставить lock-free очередь либо карту.
+
+**Делай:** оставайся на std. Poisoning снимай через
+`PoisonError::into_inner`, если данные после паники корректны. `crossbeam`
+или `dashmap` добавляй, когда профиль показал contention на конкретном замке,
+и запиши замер рядом с заменой.
+
+**Не делай, когда:** в проекте уже осознанно выбран `parking_lot`, например
+ради `RwLock` с upgradable read или fair-замков. Второй набор примитивов
+рядом не заводи.
+
+**Почему:** std-замки без contention не медленнее, а lock-free структура
+сложнее для чтения и не даёт атомарно проверить и дописать набор целиком.

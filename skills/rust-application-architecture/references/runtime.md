@@ -89,6 +89,21 @@ bounded; размер отражает допустимый буфер и соз
 Политику перегрузки назови явно: ждать, отклонять, сбрасывать устаревшее или
 объединять события. Ограничь число одновременных tasks/semaphore permits.
 
+Для короткой critical section без `.await` (`push`, `insert`, чтение поля)
+бери `std::sync::Mutex` и в async-коде: его guard не `Send`, а
+`clippy::await_holding_lock` ловит удержание через `.await`.
+`tokio::sync::Mutex` нужен, только когда guard обязан пережить `.await`,
+например общее соединение: отправил запрос, дождался ответа, отпустил.
+
+Если данные под `std::sync::Mutex` после паники в чужой critical section
+остаются корректными (строки только дописываются), снимай poisoning через
+`.lock().unwrap_or_else(PoisonError::into_inner)`, а не `expect`: отчёт с уже
+собранными строками полезнее паники. `parking_lot` ради одного отказа от
+poisoning не добавляй, std делает это без зависимости. Lock-free очереди и
+карты (`crossbeam`, `dashmap`) бери, только когда профиль показал contention
+на этом замке: несколько десятков записей из futures одного `tokio::join!` в
+одной задаче не конкурируют.
+
 **Не делай, когда:** unbounded growth ограничен другим доказуемым условием.
 Запиши это условие рядом с созданием очереди. `Arc<Mutex<_>>` не является
 стартовой точкой дизайна.
@@ -98,6 +113,42 @@ bounded; размер отражает допустимый буфер и соз
 
 **Эталон:** runtime-specific реализацию добавляй в проект вместе с тестом
 политики перегрузки; core-переход остаётся чистым.
+
+## Итог по общему состоянию — чистая функция над снимком
+
+**Когда:** конкурентные шаги пишут в общий сборщик (`Mutex<Vec<_>>`, канал),
+а после них нужно решение по собранному: добить строки для пропущенных
+проверок, свести итог, выбрать ответ.
+
+**Делай:** сначала забери снимок (`into_inner`, вычитанный канал), затем
+передай его чистой функции, которая принимает `Vec` или срез и возвращает
+результат. У сборщика остаются только запись и выдача снимка.
+
+```rust
+let missed = tokio::time::timeout(deadline, checks).await.is_err();
+let recorded = rows.into_inner().unwrap_or_else(PoisonError::into_inner);
+if missed { fill_missing(recorded, deadline) } else { recorded }
+
+/// Adds a deadline error row for every gate that has no row.
+fn fill_missing(recorded: Vec<CheckResult>, deadline: Duration) -> Vec<CheckResult> {
+    let missing = Gate::ALL
+        .into_iter()
+        .filter(|gate| recorded.iter().all(|row| row.gate != *gate))
+        .map(|gate| CheckResult::deadline_exceeded(gate, deadline));
+    recorded.into_iter().chain(missing).collect()
+}
+```
+
+**Не делай, когда:** решение — одна строка без ветвлений (`len()`,
+`is_empty()`), отдельная функция ничего не добавит к тесту.
+
+**Почему:** логику над снимком тестируют обычным unit-тестом с готовым `Vec`,
+без runtime, таймеров и замка, а под замком не выполняется ничего, кроме
+записи.
+
+**Эталон:** в reference нет конкурентного сборщика; пример выше — решение
+автора, общий принцип показан в
+[`reference/src/application.rs`](../../../reference/src/application.rs) (`decide`).
 
 ## Lifecycle фоновой задачи
 

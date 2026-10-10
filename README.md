@@ -22,7 +22,7 @@ AGENTS.md          вход в общие инструкции репозито�
 CLAUDE.md          общие инструкции, напрямую загружаемые Claude Code
 templates/        эталонные конфиги тулчейна: lints, clippy, rustfmt,
                   toolchain, cargo-deny, CI
-rules/            always-on ядро -> симлинк в ~/.claude/rules/
+rules/            always-on ядро, его отдаёт hook
 skills/           общие skills; статьи целиком — в references/ внутри skill
 reference/        эталонный Cargo-крейт с каноническими примерами
 agents/           субагенты
@@ -78,10 +78,11 @@ Skills из общего каталога `skills/` автоматически �
 
 Always-on ядро `rules/rust.md` оба клиента получают через hook
 `SessionStart`/`SubagentStart` в любом Cargo-проекте: и главная сессия, и
-каждый субагент. Симлинк в `~/.claude/rules/` (`scripts/install-claude-rules.sh`)
+каждый субагент. Симлинк `~/.claude/rules/rust-playbook.md` из прошлых версий
 больше не нужен: правило с `paths` грузится только при Read подходящего
 файла, а субагенты часто читают код через shell. С симлинком ядро в главной
-сессии может попасть в контекст дважды, поэтому его лучше удалить.
+сессии может попасть в контекст дважды, поэтому его лучше удалить:
+`rm ~/.claude/rules/rust-playbook.md`.
 
 Субагенты `rust-implementer` и `rust-reviewer` Claude Code получает из плагина.
 Codex читает роли только из своего конфига, поэтому их ставит скрипт; он

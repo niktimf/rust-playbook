@@ -76,15 +76,12 @@ Hooks плагина Codex запускает только после довер
 
 Skills из общего каталога `skills/` автоматически доступны обоим клиентам.
 
-Always-on правило Claude Code устанавливается отдельно и не перезаписывает
-существующий файл:
-
-```sh
-sh scripts/install-claude-rules.sh
-```
-
-Codex получает то же ядро через hook `SessionStart`/`SubagentStart` в любом
-Cargo-проекте.
+Always-on ядро `rules/rust.md` оба клиента получают через hook
+`SessionStart`/`SubagentStart` в любом Cargo-проекте: и главная сессия, и
+каждый субагент. Симлинк в `~/.claude/rules/` (`scripts/install-claude-rules.sh`)
+больше не нужен: правило с `paths` грузится только при Read подходящего
+файла, а субагенты часто читают код через shell. С симлинком ядро в главной
+сессии может попасть в контекст дважды, поэтому его лучше удалить.
 
 Субагенты `rust-implementer` и `rust-reviewer` Claude Code получает из плагина.
 Codex читает роли только из своего конфига, поэтому их ставит скрипт; он

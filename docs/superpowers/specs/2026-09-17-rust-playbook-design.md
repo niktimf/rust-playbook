@@ -96,12 +96,15 @@ Codex в любом Rust-проекте автора писали так по у
   сознательно: «No version specified» (см. выше про SHA) и «CLAUDE.md at the
   plugin root is not loaded as project context» (он и не должен поставляться).
   Из-за них `--strict` здесь неприменим: он превращает предупреждения в ошибки.
-- Always-on: плагин не может поставлять CLAUDE.md-подобный файл. В Claude
-  Code ядро ставится симлинком `rules/rust.md` в `~/.claude/rules/`
-  (`scripts/install-claude-rules.sh`); оно доходит и до субагентов (§9). В
-  Codex путевых правил нет, поэтому hook `SessionStart`/`SubagentStart` с
-  флагом `--inject-rules` отдаёт текст `rules/rust.md` как
-  `additionalContext` в любом Cargo-workspace.
+- Always-on: плагин не может поставлять CLAUDE.md-подобный файл. Hook
+  `SessionStart`/`SubagentStart` с флагом `--inject-rules` отдаёт текст
+  `rules/rust.md` как `additionalContext` в любом Cargo-workspace, в Claude
+  Code и в Codex. Раньше Claude Code получал ядро симлинком в
+  `~/.claude/rules/`, но 2026-10-10 разбор сессий chIP показал: ядро было
+  только у 5 из 13 субагентов, потому что они читали код через `cat`, а
+  правило с `paths` грузится только при Read. Проба после перехода на hook:
+  субагент `general-purpose` без инструментов цитирует ядро в Cargo-проекте и
+  отвечает NONE вне его.
 - Известная дыра: правило с `paths` грузится, когда Claude *читает* подходящий
   файл. В пустом проекте файлов ещё нет, а стек и архитектура выбираются именно
   тогда. Этот случай закрывают skills: их `description` должен называть ситуации

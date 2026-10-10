@@ -3,9 +3,11 @@
 #
 # SessionStart, SubagentStart: record when the session or the subagent
 # started, so that Stop and SubagentStop check only Rust files changed after
-# that moment or after the last passed check. With --inject-rules (Codex,
-# which has no path-scoped rules), also print rules/rust.md as additional
-# context when the working directory belongs to a Cargo workspace.
+# that moment or after the last passed check. With --inject-rules, also
+# print rules/rust.md as additional context when the working directory
+# belongs to a Cargo workspace. Codex has no path-scoped rules, and Claude
+# Code loads them only when the agent opens a matching file with Read, which
+# subagents that read code through the shell never trigger.
 #
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
 # with -D warnings and the tests. On failure exit 2 with a report on stderr;

@@ -13,8 +13,8 @@ description: Use when creating or changing Rust crate boundaries, application or
 
 - При создании workspace, разделении крейтов, добавлении handler/repository или
   внешнего API прочитай [references/boundaries.md](references/boundaries.md).
-- При работе с async, задачами, каналами, locks, timeout, retry и shutdown
-  прочитай [references/runtime.md](references/runtime.md).
+- При работе с async, задачами, каналами, locks, timeout, retry, shutdown и
+  при клиенте внешнего API с пагинацией прочитай [references/runtime.md](references/runtime.md).
 - При изменении ошибок, логов, документации, `unsafe` или
   performance-sensitive кода прочитай
   [references/production-code.md](references/production-code.md).

@@ -16,6 +16,49 @@
 
 **Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) оставляет `decide` синхронной.
 
+## Пагинация и курсор собираются потоком
+
+**Когда:** клиент внешнего API собирает данные несколькими запросами, и
+следующий запрос зависит от ответа предыдущего: ссылка `next`, курсор, токен
+страницы.
+
+**Делай:** опиши обход потоком `futures::stream::try_unfold`, а результат
+собери `try_concat` или `try_collect`. Состояние обхода (следующий запрос,
+число страниц) — отдельная структура, которую замыкание возвращает вместе со
+страницей. Запрос одной страницы вынеси в метод. Лимит страниц проверяй до
+запроса.
+
+```rust
+let start = Cursor { request: Some(first), fetched: 0 };
+let pages = stream::try_unfold(start, |cursor| async move {
+    let Some(request) = cursor.request else {
+        return Ok(None);
+    };
+    if cursor.fetched == MAX_PAGES {
+        return Err(AtlasError::TooManyPages { limit: MAX_PAGES });
+    }
+    let Page { results, next } = Self::page(request).await?;
+    let following = Cursor {
+        request: next.map(|url| self.http.get(url)),
+        fetched: cursor.fetched + 1,
+    };
+    Ok(Some((results, following)))
+});
+let raw: Vec<RawAnchor> = pages.try_concat().await?;
+```
+
+Первый запрос собирай поглощающим builder-ом
+(`get(url).query(&[("page_size", "500")])`), а не через `&mut`-API URL.
+
+**Не делай, когда:** на каждом шаге выполняется только побочный эффект
+(запись, отправка) и значение не накапливается: там `for` с `.await`.
+
+**Почему:** `let mut url` и `let mut out`, которые цикл перезаписывает,
+можно испортить между итерациями; у потока состояние перехода видно в одной
+структуре, а сбор результата отделён от обхода.
+
+**Эталон:** в reference нет HTTP-клиента; пример выше — решение автора.
+
 ## Timeout и retry
 
 **Когда:** shell ждёт сеть, процесс, канал, блокировку или другую внешнюю

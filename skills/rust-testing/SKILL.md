@@ -18,8 +18,8 @@ description: Use when writing, changing, or reviewing Rust unit tests, test doub
   [references/integration-tests.md](references/integration-tests.md).
 - Перед выбором тестовой библиотеки прочитай
   [references/tooling.md](references/tooling.md): там зафиксированы роли
-  параметризации, property/snapshot/CLI/HTTP/infrastructure tests и test
-  runners.
+  параметризации, property/fuzz/snapshot/CLI/HTTP/infrastructure tests и
+  test runners.
 
 Сначала выдели единицу поведения и наблюдаемый результат. Если важная логика
 требует множества моков, перенеси решение в чистый core, а не маскируй

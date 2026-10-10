@@ -27,6 +27,10 @@
 DTO -> domain command. После успеха передавай только уточнённый тип. Поля
 закрой, чтобы parser нельзя было обойти.
 
+Непустую коллекцию бери готовым `nonempty::NonEmpty<T>` (`NonEmpty::from_vec`
+возвращает `Option`, `first()` — `&T`), свой `NonEmpty` не пиши: так у автора
+`Tickers(NonEmpty<String>)` в `yp_project_work_2`, `common/src/protocol.rs`.
+
 Для одного значения используй smart constructor, `TryFrom` или `FromStr`; для
 составного ввода — отдельный raw DTO и fallible-преобразование. Отчёт UI может
 собрать несколько ошибок, но сам по себе не превращает DTO в доменный объект.

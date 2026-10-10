@@ -402,11 +402,20 @@ with-without` сам гоняет baseline без плагина и показы
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.
 
-1. Каталог crates пока намеренно широкий: кроме `rstest` и
-   `testcontainers`/`testcontainers-modules` в него предварительно включены
-   production- и test-кандидаты (`serde`, `clap`, `axum`, `sqlx`, `proptest`,
-   `insta`, `assert_cmd`, `wiremock` и другие). После eval-прогонов нужно
-   удалить лишнее и отделить defaults от ситуативных вариантов.
+1. Каталог crates разобран 2026-10-10 по зависимостям `yp_project_work_*`
+   (решения автора):
+   - стартовый набор: serde + serde_json, clap, thiserror + anyhow,
+     proptest, rstest;
+   - по умолчанию: `chrono` (не `time`), `tracing` и в простом CLI (не
+     `log` + `env_logger`), `nonempty` для непустых коллекций; в синхронном
+     коде на потоках `parking_lot` и `crossbeam::channel`, в tokio-коде
+     std-лок и `tokio::sync`;
+   - добавлены карточки argon2 + jsonwebtoken, tonic + prost, rand,
+     cargo-fuzz;
+   - удалены mockall, serial_test и pretty_assertions; dashmap и
+     lock-free структуры только по профилю, cargo-mutants по ситуации.
+
+   Открытых вопросов к автору сейчас нет.
 
 Политика `cargo-deny` и базовый toolchain решены 2026-10-06, см. §6.
 

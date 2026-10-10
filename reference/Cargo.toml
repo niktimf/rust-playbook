@@ -39,6 +39,11 @@ nursery = { level = "warn", priority = -1 }
 cognitive_complexity = "warn"
 # `#[must_use]` belongs on library APIs, not on every application function.
 must_use_candidate = "allow"
+# `# Errors` on every public fallible function turns into boilerplate in
+# applications; the error enum documents its variants, and a function
+# documents conditions the type does not show (rust-application-architecture,
+# card "Документация").
+missing_errors_doc = "allow"
 
 # Panic paths. clippy.toml exempts tests. A panic that guards a local
 # invariant is marked `#[expect(clippy::expect_used, reason = "...")]` with

@@ -41,6 +41,12 @@ pub enum DomainError {
     #[error("storage failure: {0}")]
     Storage(String),
 }
+
+impl From<std::io::Error> for DomainError {
+    fn from(error: std::io::Error) -> Self {
+        Self::Storage(error.to_string())
+    }
+}
 RUST
 cat > src/domain/user.rs <<'RUST'
 //! A registered user.

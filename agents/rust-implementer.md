@@ -22,6 +22,9 @@ rust-testing, rust-domain-modeling и rust-application-architecture уже в
   `references/test-doubles.md`, если появляется тестовый дубль;
 - references rust-application-architecture по его оглавлению, если трогаешь
   границы крейтов, I/O, async, ошибки или логи.
+- `SKILL.md` skill rust-unsafe (каталог `rust-unsafe` рядом с каталогами
+  skills выше), если код содержит `unsafe`, FFI или функции с ABI
+  `extern "C"`.
 
 Применяй карточки по их полям «Когда» и «Не делай, когда». Если задача или
 план прямо требуют другого, сделай по задаче и назови расхождение в отчёте.

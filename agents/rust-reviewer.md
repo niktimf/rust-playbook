@@ -15,7 +15,9 @@ rust-application-architecture уже в контексте; их references пр
 
 1. Получи diff (`git diff` с базой из задачи) и прочитай references,
    относящиеся к изменённому коду: типы и состояния, тесты, границы и
-   ошибки.
+   ошибки. Если diff содержит `unsafe`, FFI или функции с ABI `extern "C"`,
+   прочитай `SKILL.md` skill rust-unsafe (каталог `rust-unsafe` рядом с
+   каталогами skills выше).
 2. Проверяй только суждения, которые не ловят lint-ы: форму доменных типов
    (newtype, enum вместо `bool` и `Option` для состояний, `NonZero*`,
    закрытые поля, поведение в `impl`, стандартные traits), разделение core

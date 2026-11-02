@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: Write
-input_match: syn::
+input_match: 'syn::'
 ---

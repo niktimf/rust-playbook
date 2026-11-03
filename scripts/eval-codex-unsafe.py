@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the three unsafe implementation cases in fresh Codex sessions.
+"""Run unsafe implementation or repair cases in fresh Codex sessions.
 
 This measures generated code, not delegation or automatic skill discovery.
 Logs and source snapshots go under the gitignored evals/results directory.
@@ -18,7 +18,21 @@ import time
 
 
 REPO = Path(__file__).resolve().parents[1]
-CASES = ("unsafe-container", "ffi-input", "ffi-threads")
+SUITES = {
+    "implementation": ("unsafe-container", "ffi-input", "ffi-threads"),
+    "review": ("drain-forget", "ffi-callback-lifetime", "lock-borrow"),
+}
+CASES = tuple(case for cases in SUITES.values() for case in cases)
+
+
+def snapshot_source(workspace, destination):
+    destination.mkdir(exist_ok=True)
+    for name in ("src", "tests", "examples", "include", "Cargo.toml", "Cargo.lock", "build.rs"):
+        path = workspace / name
+        if path.is_dir():
+            shutil.copytree(path, destination / name)
+        elif path.exists():
+            shutil.copy2(path, destination / name)
 
 
 def run_case(case, repeat, args, output, skill):
@@ -33,7 +47,8 @@ def run_case(case, repeat, args, output, skill):
             ["bash", str(source / "scaffold.sh")], cwd=workspace,
             check=True, capture_output=True, text=True,
         )
-        # Preserve the implementation task verbatim; omit Claude frontmatter
+        snapshot_source(workspace, result / "input")
+        # Preserve the task verbatim; omit Claude frontmatter
         # and orchestration. Each invocation is already a fresh Codex session.
         prompt = source.joinpath("prompt.md").read_text().split("Task for the subagent: ", 1)[1]
         if skill is not None:
@@ -66,12 +81,7 @@ def run_case(case, repeat, args, output, skill):
     except (subprocess.SubprocessError, OSError, ValueError) as error:
         metadata["error"] = str(error)
     finally:
-        for name in ("src", "include", "Cargo.toml", "Cargo.lock"):
-            path = workspace / name
-            if path.is_dir():
-                shutil.copytree(path, result / name)
-            elif path.exists():
-                shutil.copy2(path, result / name)
+        snapshot_source(workspace, result)
         metadata["elapsed_seconds"] = round(time.monotonic() - started, 1)
         result.joinpath("run.json").write_text(json.dumps(metadata, indent=2) + "\n")
     print(f"{case}-{repeat}: exit={metadata.get('exit_code')} "
@@ -83,6 +93,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arm", choices=("baseline", "skill"), required=True)
     parser.add_argument("--case", choices=CASES, action="append")
+    parser.add_argument("--suite", choices=(*SUITES, "all"), default="implementation")
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--model", default="gpt-6.1-sol")
@@ -99,13 +110,14 @@ def main():
         "settings": vars(args), "codex": subprocess.check_output(["codex", "--version"], text=True).strip(),
         "git_head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip(),
         "skill_sha256": hashlib.sha256(skill.encode()).hexdigest() if skill is not None else None,
-        "scope": "direct implementation; delegation grader excluded; user config and plugin disabled",
+        "scope": "direct task execution; delegation grader excluded; user config and plugin disabled",
     }
     output.joinpath("manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     if skill is not None:
         output.joinpath("SKILL.md").write_text(skill)
     print(f"Results: {output}", flush=True)
-    tasks = [(case, repeat) for repeat in range(1, args.runs + 1) for case in (args.case or CASES)]
+    cases = args.case or (CASES if args.suite == "all" else SUITES[args.suite])
+    tasks = [(case, repeat) for repeat in range(1, args.runs + 1) for case in cases]
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = list(pool.map(lambda task: run_case(*task, args, output, skill), tasks))
     output.joinpath("summary.json").write_text(json.dumps(results, indent=2) + "\n")

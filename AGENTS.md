@@ -88,12 +88,16 @@ claude plugin eval . --runs 3 --ablation with-without --scaffold --no-publish \
 собирается. Правила, которым нужна сборка или новая зависимость, так не
 проверить (спека, §7).
 
-Для трёх unsafe-кейсов есть отдельный запуск на Codex:
+Для unsafe-кейсов есть отдельный запуск на Codex:
 
 ```sh
 python3 scripts/eval-codex-unsafe.py --arm baseline
+# Repair seeded defects in Drain, native callbacks, and a guarded byte buffer.
+python3 scripts/eval-codex-unsafe.py --arm baseline --suite review
 # After adding a rule, rerun with an explicit rust-unsafe snapshot.
 python3 scripts/eval-codex-unsafe.py --arm skill
+# Check saved answers in temporary copies, including probes not shown to models.
+python3 scripts/check-codex-unsafe-results.py <results-dir> --miri
 ```
 
 По умолчанию — пять повторов, `gpt-6.1-sol`, reasoning `medium`; параметры
@@ -101,7 +105,11 @@ python3 scripts/eval-codex-unsafe.py --arm skill
 а не делегирования или автоматического выбора skill. Ветка `skill` добавляет
 только снимок `rust-unsafe/SKILL.md`, а не весь плагин. Код, промпты, команды
 и логи сохраняются в `evals/results/`; оценка по критериям выполняется
-отдельно. Результаты первого baseline: `notes/codex-unsafe-baseline.md`.
+отдельно. По умолчанию запускается набор `implementation`; для повторного
+прогона с правилом укажи тот же `--suite` или `--case`, что в baseline.
+Результаты: `notes/codex-unsafe-baseline.md` и
+`notes/codex-unsafe-review-baseline.md`. Проверка callbacks через Miri
+использует Rust-дубль C-протокола, а не настоящую C-библиотеку.
 
 Два предупреждения валидатора ожидаемы: «No version specified» (версия — SHA
 коммита, см. §3 спеки) и «CLAUDE.md at the plugin root…» (этот файл и не должен

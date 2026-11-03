@@ -31,17 +31,17 @@ Rust-функция, которая передала его хосту, посл
 
 ```rust
 fn guard(engine: *mut Engine, body: impl FnOnce(&mut Engine) -> c_int) -> c_int {
-    // SAFETY: the host passes a live handle from `edr_engine_new` and never
+    // SAFETY: the host passes a live handle from `engine_new` and never
     // uses one handle from two threads at once.
     let Some(engine) = (unsafe { engine.as_mut() }) else {
-        return EDR_ERR_NULL;
+        return ERR_NULL;
     };
     if engine.poisoned {
-        return EDR_ERR_POISONED;
+        return ERR_POISONED;
     }
     panic::catch_unwind(AssertUnwindSafe(|| body(&mut *engine))).unwrap_or_else(|_| {
         engine.poisoned = true;
-        EDR_ERR_PANIC
+        ERR_PANIC
     })
 }
 
@@ -80,9 +80,9 @@ unsafe extern "C" fn visit_process(ctx: *mut c_void, image_path: *const c_char) 
 - обычная Rust-функция, которую вызывает только Rust.
 
 **Почему:** паника, дошедшая до границы `extern "C"`, завершает процесс
-abort-ом (с Rust 1.81). Если хост — агент безопасности, специально
-подобранный вход выключает защиту. Lint-ы на `unwrap` и `panic!` не видят
-индексацию, переполнение при `overflow-checks` и паники внутри зависимостей.
+abort-ом; перевод в ошибку сохраняет процесс хоста. Lint-ы на `unwrap` и
+`panic!` не видят индексацию, переполнение при `overflow-checks` и паники
+внутри зависимостей. См. [Rustonomicon, FFI and unwinding](https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding).
 
 **Эталон:** решение автора (2026-11-03); в reference нет FFI-крейта, пример
 выше — эталон.

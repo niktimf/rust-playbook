@@ -5,7 +5,8 @@ functional core / imperative shell, ФП-стиль, фиксированный 
 Один каталог `skills/` поставляется обоим клиентам; репозиторий одновременно
 плагин и marketplace.
 
-Статус: упаковка подключается в Claude Code и Codex; добавлены шесть skills,
+Статус: упаковка подключается в Claude Code и Codex; добавлены шесть skills
+и черновик `rust-performance`,
 always-on правила, toolchain templates с самопроверкой, hooks с проверками
 перед завершением работы агента и компилируемый reference-крейт.
 Агенты `rust-implementer` и `rust-reviewer` и eval-набор в `evals/`
@@ -41,6 +42,9 @@ tests/templates/  фикстура самопроверки шаблонов
 - `rust-project-tooling` — lints, форматирование, политика зависимостей и
   CI.
 - `rust-unsafe` — `unsafe`, FFI и библиотека под C ABI.
+- [rust-performance](skills/rust-performance/SKILL.md) — черновик: исходный
+  baseline, стоимость операций и справочник оптимизаций; сравнительный прогон
+  с этим skill ещё не выполнен.
 
 ## Установка в Claude Code
 

@@ -45,6 +45,16 @@ impl CAbiFunctions {
 }
 
 impl<'ast> Visit<'ast> for CAbiFunctions {
+    fn visit_impl_item_fn(&mut self, function: &'ast ImplItemFn) {
+        self.check(&function.sig, &function.block);
+        visit::visit_impl_item_fn(self, function);
+    }
+
+    fn visit_item_fn(&mut self, function: &'ast ItemFn) {
+        self.check(&function.sig, &function.block);
+        visit::visit_item_fn(self, function);
+    }
+
     fn visit_item_mod(&mut self, module: &'ast ItemMod) {
         let test_only = module.attrs.iter().any(|attribute| {
             attribute.path().is_ident("cfg")
@@ -55,16 +65,6 @@ impl<'ast> Visit<'ast> for CAbiFunctions {
         if !test_only {
             visit::visit_item_mod(self, module);
         }
-    }
-
-    fn visit_item_fn(&mut self, function: &'ast ItemFn) {
-        self.check(&function.sig, &function.block);
-        visit::visit_item_fn(self, function);
-    }
-
-    fn visit_impl_item_fn(&mut self, function: &'ast ImplItemFn) {
-        self.check(&function.sig, &function.block);
-        visit::visit_impl_item_fn(self, function);
     }
 }
 

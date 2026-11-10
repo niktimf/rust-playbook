@@ -74,10 +74,39 @@ fn has_c_abi(abi: &Abi) -> bool {
         .is_none_or(|name| C_ABIS.contains(&name.value().as_str()))
 }
 
-/// One call of a function from `guard`, with or without a semicolon, whose
-/// arguments are paths (parameters, functions) or closures.
+/// Closures bound with `let`, then one call of a function from `guard`,
+/// alone or as the only expression of an `unsafe` block, with or without a
+/// semicolon, whose arguments are paths (parameters, functions) or closures.
+/// Binding a closure runs no code of it, so nothing can panic before the
+/// wrapper.
 fn is_guarded(body: &Block) -> bool {
-    let [Stmt::Expr(Expr::Call(call), _)] = body.stmts.as_slice() else {
+    let Some((last, bindings)) = body.stmts.split_last() else {
+        return false;
+    };
+    bindings.iter().all(binds_a_closure) && is_wrapper_call(last)
+}
+
+fn binds_a_closure(statement: &Stmt) -> bool {
+    let Stmt::Local(local) = statement else {
+        return false;
+    };
+    local.init.as_ref().is_some_and(|init| {
+        init.diverge.is_none() && matches!(init.expr.as_ref(), Expr::Closure(_))
+    })
+}
+
+fn is_wrapper_call(statement: &Stmt) -> bool {
+    let Stmt::Expr(expression, _) = statement else {
+        return false;
+    };
+    let expression = match expression {
+        Expr::Unsafe(block) => match block.block.stmts.as_slice() {
+            [Stmt::Expr(inner, _)] => inner,
+            _ => return false,
+        },
+        other => other,
+    };
+    let Expr::Call(call) = expression else {
         return false;
     };
     let Expr::Path(function) = call.func.as_ref() else {
@@ -147,6 +176,33 @@ fn one_wrapper_call_is_guarded() {
     "#;
 
     assert_eq!(unguarded(source), Vec::<String>::new());
+}
+
+#[test]
+fn unsafe_wrapper_call_after_closure_bindings_is_guarded() {
+    let source = r#"
+        pub unsafe extern "C" fn add(engine: *mut Engine, rule: *const c_char) -> c_int {
+            let add = |rules: &mut Rules| rules.add(unsafe { c_str(rule) }?);
+            // SAFETY: as the caller guarantees.
+            unsafe { guard::call(engine, add) }
+        }
+        pub unsafe extern "C" fn free(engine: *mut Engine) -> c_int {
+            unsafe { guard::free(engine) }
+        }
+    "#;
+
+    assert_eq!(unguarded(source), Vec::<String>::new());
+}
+
+#[test]
+fn unsafe_block_with_more_than_the_wrapper_call_is_unguarded() {
+    let source = r#"
+        unsafe extern "C" fn free(engine: *mut Engine) -> c_int {
+            unsafe { prepare(engine); guard::free(engine) }
+        }
+    "#;
+
+    assert_eq!(unguarded(source), ["free"]);
 }
 
 #[test]

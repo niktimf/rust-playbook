@@ -2,7 +2,9 @@
 //! that reaches the C ABI aborts the host process, so each wrapper runs the
 //! body, and the conversion of its error into a status code, inside
 //! `catch_unwind`. `tests/panic_guard.rs` checks that the body of every such
-//! function is one call of a wrapper from this module.
+//! function is one call of a wrapper from this module. A wrapper that
+//! dereferences a raw pointer is an `unsafe fn`: the export calls it in an
+//! `unsafe` block whose `SAFETY` comment points to its own contract.
 
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::panic::{self, AssertUnwindSafe};
@@ -21,14 +23,18 @@ pub fn create<T>(new: impl FnOnce() -> T) -> *mut T {
 
 /// Runs an exported call on the rules of a handle. A panic under the lock
 /// poisons the mutex, and later calls get `ENGINE_ERR_POISONED`.
-pub fn call(
+///
+/// # Safety
+///
+/// `engine` is null, misaligned, or a live handle from `engine_new`.
+pub unsafe fn call(
     engine: *mut Engine,
     body: impl FnOnce(&mut Rules) -> Result<(), EngineError>,
 ) -> c_int {
     run(|| {
-        // SAFETY: the host passes null or a live handle from `engine_new`.
-        // It is only shared: the host may call from several threads, and
-        // the mutex serializes the rules.
+        // SAFETY: null, misaligned or live, as the caller guarantees. The
+        // handle is only shared: the host may call from several threads,
+        // and the mutex serializes the rules.
         let engine = unsafe { raw::shared(engine, "engine") }?;
         body(&mut *engine.lock()?)
     })
@@ -36,7 +42,12 @@ pub fn call(
 
 /// Runs `engine_free`. It skips the poison check of [`call`]: a poisoned
 /// handle is freed too.
-pub fn free<T>(handle: *mut T) -> c_int {
+///
+/// # Safety
+///
+/// `handle` is null, misaligned, or a handle from [`create`] that is freed
+/// once, after every other call on it has returned.
+pub unsafe fn free<T>(handle: *mut T) -> c_int {
     run(|| {
         if handle.is_null() {
             return Ok(());
@@ -44,8 +55,8 @@ pub fn free<T>(handle: *mut T) -> c_int {
         if !handle.is_aligned() {
             return Err(EngineError::Misaligned("engine"));
         }
-        // SAFETY: the host passes a handle from `engine_new` and frees it
-        // once, after every other call on it has returned.
+        // SAFETY: non-null and aligned, so a handle from `create` freed
+        // once, as the caller guarantees.
         drop(unsafe { Box::from_raw(handle) });
         Ok(())
     })
@@ -54,21 +65,27 @@ pub fn free<T>(handle: *mut T) -> c_int {
 /// Runs a callback that `engine_scan` passes to the host. A callback returns
 /// nothing, so its failure, a panic included, stays in the `Visit` for
 /// `engine_scan` to report.
-pub fn visit<'r>(
+///
+/// # Safety
+///
+/// `ctx` is null, misaligned, or the `Visit` that `engine_scan` passed to the
+/// host, alive and unaliased during the call. `name` is null or a
+/// NUL-terminated string that lives during the call.
+pub unsafe fn visit<'r>(
     ctx: *mut c_void,
     name: *const c_char,
     body: impl FnOnce(&mut Visit<'r>, &CStr),
 ) {
-    // SAFETY: `ctx` is the `Visit` that `engine_scan` passed to the host; it
-    // is alive and unaliased during the callback.
+    // SAFETY: null, misaligned or a live unaliased `Visit`, as the caller
+    // guarantees.
     let Ok(visit) = (unsafe { raw::unique(ctx.cast::<Visit<'r>>(), "ctx") })
     else {
         // Nowhere to report: the host passed back a context it did not get.
         return;
     };
     let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
-        // SAFETY: the host passes null or a NUL-terminated name that lives
-        // during the callback.
+        // SAFETY: null or NUL-terminated during the call, as the caller
+        // guarantees.
         let name = unsafe { raw::c_str(name, "entry name") }?;
         body(&mut *visit, name);
         Ok(())
@@ -98,9 +115,12 @@ mod tests {
     fn panic_in_a_call_poisons_the_handle_but_not_its_release() {
         let engine = create(Engine::default);
 
-        let panicked = call(engine, |_| panic!("bug in a call"));
-        let after = call(engine, |_| Ok(()));
-        let freed = free(engine);
+        // SAFETY: a live handle from `create`.
+        let panicked = unsafe { call(engine, |_| panic!("bug in a call")) };
+        // SAFETY: as above.
+        let after = unsafe { call(engine, |_| Ok(())) };
+        // SAFETY: from `create`, freed once after its last call.
+        let freed = unsafe { free(engine) };
 
         assert_eq!(
             (panicked, after, freed),
@@ -125,7 +145,10 @@ mod tests {
         }
         let handle = create(|| PanicsOnDrop);
 
-        assert_eq!(free(handle), ENGINE_ERR_PANIC);
+        // SAFETY: from `create`, freed once.
+        let freed = unsafe { free(handle) };
+
+        assert_eq!(freed, ENGINE_ERR_PANIC);
     }
 
     #[test]
@@ -134,7 +157,12 @@ mod tests {
         let mut visit = Visit::new(&rules);
         let ctx = (&raw mut visit).cast::<c_void>();
 
-        super::visit(ctx, c"a".as_ptr(), |_, _| panic!("bug in a callback"));
+        // SAFETY: `ctx` is a live `Visit`, the name is NUL-terminated.
+        unsafe {
+            super::visit(ctx, c"a".as_ptr(), |_, _| {
+                panic!("bug in a callback")
+            });
+        }
 
         assert!(matches!(visit.finish(), Err(EngineError::CallbackPanicked)));
     }
@@ -145,14 +173,16 @@ mod tests {
         let mut visit = Visit::new(&rules);
         let ctx = (&raw mut visit).cast::<c_void>();
 
-        super::visit(ctx, ptr::null(), Visit::record);
+        // SAFETY: `ctx` is a live `Visit`; a null name is allowed.
+        unsafe { super::visit(ctx, ptr::null(), Visit::record) };
 
         assert!(matches!(visit.finish(), Err(EngineError::Null("entry name"))));
     }
 
     #[test]
     fn null_handle_is_refused() {
-        let code = call(ptr::null_mut(), |_| Ok(()));
+        // SAFETY: a null handle is allowed.
+        let code = unsafe { call(ptr::null_mut(), |_| Ok(())) };
 
         assert_eq!(code, ENGINE_ERR_NULL);
     }

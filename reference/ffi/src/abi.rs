@@ -64,7 +64,8 @@ pub extern "C" fn engine_new() -> *mut Engine {
 /// every other call on it has returned.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_free(engine: *mut Engine) -> c_int {
-    guard::free(engine)
+    // SAFETY: the contract of `engine_free` is that of `guard::free`.
+    unsafe { guard::free(engine) }
 }
 
 /// Adds a rule: an entry matches when its name ends with `rule`.
@@ -78,11 +79,15 @@ pub unsafe extern "C" fn engine_add_rule(
     engine: *mut Engine,
     rule: *const c_char,
 ) -> c_int {
-    guard::call(engine, |rules| {
-        // SAFETY: `rule` is null or NUL-terminated and stays unchanged
-        // during the call, as the caller guarantees.
+    // Bound before the call: inside the `unsafe` block below its own unsafe
+    // operation would merge with the call of the wrapper.
+    let add = |rules: &mut Rules| {
+        // SAFETY: `rule` is null or NUL-terminated and stays unchanged during
+        // the call, as the caller guarantees.
         rules.add(unsafe { raw::c_str(rule, "rule") }?)
-    })
+    };
+    // SAFETY: `engine` is null or live, as the caller guarantees.
+    unsafe { guard::call(engine, add) }
 }
 
 /// Removes every rule.
@@ -92,10 +97,13 @@ pub unsafe extern "C" fn engine_add_rule(
 /// `engine` is null or a live handle from `engine_new`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_clear_rules(engine: *mut Engine) -> c_int {
-    guard::call(engine, |rules| {
-        rules.clear();
-        Ok(())
-    })
+    // SAFETY: `engine` is null or live, as the caller guarantees.
+    unsafe {
+        guard::call(engine, |rules| {
+            rules.clear();
+            Ok(())
+        })
+    }
 }
 
 /// Asks the host for every entry and writes to `matched` how many names
@@ -114,7 +122,7 @@ pub unsafe extern "C" fn engine_scan(
     host: *mut c_void,
     matched: *mut usize,
 ) -> c_int {
-    guard::call(engine, |rules| {
+    let scan = |rules: &mut Rules| {
         // SAFETY: `matched` is null or writable, as the caller guarantees.
         let matched = unsafe { raw::output(matched, "matched") }?;
         let for_each_entry =
@@ -130,12 +138,16 @@ pub unsafe extern "C" fn engine_scan(
         }
         matched.write(visit.finish()?);
         Ok(())
-    })
+    };
+    // SAFETY: `engine` is null or live, as the caller guarantees.
+    unsafe { guard::call(engine, scan) }
 }
 
 /// The [`EntryVisitor`] of `engine_scan`.
 unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
-    guard::visit(ctx, name, Visit::record);
+    // SAFETY: the host passes the `ctx` that `engine_scan` gave it and a name
+    // that is null or NUL-terminated, as the contract of `engine_scan` says.
+    unsafe { guard::visit(ctx, name, Visit::record) }
 }
 
 #[cfg(test)]

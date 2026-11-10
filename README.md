@@ -5,7 +5,8 @@ functional core / imperative shell, ФП-стиль, фиксированный 
 Один каталог `skills/` поставляется обоим клиентам; репозиторий одновременно
 плагин и marketplace.
 
-Статус: упаковка подключается в Claude Code и Codex; добавлены шесть skills,
+Статус: упаковка подключается в Claude Code и Codex; добавлены шесть skills
+и черновик `rust-performance`,
 always-on правила, toolchain templates с самопроверкой, hooks с проверками
 перед завершением работы агента и компилируемый reference-крейт.
 Агенты `rust-implementer` и `rust-reviewer` и eval-набор в `evals/`
@@ -18,8 +19,8 @@ always-on правила, toolchain templates с самопроверкой, hoo
 ```
 .claude-plugin/   манифесты Claude Code и общий marketplace
 .codex-plugin/    манифест Codex: skills, hooks, метаданные интерфейса
-AGENTS.md          вход в общие инструкции репозитория для Codex
-CLAUDE.md          общие инструкции, напрямую загружаемые Claude Code
+AGENTS.md          общие инструкции репозитория для Claude Code и Codex
+CLAUDE.md          импорт AGENTS.md для Claude Code
 templates/        эталонные конфиги тулчейна: lints, clippy, rustfmt,
                   toolchain, cargo-deny, CI
 rules/            always-on ядро, его отдаёт hook
@@ -42,6 +43,9 @@ tests/templates/  фикстура самопроверки шаблонов
 - `rust-project-tooling` — lints, форматирование, политика зависимостей и
   CI.
 - `rust-unsafe` — `unsafe`, FFI и библиотека под C ABI.
+- [rust-performance](skills/rust-performance/SKILL.md) — черновик: исходный
+  baseline, стоимость операций и справочник оптимизаций; сравнительный прогон
+  с этим skill ещё не выполнен.
 
 ## Установка в Claude Code
 
@@ -149,5 +153,7 @@ description: Use when designing or changing domain types in a Rust project.
 нейтральные формулировки вроде «модель» или «агент», если шаг не специфичен для
 Claude Code или Codex.
 
-Правила работы над содержимым — в [CLAUDE.md](CLAUDE.md). Claude Code читает
-его напрямую, Codex приходит в тот же файл через [AGENTS.md](AGENTS.md).
+Правила работы над содержимым — в [AGENTS.md](AGENTS.md). Codex читает его
+напрямую, Claude Code загружает через импорт `@AGENTS.md` в
+[CLAUDE.md](CLAUDE.md). Общие инструкции редактируются в одном месте —
+`AGENTS.md`.

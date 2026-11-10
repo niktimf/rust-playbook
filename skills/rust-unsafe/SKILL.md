@@ -162,7 +162,8 @@ handle.
 **Почему:** паника, дошедшая до границы `extern "C"`, завершает процесс
 abort-ом (с Rust 1.81): ошибка в одном вызове библиотеки роняет весь процесс
 хоста. Lint-ы на `unwrap` и `panic!` не видят индексацию, переполнение при
-`overflow-checks` и паники внутри зависимостей.
+`overflow-checks` и паники внутри зависимостей. См. [Rustonomicon, FFI and
+unwinding](https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding).
 
 **Эталон:** `reference/ffi`: обёртки в `src/guard.rs`, экспорт и callback в
 `src/abi.rs`, тест полноты в `tests/panic_guard.rs`.

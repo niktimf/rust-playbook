@@ -27,6 +27,10 @@
 
 #define ENGINE_ERR_PANIC 6
 
+#define ENGINE_ERR_OVERLAP 7
+
+#define ENGINE_ERR_TOO_SMALL 8
+
 /*
  Handle that the host owns between `engine_new` and `engine_free`.
  */
@@ -95,6 +99,24 @@ int engine_clear_rules(struct Engine *engine);
  NUL-terminated; it does not unwind and does not call this engine.
  */
 int engine_scan(struct Engine *engine, ForEachEntry for_each_entry, void *host, size_t *matched);
+
+/*
+ Writes `name` with its ASCII letters lowercased to `output` and its
+ length to `written`. `output` may be `name` itself: the call then works in
+ place.
+
+ # Safety
+
+ `name` is null with `len` zero or points to `len` readable bytes.
+ `output` is null with `capacity` zero or points to `capacity` writable
+ bytes. The two are the same buffer or do not overlap. `written` is null
+ or valid for writing one value and overlaps neither buffer.
+ */
+int engine_fold_case(const uint8_t *name,
+                     size_t len,
+                     uint8_t *output,
+                     size_t capacity,
+                     size_t *written);
 
 #ifdef __cplusplus
 }  // extern "C"

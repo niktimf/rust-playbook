@@ -43,9 +43,9 @@ tests/templates/  фикстура самопроверки шаблонов
 - `rust-project-tooling` — lints, форматирование, политика зависимостей и
   CI.
 - `rust-unsafe` — `unsafe`, FFI и библиотека под C ABI.
-- [rust-performance](skills/rust-performance/SKILL.md) — черновик: исходный
-  baseline, стоимость операций и справочник оптимизаций; сравнительный прогон
-  с этим skill ещё не выполнен.
+- [rust-performance](skills/rust-performance/SKILL.md) — черновик: исходная
+  реализация в сравнении, стоимость операций выбранного типа и справочник
+  оптимизаций; сравнительный прогон с этим skill ещё не выполнен.
 
 ## Установка в Claude Code
 

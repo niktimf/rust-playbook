@@ -91,6 +91,19 @@ claude plugin eval . --runs 3 --ablation with-without --scaffold --no-publish \
   --trust-plugin --allow-tools Bash Write Edit --judge-model sonnet
 ```
 
+Если на репозитории открыта IDE, rust-analyzer пересобирает
+`reference/target` во время прогона, и eval останавливает прогоны с ошибкой
+«a file in the plugin has more than one name (a hard link)». Тогда eval
+запускается из копии плагина без `target/`, а результаты пишутся в
+репозиторий через `--output-dir`:
+
+```sh
+copy=$(mktemp -d)
+rsync -a --exclude=/reference/target --exclude=/.git \
+  --exclude=/evals/results ./ "$copy/"
+claude plugin eval "$copy" --output-dir "$PWD/evals/results/<серия>" ...
+```
+
 Ответы кейса со скрытыми пробами (`evals/<case>/probes/`) проверяются под
 Miri; eval для этого запускается ещё с `--keep-temp --output-dir <dir>
 --json <dir>/result.json`:

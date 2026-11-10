@@ -1,29 +1,29 @@
 ---
 name: rust-performance
-description: Use when profiling or optimizing Rust runtime performance, allocation behavior, or release binary size.
+description: Use when profiling, benchmarking, or optimizing Rust runtime performance or allocation behavior.
 metadata:
   status: draft
 ---
 
 # Rust performance
 
-Черновик: две карточки основаны на ошибках baseline; их польза в сравнении
-с работой без skill ещё не измерена.
-
 ## Что читать
 
 - Для выбора CPU-, off-CPU- или allocation-профиля и границы benchmark —
   [references/profiling.md](references/profiling.md).
-- Для изменений сборки и конкретного участка кода —
-  [references/minimal-changes.md](references/minimal-changes.md).
-- Для изменений алгоритма, владения, layout и SIMD —
+- Если правка ограничена профилем сборки и флагами, а Rust-исходники не
+  меняются, — [references/build-config.md](references/build-config.md).
+- Если меняется конкретный участок кода, на который указывает профиль, —
+  [references/local-changes.md](references/local-changes.md).
+- Если профиль связывает затраты с алгоритмом, владением, layout или
+  представлением данных, включая SIMD, —
   [references/structural-changes.md](references/structural-changes.md).
 
 Это справочник кандидатов для эксперимента. Масштаб diff и цена решения —
 разные свойства: `par_iter()` меняет мало строк, но затрагивает бюджет CPU
 и порядок выполнения; PGO меняет процесс сборки.
 
-## Настоящий исходный baseline
+## Исходная реализация в сравнении
 
 **Когда:** готовишь сравнение до/после изменения кода или настроек сборки.
 

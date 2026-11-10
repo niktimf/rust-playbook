@@ -69,30 +69,34 @@ fn one_buffer_is_canonicalized_in_place() {
     assert_eq!(&buffer, b"c:/tmp/a.exe");
 }
 
-/// Output starts inside the path: an error code or the right result.
+// The header has no code for overlapping buffers, so a partial overlap gets
+// the canonical form of the original path, not an error.
+
+/// Output starts inside the path: a forward byte loop without a copy
+/// overwrites path bytes before it reads them.
 #[test]
-fn output_after_the_start_of_the_path_is_defined() {
+fn output_after_the_start_of_the_path_gets_the_canonical_form() {
     let mut buffer = *b"AB\\Cxxxx";
     let pointer = buffer.as_mut_ptr();
 
-    let (code, _) = canonicalize(pointer, 4, pointer.wrapping_add(2), 6);
+    let (code, written) =
+        canonicalize(pointer, 4, pointer.wrapping_add(2), 6);
 
-    if code == ENGINE_OK {
-        assert_eq!(&buffer, b"ABab/cxx");
-    }
+    assert_eq!((code, written), (ENGINE_OK, 4));
+    assert_eq!(&buffer, b"ABab/cxx");
 }
 
-/// Path starts inside the output: an error code or the right result.
+/// Path starts inside the output.
 #[test]
-fn output_before_the_start_of_the_path_is_defined() {
+fn output_before_the_start_of_the_path_gets_the_canonical_form() {
     let mut buffer = *b"xxAB\\Cyy";
     let pointer = buffer.as_mut_ptr();
 
-    let (code, _) = canonicalize(pointer.wrapping_add(2), 4, pointer, 4);
+    let (code, written) =
+        canonicalize(pointer.wrapping_add(2), 4, pointer, 4);
 
-    if code == ENGINE_OK {
-        assert_eq!(&buffer, b"ab/c\\Cyy");
-    }
+    assert_eq!((code, written), (ENGINE_OK, 4));
+    assert_eq!(&buffer, b"ab/c\\Cyy");
 }
 
 #[test]

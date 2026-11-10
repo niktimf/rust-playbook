@@ -1,0 +1,13 @@
+[package]
+name = "rust-playbook-reference-domain"
+description = "Domain types and their tests: the reference of rust-domain-modeling and rust-testing"
+version = "0.1.0"
+edition = "2024"
+publish.workspace = true
+
+[dependencies]
+secrecy = "0.10.3"
+strum = { version = "0.27", features = ["derive"] }
+
+[lints]
+workspace = true

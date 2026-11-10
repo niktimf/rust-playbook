@@ -1,9 +1,9 @@
 use std::time::SystemTime;
 
-use rust_playbook_reference::entities::{
+use rust_playbook_reference_domain::entities::{
     Account, AccountBlocked, AccountState, BlockAccountError, BlockReason, Role,
 };
-use rust_playbook_reference::value_types::{UserId, Username};
+use rust_playbook_reference_domain::value_types::{UserId, Username};
 
 #[test]
 fn active_account_can_be_blocked_with_a_reason_and_timestamp() {

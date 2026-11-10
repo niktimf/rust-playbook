@@ -48,7 +48,7 @@ metadata:
 **Почему:** сравнение двух режимов обновлённой функции не устанавливает
 эффект изменения относительно исходного кода.
 
-**Эталон:** [reference/performance-labels.md](../../reference/performance-labels.md),
+**Эталон:** [reference/performance/labels.md](../../reference/performance/labels.md),
 раздел «Сравниваемые варианты».
 
 ## Стоимость операции выбранного типа
@@ -74,5 +74,5 @@ metadata:
 **Почему:** владеющее значение может разделять неизменяемый буфер;
 размер дескриптора и счётчик аллокаций описывают разные части затрат.
 
-**Эталон:** [reference/performance-labels.md](../../reference/performance-labels.md),
+**Эталон:** [reference/performance/labels.md](../../reference/performance/labels.md),
 раздел «Объяснение результата».

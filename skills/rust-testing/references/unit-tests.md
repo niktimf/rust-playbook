@@ -21,7 +21,7 @@
 **Почему:** тест тоже требует сопровождения и должен приносить больше пользы,
 чем затрат и ложных падений.
 
-**Эталон:** [`reference/tests/account.rs`](../../../reference/tests/account.rs).
+**Эталон:** [`reference/domain/tests/account.rs`](../../../reference/domain/tests/account.rs).
 
 ## Что покрывать юнит-тестами
 
@@ -50,7 +50,7 @@
 **Почему:** юнит-тест окупается на сложной логике без зависимостей, а на
 контроллере превращается в набор моков, повторяющих реализацию.
 
-**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs)
+**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs)
 (`decide` — алгоритм, `execute` — контроллер).
 
 ## Тест до кода или после
@@ -73,7 +73,7 @@
 **Почему:** тест, написанный до уточнения требований, переписывается вместе с
 ними, а тест после известного поведения фиксирует его сразу.
 
-**Эталон:** [`reference/tests/account.rs`](../../../reference/tests/account.rs).
+**Эталон:** [`reference/domain/tests/account.rs`](../../../reference/domain/tests/account.rs).
 
 ## Доменные предусловия
 
@@ -90,7 +90,7 @@
 **Почему:** доменное предусловие — часть поведения, которое видит клиент;
 проверка формата — деталь, которая меняется вместе с разбором.
 
-**Эталон:** [`reference/tests/account.rs`](../../../reference/tests/account.rs).
+**Эталон:** [`reference/domain/tests/account.rs`](../../../reference/domain/tests/account.rs).
 
 ## AAA и форма теста
 
@@ -125,7 +125,7 @@
 **Почему:** линейный тест показывает вход, действие и результат без второго
 алгоритма внутри теста.
 
-**Эталон:** [`reference/tests/account.rs`](../../../reference/tests/account.rs).
+**Эталон:** [`reference/domain/tests/account.rs`](../../../reference/domain/tests/account.rs).
 
 ## Параметризованные тесты
 
@@ -168,8 +168,8 @@ production-функцию или проверяет private state/calls. Не д
 **Почему:** тест должен падать при изменении поведения, а не при безопасном
 рефакторинге реализации.
 
-**Эталон:** [`reference/tests/account.rs`](../../../reference/tests/account.rs) и
-[`reference/tests/application.rs`](../../../reference/tests/application.rs).
+**Эталон:** [`reference/domain/tests/account.rs`](../../../reference/domain/tests/account.rs) и
+[`reference/application/tests/application.rs`](../../../reference/application/tests/application.rs).
 
 ## Сигналы плохого теста
 

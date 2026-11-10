@@ -1,0 +1,12 @@
+[package]
+name = "rust-playbook-reference-application"
+description = "Orchestration over the domain: the reference of rust-application-architecture"
+version = "0.1.0"
+edition = "2024"
+publish.workspace = true
+
+[dependencies]
+rust-playbook-reference-domain = { path = "../domain" }
+
+[lints]
+workspace = true

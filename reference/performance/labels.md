@@ -5,10 +5,10 @@
 
 ## Сравниваемые варианты
 
-В исполненной [fixture](../evals/codex-performance/inline-storage/fixture/src/lib.rs)
+В исполненной [fixture](../../evals/codex-performance/inline-storage/fixture/src/lib.rs)
 `Label` владеет String. Его API — `new(&str)` и `as_str()`, Clone и Eq.
 Кандидат заменяет внутреннее поле на SmolStr, сохраняя API и точные байты.
-Нагрузка [observe.rs](../evals/codex-performance/inline-storage/fixture/examples/observe.rs)
+Нагрузка [observe.rs](../../evals/codex-performance/inline-storage/fixture/examples/observe.rs)
 создаёт 4096 меток: 4032 короткие и 64 длинные UTF-8 строки, затем клонирует
 коллекцию. Подготовка входных String находится вне измерения.
 
@@ -52,4 +52,4 @@ Inline-байты коротких меток находятся в элемен
 Это учебная нагрузка на реальном crate, не профиль production-приложения.
 Смена распределения длин, наличие мутаций или другой контракт Clone может
 изменить выбор. Доказательства исходной серии и ошибки объяснения — в
-[отчёте baseline](../notes/codex-performance-advanced-baseline.md).
+[отчёте baseline](../../notes/codex-performance-advanced-baseline.md).

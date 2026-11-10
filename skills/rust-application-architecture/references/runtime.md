@@ -14,7 +14,7 @@
 **Почему:** блокирующая или CPU-bound работа занимает executor threads и
 ухудшает latency остальных задач.
 
-**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) оставляет `decide` синхронной.
+**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) оставляет `decide` синхронной.
 
 ## Пагинация и курсор собираются потоком
 
@@ -74,7 +74,7 @@ let raw: Vec<RawAnchor> = pages.try_concat().await?;
 в исчерпание ресурсов.
 
 **Эталон:** конкретная runtime-реализация зависит от выбранного runtime;
-deadline передаётся явным входом в [`reference/src/application.rs`](../../../reference/src/application.rs).
+deadline передаётся явным входом в [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs).
 
 ## Владение, locks и каналы
 
@@ -150,7 +150,7 @@ fn fill_missing(recorded: Vec<CheckResult>, deadline: Duration) -> Vec<CheckResu
 
 **Эталон:** в reference нет конкурентного сборщика; пример выше — решение
 автора, общий принцип показан в
-[`reference/src/application.rs`](../../../reference/src/application.rs) (`decide`).
+[`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`decide`).
 
 ## Lifecycle фоновой задачи
 
@@ -168,7 +168,7 @@ fn fill_missing(recorded: Vec<CheckResult>, deadline: Duration) -> Vec<CheckResu
 недетерминированным.
 
 **Эталон:** shell должен владеть lifecycle; чистое решение показано в
-[`reference/src/application.rs`](../../../reference/src/application.rs).
+[`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs).
 
 ## Graceful shutdown сервиса
 
@@ -203,4 +203,4 @@ CLI-команда, одноразовый скрипт.
 
 **Почему:** детерминированный core не создаёт flaky timing-тесты.
 
-**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) (`decide`).
+**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`decide`).

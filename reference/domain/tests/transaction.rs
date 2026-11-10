@@ -1,6 +1,6 @@
 use std::str::FromStr;
 
-use rust_playbook_reference::transaction::{
+use rust_playbook_reference_domain::transaction::{
     TransactionId, TransactionIdError, TransactionStatus,
 };
 

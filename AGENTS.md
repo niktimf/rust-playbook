@@ -31,8 +31,9 @@
 - `skills/<имя>/` — общий для Claude Code и Codex `SKILL.md` с карточками;
   статьи целиком — в `references/`.
 - `reference/` — эталонный Cargo-workspace; обязан собираться и проходить
-  тесты. `reference/ffi` — единственный крейт с `unsafe`, его тесты идут ещё
-  и под Miri.
+  тесты. Крейт на роль: `domain/`, `application/`, `ffi/`; `performance/` —
+  пример замера. `reference/ffi` — единственный крейт с `unsafe`, его тесты
+  идут ещё и под Miri. Какой skill что читает — `reference/README.md`.
 - `tests/templates/` — фикстура для `scripts/check-templates.sh`: каждая
   ожидаемая диагностика clippy помечена в исходнике.
 - `agents/`, `hooks/` — ревьюер и hooks. Каждый `.md` в `agents/` считается

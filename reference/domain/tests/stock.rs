@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use rust_playbook_reference::stock::{
+use rust_playbook_reference_domain::stock::{
     Order, OrderLine, Sku, Stock, Summary, UnknownSku,
 };
 

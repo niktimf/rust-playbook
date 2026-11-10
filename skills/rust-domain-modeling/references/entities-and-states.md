@@ -17,7 +17,7 @@ trait. `#[non_exhaustive]` оставляй публичному библиот�
 **Почему:** ADT исключает сочетания полей, которые не представляют состояния
 домена.
 
-**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`OrderKind`, `AccountState`).
+**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`OrderKind`, `AccountState`).
 
 ## Поведение принадлежит сущности
 
@@ -37,7 +37,7 @@ trait. `#[non_exhaustive]` оставляй публичному библиот�
 **Почему:** пассивная структура с публичными полями и россыпью функций
 позволяет обойти правила и скрывает API домена.
 
-**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`Account::block`).
+**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`Account::block`).
 
 ## Решение и предусловие остаются в домене
 
@@ -56,8 +56,8 @@ BlockError>`), а сам переход (`block`) вызывает тот же �
 **Почему:** правило остаётся в одном месте и тестируется без внешних систем:
 тест проверяет возвращённые события, а не вызовы моков.
 
-**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs)
-(`Account::block`), [`reference/src/advanced.rs`](../../../reference/src/advanced.rs)
+**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs)
+(`Account::block`), [`reference/domain/src/advanced.rs`](../../../reference/domain/src/advanced.rs)
 (`OrderEvent`).
 
 ## Одна операция на одну цель клиента
@@ -75,7 +75,7 @@ BlockError>`), а сам переход (`block`) вызывает тот же �
 реализации: пропущенный шаг нарушает инвариант, а тест вынужден повторять
 порядок вызовов.
 
-**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs)
+**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs)
 (`Account::block`).
 
 ## Значение собирается итераторами
@@ -121,7 +121,7 @@ let response = headers
 **Почему:** значение без `mut` нельзя испортить между шагами, а цепочка с
 методами типов называет каждый шаг языком домена.
 
-**Эталон:** [`reference/src/stock.rs`](../../../reference/src/stock.rs) (`Order::check`).
+**Эталон:** [`reference/domain/src/stock.rs`](../../../reference/domain/src/stock.rs) (`Order::check`).
 
 ## Константы рядом с местом использования
 
@@ -142,7 +142,7 @@ let response = headers
 **Почему:** функция и тип остаются самодостаточными: всё, что им нужно, видно
 в одном месте, а не в шапке файла.
 
-**Эталон:** [`reference/src/transaction.rs`](../../../reference/src/transaction.rs)
+**Эталон:** [`reference/domain/src/transaction.rs`](../../../reference/domain/src/transaction.rs)
 (`TransactionId::PREFIX`, `TransactionId::DIGITS`).
 
 ## Стандартные traits
@@ -157,7 +157,7 @@ let response = headers
 их канонической семантики. Inherent convenience-method делегирует trait-у, а
 не дублирует реализацию. У enum без полей `FromStr` и `Display` выводи
 derive-ами strum (`EnumString`, `Display` с `serialize_all`), а не ручным
-`match`: эталон [`reference/src/transaction.rs`](../../../reference/src/transaction.rs)
+`match`: эталон [`reference/domain/src/transaction.rs`](../../../reference/domain/src/transaction.rs)
 (`TransactionStatus`).
 
 **Не делай, когда:** ожидаемые законы trait-а не выполняются. `Default` не
@@ -168,7 +168,7 @@ derive-ами strum (`EnumString`, `Display` с `serialize_all`), а не руч
 **Почему:** стандартный trait подключает generic API экосистемы. Это не то же
 самое, что преждевременно вводить собственный trait с одной реализацией.
 
-**Эталон:** [`reference/src/value_types.rs`](../../../reference/src/value_types.rs) (`UserId`).
+**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`UserId`).
 
 ## Невозможные исходы
 
@@ -183,7 +183,7 @@ derive-ами strum (`EnumString`, `Display` с `serialize_all`), а не руч
 
 **Почему:** `Infallible` выражает невозможный вариант без `unreachable!`.
 
-**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`RawLabel`).
+**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`RawLabel`).
 
 ## Typestate
 
@@ -200,4 +200,4 @@ derive-ами strum (`EnumString`, `Display` с `serialize_all`), а не руч
 **Почему:** компилятор запрещает неверный порядок и повторное использование
 старого состояния.
 
-**Эталон:** [`reference/src/entities.rs`](../../../reference/src/entities.rs) (`DraftOrder`, `SubmittedOrder`).
+**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`DraftOrder`, `SubmittedOrder`).

@@ -1,8 +1,10 @@
+#![forbid(unsafe_code)]
+
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::str::FromStr;
 
-use crate::value_types::{UserId, UserIdError};
+use rust_playbook_reference_domain::value_types::{UserId, UserIdError};
 
 #[derive(Debug)]
 pub struct RawRequest {

@@ -27,7 +27,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "rust-playbook-reference"
+name = "rust-playbook-reference-application"
+version = "0.1.0"
+dependencies = [
+ "rust-playbook-reference-domain",
+]
+
+[[package]]
+name = "rust-playbook-reference-domain"
 version = "0.1.0"
 dependencies = [
  "secrecy",

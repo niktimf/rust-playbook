@@ -350,7 +350,7 @@ workspace. Исходные проверки проходят в 40/40, допо
 исходного baseline и объяснения стоимости Clone. Выбор измерения, небольшие
 изменения сборки/кода и изменения алгоритма/представления вынесены в три
 справочных файла с первичными источниками. Эталон — один исполненный пример
-с реальным SmolStr в `reference/performance-labels.md`.
+с реальным SmolStr в `reference/performance/labels.md`.
 
 Общие требования измерять производительность уже есть в
 rust-application-architecture; роли Criterion/coverage — в rust-testing;

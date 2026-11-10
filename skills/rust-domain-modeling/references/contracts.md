@@ -20,7 +20,7 @@ generics/`impl Trait`; для runtime-набора и гетерогенной �
 Для async-trait заранее установи, нужен ли `dyn Trait` и должен ли future быть
 `Send`: простой `async fn` в trait-е не отвечает на эти вопросы автоматически.
 
-**Эталон:** [`reference/src/contracts.rs`](../../../reference/src/contracts.rs) (`ExchangeClient`).
+**Эталон:** [`reference/domain/src/contracts.rs`](../../../reference/domain/src/contracts.rs) (`ExchangeClient`).
 
 ## Ассоциированные типы
 
@@ -42,7 +42,7 @@ ID или ошибки.
 адаптере на границе. Если потом нужно восстановить исходный тип, добавь явное
 fallible-преобразование.
 
-**Эталон:** [`reference/src/contracts.rs`](../../../reference/src/contracts.rs) (`ExchangeClient::OrderId`).
+**Эталон:** [`reference/domain/src/contracts.rs`](../../../reference/domain/src/contracts.rs) (`ExchangeClient::OrderId`).
 
 ## Const generics
 
@@ -60,7 +60,7 @@ feature выбирает возможность всей сборки и не з
 **Почему:** const generic создаёт разные типы и специализации кода; цена —
 диагностика, compile time и размер бинарника.
 
-**Эталон:** [`reference/src/contracts.rs`](../../../reference/src/contracts.rs) (`Book<N>`).
+**Эталон:** [`reference/domain/src/contracts.rs`](../../../reference/domain/src/contracts.rs) (`Book<N>`).
 
 ## Несколько реализаций одного поведения
 
@@ -78,4 +78,4 @@ CGP оправдан только крупной системой, где стр
 **Почему:** макросы и сложные bounds CGP резко увеличивают стоимость понимания
 и ошибок компилятора.
 
-**Эталон:** обычный путь показан в [`reference/src/contracts.rs`](../../../reference/src/contracts.rs).
+**Эталон:** обычный путь показан в [`reference/domain/src/contracts.rs`](../../../reference/domain/src/contracts.rs).

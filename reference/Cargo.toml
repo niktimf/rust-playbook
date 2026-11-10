@@ -1,22 +1,12 @@
-[package]
-name = "rust-playbook-reference"
-version = "0.1.0"
-edition = "2024"
-publish.workspace = true
-
-[dependencies]
-secrecy = "0.10.3"
-strum = { version = "0.27", features = ["derive"] }
-
-[lints]
-workspace = true
-
-# The reference workspace is set up from templates/cargo-workspace.toml:
-# this crate and `ffi`, the only crate with unsafe code, which carries its own
-# copy of the lint tables. scripts/check-templates.sh keeps both identical to
-# the template.
+# The reference workspace is set up from templates/cargo-workspace.toml. One
+# crate per role, so a skill points to one folder: `domain` (domain types and
+# their tests), `application` (orchestration over the domain) and `ffi`, the
+# only crate with unsafe code, which carries its own copy of the lint tables.
+# scripts/check-templates.sh keeps the tables identical to the template;
+# clippy.toml here applies to every crate without its own.
 [workspace]
-members = [".", "ffi"]
+members = ["domain", "application", "ffi"]
+resolver = "3"
 
 [workspace.package]
 # Application crates are not published. cargo-deny relies on this to skip

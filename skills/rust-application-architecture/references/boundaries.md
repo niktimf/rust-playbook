@@ -16,7 +16,7 @@ CLI и repository переноси в чистую функцию или дом�
 **Почему:** решения тестируются быстро и без I/O, а orchestration остаётся
 видимой последовательностью эффектов.
 
-**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) (`decide`, `execute`).
+**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`decide`, `execute`).
 
 ## Границы крейтов
 
@@ -36,7 +36,7 @@ SQL, filesystem, environment, process или async runtime ради инфрас
 
 **Эталон:** минимальный reference оставлен одним крейтом; при переносе в
 application workspace сохрани направление модулей из
-[`reference/src/application.rs`](../../../reference/src/application.rs) и закрепи Cargo-boundary тестом.
+[`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) и закрепи Cargo-boundary тестом.
 
 ## Transport и domain
 
@@ -53,7 +53,7 @@ DTO. Используй `Parse, don't validate`.
 **Почему:** изменение внешнего протокола не должно менять внутреннюю модель и
 разносить optional/primitive поля по бизнес-логике.
 
-**Эталон:** [`reference/src/application.rs`](../../../reference/src/application.rs) (`RawRequest`, `Command`).
+**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`RawRequest`, `Command`).
 
 ## Значения среды в конфиге
 

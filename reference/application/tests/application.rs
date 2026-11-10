@@ -1,5 +1,5 @@
-use rust_playbook_reference::application::{Command, Decision, decide};
-use rust_playbook_reference::value_types::UserId;
+use rust_playbook_reference_application::{Command, Decision, decide};
+use rust_playbook_reference_domain::value_types::UserId;
 
 #[test]
 fn request_within_available_balance_is_granted() {

@@ -204,7 +204,7 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 **Почему:** ручной `match` по строкам повторяет список вариантов дважды, и
 новый вариант легко добавить в один `match` и забыть в другом.
 
-**Эталон:** [`reference/src/transaction.rs`](../../../reference/src/transaction.rs)
+**Эталон:** [`reference/domain/src/transaction.rs`](../../../reference/domain/src/transaction.rs)
 (`TransactionStatus`).
 
 ## UUID, URL, время, decimal и secrets — семантические значения

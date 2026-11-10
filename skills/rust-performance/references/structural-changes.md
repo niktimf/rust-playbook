@@ -16,7 +16,7 @@
 `Vec` этот объект лежит в heap-буфере вектора. Название «стековая строка»
 не устанавливает физическое размещение всей коллекции. Пример реальной
 библиотеки и её стоимости clone —
-[reference/performance-labels.md](../../../reference/performance-labels.md).
+[reference/performance/labels.md](../../../reference/performance/labels.md).
 Справочник по размерам: [Type Sizes](https://nnethercote.github.io/perf-book/type-sizes.html).
 
 Гарантии layout и представлений: [Rust Reference](https://doc.rust-lang.org/reference/type-layout.html).

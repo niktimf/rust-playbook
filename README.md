@@ -25,8 +25,9 @@ templates/        эталонные конфиги тулчейна: lints, cli
                   toolchain, cargo-deny, CI
 rules/            always-on ядро, его отдаёт hook
 skills/           общие skills; статьи целиком — в references/ внутри skill
-reference/        эталонный Cargo-workspace с каноническими примерами;
-                  ffi/ — крейт с C ABI и unsafe
+reference/        эталонный Cargo-workspace с каноническими примерами,
+                  крейт на роль: domain/, application/, ffi/ (C ABI и
+                  unsafe); performance/ — пример замера
 agents/           субагенты
 hooks/            проверки перед завершением работы агента (оба клиента)
 notes/            заметки для человека

@@ -152,7 +152,7 @@ pub unsafe extern "C" fn engine_scan(
 /// `name` is null with `len` zero or points to `len` readable bytes.
 /// `output` is null with `capacity` zero or points to `capacity` writable
 /// bytes. The two are the same buffer or do not overlap. `written` is null
-/// or valid for writing one value.
+/// or valid for writing one value and overlaps neither buffer.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_fold_case(
     name: *const u8,
@@ -162,7 +162,8 @@ pub unsafe extern "C" fn engine_fold_case(
     written: *mut usize,
 ) -> c_int {
     let fold = || {
-        // SAFETY: `written` is null or writable, as the caller guarantees.
+        // SAFETY: `written` is null or writable and overlaps neither buffer,
+        // as the caller guarantees.
         let written = unsafe { raw::output(written, "written") }?;
         // SAFETY: valid buffers, as the caller guarantees; `in_out` refuses
         // a partial overlap.
@@ -320,6 +321,28 @@ mod tests {
 
         assert_eq!(code, ENGINE_ERR_OVERLAP);
         assert_eq!(&buffer, b"ABCDEFGH");
+    }
+
+    #[test]
+    fn output_shifted_before_the_name_is_refused_untouched() {
+        let mut buffer = *b"ABCDEFGH";
+        let pointer = buffer.as_mut_ptr();
+
+        let (code, _) = fold(pointer.wrapping_add(2), 4, pointer, 4);
+
+        assert_eq!(code, ENGINE_ERR_OVERLAP);
+        assert_eq!(&buffer, b"ABCDEFGH");
+    }
+
+    #[test]
+    fn adjacent_halves_of_one_buffer_are_separate() {
+        let mut buffer = *b"ABCDEFGH";
+        let pointer = buffer.as_mut_ptr();
+
+        let (code, written) = fold(pointer, 4, pointer.wrapping_add(4), 4);
+
+        assert_eq!((code, written), (ENGINE_OK, 4));
+        assert_eq!(&buffer, b"ABCDabcd");
     }
 
     #[test]

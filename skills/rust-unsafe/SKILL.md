@@ -22,6 +22,8 @@ lint-ов и Miri в CI описывает раздел «Unsafe» skill rust-pr
   - «Handle — общая ссылка и `Mutex`»;
   - «Обёртка с сырым указателем — `unsafe fn`»;
   - «Сбой callback-а без кода возврата».
+- Если экспорт получает от C входной и выходной буфер (указатель и длина у
+  каждого), прочитай [references/c-buffers.md](references/c-buffers.md).
 - Если хост на C или C++ подключает заголовок крейта (функции,
   `#[repr(C)]`-типы, константы, типы callback-ов), прочитай
   [references/c-header.md](references/c-header.md).

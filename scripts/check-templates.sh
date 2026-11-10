@@ -9,7 +9,10 @@
 # - cargo-deny accepts the fixture under templates/deny.toml;
 # - core-clippy.toml repeats every setting of clippy.toml;
 # - reference/ uses the same lint tables, clippy.toml (the core variant),
-#   rustfmt.toml and deny.toml.
+#   rustfmt.toml and deny.toml;
+# - reference/ffi, the crate with unsafe code, copies the lint tables with
+#   unsafe_code relaxed to deny and uses the root clippy.toml and
+#   cbindgen.toml.
 # Needs cargo, jq and cargo-deny. Exits non-zero on the first mismatch report.
 set -euo pipefail
 
@@ -82,6 +85,22 @@ diff -u "$repo/templates/core-clippy.toml" "$repo/reference/clippy.toml" \
 diff -u "$repo/templates/rustfmt.toml" "$repo/reference/rustfmt.toml" \
     || status=1
 diff -u "$repo/templates/deny.toml" "$repo/reference/deny.toml" || status=1
+
+echo "== reference/ffi copies the lint tables with unsafe_code = deny"
+crate_lint_sections() {
+    awk '/^\[/ { inside = ($0 ~ /^\[lints\./) } inside' "$1"
+}
+diff -u \
+    <(lint_sections "$repo/templates/cargo-workspace.toml" \
+        | sed -e 's/^\[workspace\.lints\./[lints./' \
+            -e 's/^unsafe_code = "forbid"$/unsafe_code = "deny"/' \
+            -e '/^$/d') \
+    <(crate_lint_sections "$repo/reference/ffi/Cargo.toml" | sed '/^$/d') \
+    || status=1
+diff -u "$repo/templates/clippy.toml" "$repo/reference/ffi/clippy.toml" \
+    || status=1
+diff -u "$repo/templates/cbindgen.toml" "$repo/reference/ffi/cbindgen.toml" \
+    || status=1
 
 if [ "$status" -eq 0 ]; then
     echo "templates: OK"

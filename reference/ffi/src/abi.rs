@@ -1,0 +1,302 @@
+//! Exported functions of the C ABI and the callback that `engine_scan`
+//! passes to the host. The body of each is one call of a wrapper from
+//! `guard`.
+
+use std::ffi::{c_char, c_int, c_void};
+use std::sync::{Mutex, MutexGuard};
+
+use crate::guard;
+use crate::raw;
+use crate::rules::{Rules, Visit};
+use crate::status::EngineError;
+
+/// Handle that the host owns between `engine_new` and `engine_free`.
+#[derive(Debug, Default)]
+pub struct Engine {
+    /// A std `Mutex` on purpose: a panic under the lock poisons it, and
+    /// later calls refuse rules that may be half-changed.
+    rules: Mutex<Rules>,
+}
+
+impl Engine {
+    pub(crate) fn lock(&self) -> Result<MutexGuard<'_, Rules>, EngineError> {
+        #[expect(
+            clippy::map_err_ignore,
+            reason = "PoisonError carries only the guard; the variant names the cause"
+        )]
+        self.rules.lock().map_err(|_| EngineError::Poisoned)
+    }
+}
+
+// The `Option` belongs in the alias: cbindgen turns `Option<extern "C" fn>`
+// into a nullable function pointer, but `Option` around an alias into an
+// undefined struct.
+/// The enumeration of the host, or null.
+///
+/// It calls `visit` with `ctx` and the name of every entry, then returns
+/// [`HOST_OK`] or an error code of the host.
+pub type ForEachEntry = Option<
+    unsafe extern "C" fn(
+        host: *mut c_void,
+        visit: EntryVisitor,
+        ctx: *mut c_void,
+    ) -> c_int,
+>;
+
+/// The callback that `engine_scan` passes to [`ForEachEntry`].
+pub type EntryVisitor =
+    unsafe extern "C" fn(ctx: *mut c_void, name: *const c_char);
+
+/// What [`ForEachEntry`] returns when it visited every entry.
+pub const HOST_OK: c_int = 0;
+
+/// Creates an engine without rules; null when that fails.
+#[unsafe(no_mangle)]
+pub extern "C" fn engine_new() -> *mut Engine {
+    guard::create(Engine::default)
+}
+
+/// Frees an engine, poisoned or not. Null is ignored.
+///
+/// # Safety
+///
+/// `engine` is null or a handle from `engine_new` that is freed once, after
+/// every other call on it has returned.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_free(engine: *mut Engine) -> c_int {
+    guard::free(engine)
+}
+
+/// Adds a rule: an entry matches when its name ends with `rule`.
+///
+/// # Safety
+///
+/// `engine` is null or a live handle from `engine_new`. `rule` is null or a
+/// NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_add_rule(
+    engine: *mut Engine,
+    rule: *const c_char,
+) -> c_int {
+    guard::call(engine, |rules| {
+        // SAFETY: `rule` is null or NUL-terminated and stays unchanged
+        // during the call, as the caller guarantees.
+        rules.add(unsafe { raw::c_str(rule, "rule") }?)
+    })
+}
+
+/// Removes every rule.
+///
+/// # Safety
+///
+/// `engine` is null or a live handle from `engine_new`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_clear_rules(engine: *mut Engine) -> c_int {
+    guard::call(engine, |rules| {
+        rules.clear();
+        Ok(())
+    })
+}
+
+/// Asks the host for every entry and writes to `matched` how many names
+/// match a rule.
+///
+/// # Safety
+///
+/// `engine` is null or a live handle from `engine_new`. `matched` is null or
+/// valid for writing one value. `for_each_entry` is null or calls `visit`
+/// only before it returns, with `ctx` and a name that is null or
+/// NUL-terminated; it does not unwind and does not call this engine.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_scan(
+    engine: *mut Engine,
+    for_each_entry: ForEachEntry,
+    host: *mut c_void,
+    matched: *mut usize,
+) -> c_int {
+    guard::call(engine, |rules| {
+        // SAFETY: `matched` is null or writable, as the caller guarantees.
+        let matched = unsafe { raw::output(matched, "matched") }?;
+        let for_each_entry =
+            for_each_entry.ok_or(EngineError::Null("for_each_entry"))?;
+        let mut visit = Visit::new(rules);
+        // SAFETY: the host calls `visit_entry` with the `Visit` above only
+        // before it returns, as the caller guarantees.
+        let code = unsafe {
+            for_each_entry(host, visit_entry, (&raw mut visit).cast())
+        };
+        if code != HOST_OK {
+            return Err(EngineError::Host(code));
+        }
+        matched.write(visit.finish()?);
+        Ok(())
+    })
+}
+
+/// The [`EntryVisitor`] of `engine_scan`.
+unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
+    guard::visit(ctx, name, Visit::record);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::CStr;
+    use std::ptr;
+
+    use super::*;
+    use crate::status::{
+        ENGINE_ERR_HOST, ENGINE_ERR_INVALID_RULE, ENGINE_ERR_NULL, ENGINE_OK,
+    };
+
+    /// The entries of the test host.
+    const ENTRIES: [&CStr; 3] = [c"/bin/sh", c"/usr/bin/top", c"/opt/a.exe"];
+
+    /// A host error code that the engine does not know.
+    const HOST_FAILURE: c_int = 7;
+
+    unsafe extern "C" fn list_entries(
+        _host: *mut c_void,
+        visit: EntryVisitor,
+        ctx: *mut c_void,
+    ) -> c_int {
+        for name in ENTRIES {
+            // SAFETY: `visit` and `ctx` come from `engine_scan`; the name
+            // is NUL-terminated.
+            unsafe { visit(ctx, name.as_ptr()) };
+        }
+        HOST_OK
+    }
+
+    unsafe extern "C" fn fail(
+        _host: *mut c_void,
+        _visit: EntryVisitor,
+        _ctx: *mut c_void,
+    ) -> c_int {
+        HOST_FAILURE
+    }
+
+    unsafe extern "C" fn pass_null_name(
+        _host: *mut c_void,
+        visit: EntryVisitor,
+        ctx: *mut c_void,
+    ) -> c_int {
+        // SAFETY: `visit` and `ctx` come from `engine_scan`; a null name is
+        // allowed.
+        unsafe { visit(ctx, ptr::null()) };
+        HOST_OK
+    }
+
+    fn engine_with(rules: &[&CStr]) -> *mut Engine {
+        let engine = engine_new();
+        for rule in rules {
+            // SAFETY: live handle, NUL-terminated rule.
+            let code = unsafe { engine_add_rule(engine, rule.as_ptr()) };
+            assert_eq!(code, ENGINE_OK);
+        }
+        engine
+    }
+
+    fn scan(engine: *mut Engine, for_each_entry: ForEachEntry) -> c_int {
+        let mut matched = 0;
+        // SAFETY: live handle and writable output; `for_each_entry` keeps
+        // the contract of `engine_scan`.
+        unsafe {
+            engine_scan(
+                engine,
+                for_each_entry,
+                ptr::null_mut(),
+                &raw mut matched,
+            )
+        }
+    }
+
+    fn scan_matched(engine: *mut Engine) -> usize {
+        let mut matched = 0;
+        // SAFETY: as in `scan`.
+        let code = unsafe {
+            engine_scan(
+                engine,
+                Some(list_entries),
+                ptr::null_mut(),
+                &raw mut matched,
+            )
+        };
+        assert_eq!(code, ENGINE_OK);
+        matched
+    }
+
+    fn free(engine: *mut Engine) {
+        // SAFETY: from `engine_new`, freed once after its last call.
+        assert_eq!(unsafe { engine_free(engine) }, ENGINE_OK);
+    }
+
+    #[test]
+    fn scan_counts_the_entries_that_match_a_rule() {
+        let engine = engine_with(&[c"/sh", c".exe"]);
+
+        let matched = scan_matched(engine);
+
+        assert_eq!(matched, 2);
+        free(engine);
+    }
+
+    #[test]
+    fn cleared_rules_match_no_entry() {
+        let engine = engine_with(&[c"/sh"]);
+
+        // SAFETY: live handle.
+        let code = unsafe { engine_clear_rules(engine) };
+
+        assert_eq!((code, scan_matched(engine)), (ENGINE_OK, 0));
+        free(engine);
+    }
+
+    #[test]
+    fn error_code_of_the_host_is_reported() {
+        let engine = engine_with(&[]);
+
+        let code = scan(engine, Some(fail));
+
+        assert_eq!(code, ENGINE_ERR_HOST);
+        free(engine);
+    }
+
+    #[test]
+    fn null_name_from_the_host_is_reported() {
+        let engine = engine_with(&[]);
+
+        let code = scan(engine, Some(pass_null_name));
+
+        assert_eq!(code, ENGINE_ERR_NULL);
+        free(engine);
+    }
+
+    #[test]
+    fn rule_that_is_not_utf8_is_refused() {
+        let engine = engine_with(&[]);
+
+        // SAFETY: live handle, NUL-terminated rule.
+        let code = unsafe { engine_add_rule(engine, c"\xff".as_ptr()) };
+
+        assert_eq!(code, ENGINE_ERR_INVALID_RULE);
+        free(engine);
+    }
+
+    #[test]
+    fn null_output_is_refused() {
+        let engine = engine_with(&[]);
+
+        // SAFETY: live handle; a null output is allowed.
+        let code = unsafe {
+            engine_scan(
+                engine,
+                Some(list_entries),
+                ptr::null_mut(),
+                ptr::null_mut(),
+            )
+        };
+
+        assert_eq!(code, ENGINE_ERR_NULL);
+        free(engine);
+    }
+}

@@ -1,0 +1,119 @@
+//! Rules that match entry names by suffix. Safe code: the C ABI hands it
+//! references only.
+
+use std::ffi::CStr;
+
+use crate::status::EngineError;
+
+/// The rules of an engine.
+#[derive(Debug, Default)]
+pub struct Rules {
+    suffixes: Vec<Vec<u8>>,
+}
+
+impl Rules {
+    /// Adds a rule: a name matches when it ends with `rule`.
+    pub fn add(&mut self, rule: &CStr) -> Result<(), EngineError> {
+        let rule = rule.to_str().map_err(EngineError::RuleNotUtf8)?;
+        if rule.is_empty() {
+            return Err(EngineError::EmptyRule);
+        }
+        self.suffixes.push(rule.as_bytes().to_vec());
+        Ok(())
+    }
+
+    pub fn clear(&mut self) {
+        self.suffixes.clear();
+    }
+
+    fn matches(&self, name: &[u8]) -> bool {
+        self.suffixes.iter().any(|suffix| name.ends_with(suffix))
+    }
+}
+
+/// What `engine_scan` collects from the callbacks of the host.
+#[derive(Debug)]
+pub struct Visit<'r> {
+    rules: &'r Rules,
+    matched: usize,
+    failure: Option<EngineError>,
+}
+
+impl<'r> Visit<'r> {
+    pub const fn new(rules: &'r Rules) -> Self {
+        Self {
+            rules,
+            matched: 0,
+            failure: None,
+        }
+    }
+
+    pub fn record(&mut self, name: &CStr) {
+        if self.rules.matches(name.to_bytes()) {
+            self.matched += 1;
+        }
+    }
+
+    /// Keeps the first failure of a callback: a callback returns nothing,
+    /// so `engine_scan` reports it after the host returns.
+    pub const fn fail(&mut self, error: EngineError) {
+        if self.failure.is_none() {
+            self.failure = Some(error);
+        }
+    }
+
+    /// The number of matched names, unless a callback failed.
+    pub fn finish(self) -> Result<usize, EngineError> {
+        self.failure.map_or(Ok(self.matched), Err)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rules(suffixes: &[&CStr]) -> Rules {
+        let mut rules = Rules::default();
+        for suffix in suffixes {
+            rules.add(suffix).unwrap();
+        }
+        rules
+    }
+
+    #[test]
+    fn names_that_end_with_a_rule_are_counted() {
+        let rules = rules(&[c".exe", c"/sh"]);
+        let mut visit = Visit::new(&rules);
+
+        for name in [c"a.exe", c"/bin/sh", c"/bin/bash", c"exe"] {
+            visit.record(name);
+        }
+
+        assert_eq!(visit.finish().unwrap(), 2);
+    }
+
+    #[test]
+    fn first_failure_of_a_callback_is_kept() {
+        let rules = Rules::default();
+        let mut visit = Visit::new(&rules);
+
+        visit.fail(EngineError::Null("entry name"));
+        visit.fail(EngineError::CallbackPanicked);
+
+        assert!(matches!(visit.finish(), Err(EngineError::Null("entry name"))));
+    }
+
+    #[test]
+    fn empty_rule_is_refused() {
+        let result = Rules::default().add(c"");
+
+        assert!(matches!(result, Err(EngineError::EmptyRule)));
+    }
+
+    #[test]
+    fn rule_that_is_not_utf8_is_refused() {
+        let result = Rules::default().add(c"\xff");
+
+        assert!(matches!(result, Err(EngineError::RuleNotUtf8(_))));
+    }
+}

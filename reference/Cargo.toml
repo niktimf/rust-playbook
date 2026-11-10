@@ -11,11 +11,12 @@ strum = { version = "0.27", features = ["derive"] }
 [lints]
 workspace = true
 
-# The reference crate is a single-package workspace set up from
-# templates/cargo-workspace.toml. scripts/check-templates.sh keeps its lint
-# tables identical to the template.
+# The reference workspace is set up from templates/cargo-workspace.toml:
+# this crate and `ffi`, the only crate with unsafe code, which carries its own
+# copy of the lint tables. scripts/check-templates.sh keeps both identical to
+# the template.
 [workspace]
-members = ["."]
+members = [".", "ffi"]
 
 [workspace.package]
 # Application crates are not published. cargo-deny relies on this to skip

@@ -24,7 +24,8 @@ templates/        эталонные конфиги тулчейна: lints, cli
                   toolchain, cargo-deny, CI
 rules/            always-on ядро, его отдаёт hook
 skills/           общие skills; статьи целиком — в references/ внутри skill
-reference/        эталонный Cargo-крейт с каноническими примерами
+reference/        эталонный Cargo-workspace с каноническими примерами;
+                  ffi/ — крейт с C ABI и unsafe
 agents/           субагенты
 hooks/            проверки перед завершением работы агента (оба клиента)
 notes/            заметки для человека
@@ -123,9 +124,14 @@ bash scripts/check-codex.sh
 bash scripts/check-templates.sh
 # hook на полезных нагрузках Claude Code и Codex
 bash scripts/check-hooks.sh
-# эталонный крейт
-cargo clippy --manifest-path reference/Cargo.toml --all-targets --all-features -- -D warnings
-cargo test --manifest-path reference/Cargo.toml
+# эталонный workspace; крейт с unsafe ещё и под Miri
+cargo clippy --manifest-path reference/Cargo.toml --workspace --all-targets --all-features -- -D warnings
+cargo test --manifest-path reference/Cargo.toml --workspace
+cargo +nightly miri test --manifest-path reference/Cargo.toml --package rust-playbook-reference-ffi
+# C-заголовок reference/ffi совпадает с исходниками (нужен cbindgen 0.29.4)
+(cd reference && h=$(mktemp) && cbindgen --config ffi/cbindgen.toml \
+    --crate rust-playbook-reference-ffi --output "$h" \
+    && diff -u ffi/include/engine.h "$h")
 # запуск с локальной копией; после правок — /reload-plugins
 claude --plugin-dir .
 ```

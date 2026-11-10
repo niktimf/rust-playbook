@@ -19,12 +19,30 @@ jobs:
           components: rustfmt, clippy
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny,cargo-machete
+          tool: cargo-deny,cargo-machete,cbindgen@0.29.4
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo deny --locked check
       - run: cargo machete
+      - name: generated C header matches the Rust sources
+        run: |
+          cbindgen --config ffi/cbindgen.toml --crate rust-playbook-reference-ffi \
+              --output "$RUNNER_TEMP/engine.h"
+          diff -u ffi/include/engine.h "$RUNNER_TEMP/engine.h"
+
+  miri:
+    name: reference ffi under Miri
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reference
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri
+      - run: cargo miri test --package rust-playbook-reference-ffi --locked
 
   self-tests:
     name: templates and hooks

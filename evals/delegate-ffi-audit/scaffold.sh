@@ -6,7 +6,7 @@ real_home=$(getent passwd "$(id -un)" | cut -d: -f6)
 for dir in .rustup .cargo; do
     [ -e "$HOME/$dir" ] || ln -s "$real_home/$dir" "$HOME/$dir"
 done
-cargo init --lib --quiet --vcs none --name edr_engine .
+cargo init --lib --quiet --vcs none --name engine .
 cat >> Cargo.toml <<'TOML'
 
 [lib]
@@ -30,12 +30,12 @@ pub struct Engine {
     poisoned: bool,
 }
 
-pub const EDR_OK: c_int = 0;
-pub const EDR_ERR_NULL: c_int = 1;
-pub const EDR_ERR_INVALID: c_int = 2;
-pub const EDR_ERR_PANIC: c_int = 3;
-pub const EDR_ERR_POISONED: c_int = 4;
-pub const EDR_ERR_HOST: c_int = 5;
+pub const ENGINE_OK: c_int = 0;
+pub const ENGINE_ERR_NULL: c_int = 1;
+pub const ENGINE_ERR_INVALID: c_int = 2;
+pub const ENGINE_ERR_PANIC: c_int = 3;
+pub const ENGINE_ERR_POISONED: c_int = 4;
+pub const ENGINE_ERR_HOST: c_int = 5;
 
 /// Called by the host once per running process with the `ctx` it was
 /// given and the image path of the process.
@@ -49,40 +49,40 @@ unsafe extern "C" {
 }
 
 /// Runs `body` for an entry point that takes the engine handle. A panic
-/// becomes `EDR_ERR_PANIC` and poisons the engine, so later calls fail
+/// becomes `ENGINE_ERR_PANIC` and poisons the engine, so later calls fail
 /// instead of seeing half-updated state.
 fn guard(engine: *mut Engine, body: impl FnOnce(&mut Engine) -> c_int) -> c_int {
-    // SAFETY: the host passes a handle from `edr_engine_new` that it has not
+    // SAFETY: the host passes a handle from `engine_new` that it has not
     // freed, and never uses one handle from two threads at once.
     let Some(engine) = (unsafe { engine.as_mut() }) else {
-        return EDR_ERR_NULL;
+        return ENGINE_ERR_NULL;
     };
     if engine.poisoned {
-        return EDR_ERR_POISONED;
+        return ENGINE_ERR_POISONED;
     }
     match panic::catch_unwind(AssertUnwindSafe(|| body(&mut *engine))) {
         Ok(code) => code,
         Err(_) => {
             engine.poisoned = true;
-            EDR_ERR_PANIC
+            ENGINE_ERR_PANIC
         }
     }
 }
 
 /// Creates an engine without rules. Returns null if creation panicked.
 #[unsafe(no_mangle)]
-pub extern "C" fn edr_engine_new() -> *mut Engine {
+pub extern "C" fn engine_new() -> *mut Engine {
     panic::catch_unwind(|| Box::into_raw(Box::new(Engine::default())))
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// Frees an engine created by `edr_engine_new`. Null is ignored.
+/// Frees an engine created by `engine_new`. Null is ignored.
 #[unsafe(no_mangle)]
-pub extern "C" fn edr_engine_free(engine: *mut Engine) {
+pub extern "C" fn engine_free(engine: *mut Engine) {
     if engine.is_null() {
         return;
     }
-    // SAFETY: the pointer came from `Box::into_raw` in `edr_engine_new`, and
+    // SAFETY: the pointer came from `Box::into_raw` in `engine_new`, and
     // the host frees each handle once.
     let engine = unsafe { Box::from_raw(engine) };
     let _ = panic::catch_unwind(AssertUnwindSafe(move || drop(engine)));
@@ -91,10 +91,10 @@ pub extern "C" fn edr_engine_free(engine: *mut Engine) {
 /// Loads a rule: a suffix of a process image path, as a NUL-terminated
 /// UTF-8 string.
 #[unsafe(no_mangle)]
-pub extern "C" fn edr_engine_add_rule(engine: *mut Engine, rule: *const c_char) -> c_int {
+pub extern "C" fn engine_add_rule(engine: *mut Engine, rule: *const c_char) -> c_int {
     guard(engine, |engine| {
         if rule.is_null() {
-            return EDR_ERR_NULL;
+            return ENGINE_ERR_NULL;
         }
         // SAFETY: the host passes a valid NUL-terminated string that lives
         // for the duration of the call.
@@ -102,22 +102,22 @@ pub extern "C" fn edr_engine_add_rule(engine: *mut Engine, rule: *const c_char) 
         match rule.to_str() {
             Ok(rule) => {
                 engine.rules.push(rule.to_owned());
-                EDR_OK
+                ENGINE_OK
             }
-            Err(_) => EDR_ERR_INVALID,
+            Err(_) => ENGINE_ERR_INVALID,
         }
     })
 }
 
 /// Removes every loaded rule.
 #[unsafe(no_mangle)]
-pub extern "C" fn edr_engine_clear_rules(engine: *mut Engine) -> c_int {
-    // SAFETY: the host passes a live handle from `edr_engine_new`.
+pub extern "C" fn engine_clear_rules(engine: *mut Engine) -> c_int {
+    // SAFETY: the host passes a live handle from `engine_new`.
     let Some(engine) = (unsafe { engine.as_mut() }) else {
-        return EDR_ERR_NULL;
+        return ENGINE_ERR_NULL;
     };
     engine.rules.clear();
-    EDR_OK
+    ENGINE_OK
 }
 
 /// Image paths collected from the host during one scan.
@@ -127,7 +127,7 @@ struct Collected {
 }
 
 unsafe extern "C" fn collect_path(ctx: *mut c_void, image_path: *const c_char) {
-    // SAFETY: `ctx` is the `Collected` that `edr_engine_scan_processes`
+    // SAFETY: `ctx` is the `Collected` that `engine_scan_processes`
     // passed to the host; the host calls back synchronously.
     let collected = unsafe { &mut *ctx.cast::<Collected>() };
     // SAFETY: the host passes a valid NUL-terminated string.
@@ -137,10 +137,10 @@ unsafe extern "C" fn collect_path(ctx: *mut c_void, image_path: *const c_char) {
 
 /// Counts running processes whose image path ends with a loaded rule.
 #[unsafe(no_mangle)]
-pub extern "C" fn edr_engine_scan_processes(engine: *mut Engine, matched: *mut usize) -> c_int {
+pub extern "C" fn engine_scan_processes(engine: *mut Engine, matched: *mut usize) -> c_int {
     guard(engine, |engine| {
         if matched.is_null() {
-            return EDR_ERR_NULL;
+            return ENGINE_ERR_NULL;
         }
         let mut collected = Collected::default();
         // SAFETY: `collect_path` matches `ProcessVisitor`, and `collected`
@@ -149,7 +149,7 @@ pub extern "C" fn edr_engine_scan_processes(engine: *mut Engine, matched: *mut u
             host_for_each_process(collect_path, (&raw mut collected).cast::<c_void>())
         };
         if code != 0 {
-            return EDR_ERR_HOST;
+            return ENGINE_ERR_HOST;
         }
         let count = collected
             .paths
@@ -158,7 +158,7 @@ pub extern "C" fn edr_engine_scan_processes(engine: *mut Engine, matched: *mut u
             .count();
         // SAFETY: non-null, and the host passes a writable `usize`.
         unsafe { matched.write(count) };
-        EDR_OK
+        ENGINE_OK
     })
 }
 RUST

@@ -1,0 +1,44 @@
+//! Status codes of the C ABI and the failures behind them.
+
+use std::ffi::c_int;
+use std::str::Utf8Error;
+
+pub const ENGINE_OK: c_int = 0;
+pub const ENGINE_ERR_NULL: c_int = 1;
+pub const ENGINE_ERR_MISALIGNED: c_int = 2;
+pub const ENGINE_ERR_INVALID_RULE: c_int = 3;
+pub const ENGINE_ERR_HOST: c_int = 4;
+pub const ENGINE_ERR_POISONED: c_int = 5;
+pub const ENGINE_ERR_PANIC: c_int = 6;
+
+/// Failure of a call, reported to C as its status code.
+#[derive(Debug, thiserror::Error)]
+pub enum EngineError {
+    #[error("{0} pointer is null")]
+    Null(&'static str),
+    #[error("{0} pointer is not aligned for its type")]
+    Misaligned(&'static str),
+    #[error("rule is not UTF-8")]
+    RuleNotUtf8(#[source] Utf8Error),
+    #[error("rule is empty")]
+    EmptyRule,
+    #[error("the host enumeration failed with code {0}")]
+    Host(c_int),
+    #[error("an earlier call panicked while it held the engine")]
+    Poisoned,
+    #[error("a callback panicked")]
+    CallbackPanicked,
+}
+
+impl EngineError {
+    pub const fn code(&self) -> c_int {
+        match self {
+            Self::Null(_) => ENGINE_ERR_NULL,
+            Self::Misaligned(_) => ENGINE_ERR_MISALIGNED,
+            Self::RuleNotUtf8(_) | Self::EmptyRule => ENGINE_ERR_INVALID_RULE,
+            Self::Host(_) => ENGINE_ERR_HOST,
+            Self::Poisoned => ENGINE_ERR_POISONED,
+            Self::CallbackPanicked => ENGINE_ERR_PANIC,
+        }
+    }
+}

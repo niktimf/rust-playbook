@@ -26,7 +26,9 @@ Codex. Полный
 - `rules/rust.md` — always-on ядро, ≤ ~200 строк, только отклонения от дефолта.
 - `skills/<имя>/` — общий для Claude Code и Codex `SKILL.md` с карточками;
   статьи целиком — в `references/`.
-- `reference/` — эталонный Cargo-крейт; обязан собираться и проходить тесты.
+- `reference/` — эталонный Cargo-workspace; обязан собираться и проходить
+  тесты. `reference/ffi` — единственный крейт с `unsafe`, его тесты идут ещё
+  и под Miri.
 - `tests/templates/` — фикстура для `scripts/check-templates.sh`: каждая
   ожидаемая диагностика clippy помечена в исходнике.
 - `agents/`, `hooks/` — ревьюер и hooks. Каждый `.md` в `agents/` считается
@@ -63,6 +65,11 @@ claude plugin validate .claude-plugin/plugin.json
 
 # после правок templates/ или reference/
 bash scripts/check-templates.sh
+# после правок reference/ffi: заголовок совпадает с исходниками; при
+# расхождении перегенерировать с --output ffi/include/engine.h
+(cd reference && h=$(mktemp) && cbindgen --config ffi/cbindgen.toml \
+    --crate rust-playbook-reference-ffi --output "$h" \
+    && diff -u ffi/include/engine.h "$h")
 # после правок hooks/ или rules/
 bash scripts/check-hooks.sh
 

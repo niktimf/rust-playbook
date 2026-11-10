@@ -16,3 +16,13 @@ cargo machete
 
 # A crate that allows unsafe code also runs its tests under Miri:
 #     cargo +nightly miri test --package <crate>
+
+# A crate that exports a C ABI checks that its committed header matches the
+# Rust sources (templates/cbindgen.toml). Not `--verify`: on a mismatch it
+# rewrites the header, and the next run passes. Pin the cbindgen version, its
+# output format changes between versions:
+#     cargo install --locked cbindgen@<version>
+#     header=$(mktemp)
+#     cbindgen --config crates/<crate>/cbindgen.toml --crate <package> \
+#         --output "$header"
+#     diff -u crates/<crate>/include/<name>.h "$header"

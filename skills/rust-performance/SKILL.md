@@ -18,6 +18,9 @@ metadata:
 - Если профиль связывает затраты с алгоритмом, владением, layout или
   представлением данных, включая SIMD, —
   [references/structural-changes.md](references/structural-changes.md).
+- Если профиль не указывает на один участок: CPU-профиль плоский, время
+  уходит на ожидание или throughput не растёт с числом ядер, —
+  [references/architecture-changes.md](references/architecture-changes.md).
 
 Это справочник кандидатов для эксперимента. Масштаб diff и цена решения —
 разные свойства: `par_iter()` меняет мало строк, но затрагивает бюджет CPU

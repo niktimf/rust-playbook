@@ -369,3 +369,66 @@ reasoning medium, те же входы, Git и rubric, что в сохранё�
 До сравнения это черновик. Каждая из двух ошибок наблюдалась в одном из
 десяти ответов своего кейса; это не задаёт частоту будущих провалов или
 доказанный эффект инструкции.
+
+## Устройство системы (2026-11-11)
+
+Четвёртый уровень справочника, `references/architecture-changes.md`
+(решение автора): профиль не указывает на один участок, правка меняет
+взаимодействие частей системы. Источники, что из них взято и где их
+граница:
+
+- [USE method](https://www.brendangregg.com/usemethod.html), Brendan Gregg:
+  utilization, saturation и errors для каждого ресурса, включая mutex
+  (время удержания, ожидающие потоки) и пул потоков. Программные ресурсы
+  автор считает менее приоритетными и при неподходящих метриках советует
+  latency analysis.
+- [Off-CPU Analysis](https://www.brendangregg.com/offcpuanalysis.html),
+  Gregg: время блокировки на I/O, locks, таймерах и paging дополняет
+  CPU-профиль до всего времени потока.
+- [Tokio RuntimeMetrics](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html):
+  в стабильном API `worker_total_busy_duration`, `global_queue_depth`,
+  `num_alive_tasks`; blocking-пул, гистограммы poll time и schedule latency
+  только под `tokio_unstable`.
+- [tokio-console](https://github.com/tokio-rs/console): lint-ы
+  `never-yielded`, `self-wakes`, `lost-waker`, `large-future`; lint-а на
+  долгий poll нет.
+- [Diesel, Relations](https://diesel.rs/guides/relations.html): N+1
+  выполняет неограниченное число запросов; `belonging_to` и `grouped_by`
+  делают два запроса при любом числе родителей.
+- [PostgreSQL pipeline mode](https://www.postgresql.org/docs/current/libpq-pipeline-mode.html):
+  100 запросов при RTT 300 мс — около 30 с сетевой задержки без pipeline и
+  около 0,3 с с ним. Бесполезен для зависимых запросов и для запросов
+  намного дольше RTT, расходует больше памяти; предпочтительнее операции
+  над множествами и `COPY`.
+- [Async: What is blocking?](https://ryhl.io/blog/async-what-is-blocking/),
+  Alice Ryhl: ориентир 10–100 мкс между `.await` автор сам называет
+  зависящим от приложения, поэтому в skill он не записан как порог.
+  `spawn_blocking` для блокирующего I/O, rayon для CPU-работы, отдельный
+  поток для бесконечных задач.
+- [Tokio, Shared state](https://tokio.rs/tokio/tutorial/shared-state):
+  синхронный `Mutex` в async допустим при низкой конкуренции и без
+  удержания через `.await`; `tokio::sync::Mutex` использует синхронный
+  внутри и производительность обычно не улучшает; шардирование с
+  фиксированным числом шардов.
+- [Tokio, Channels](https://tokio.rs/tokio/tutorial/channels): неограниченная
+  очередь в итоге занимает всю память; `send().await` ограниченного канала
+  ждёт места.
+- J. D. C. Little, [Little's Law as Viewed on Its 50th Anniversary](https://doi.org/10.1287/opre.1110.0940),
+  Operations Research 59(3), 2011: L = λW для средних значений; о хвосте
+  задержек закон ничего не говорит.
+- G. Amdahl, [Validity of the single processor approach…](https://doi.org/10.1145/1465482.1465560),
+  AFIPS 1967: последовательная часть ограничивает ускорение; формулы в
+  статье нет, её вывели позже. J. Gustafson, [Reevaluating Amdahl's Law](https://doi.org/10.1145/42411.42415),
+  CACM 31(5), 1988: при росте задачи растёт её параллельная часть.
+- J. Dean, L. A. Barroso, [The Tail at Scale](https://research.google/pubs/the-tail-at-scale/),
+  CACM 56(2), 2013: при 1% ответов длиной в секунду у каждого из 100
+  серверов больше секунды длятся 63% запросов пользователя; кэш хвост не
+  сокращает, если не вмещает весь рабочий набор; длинные запросы
+  разбиваются, чтобы не задерживать короткие. Статья о распределённых
+  сервисах; перенос той же арифметики на `join` по N futures внутри
+  процесса — вывод автора заметки, а не утверждение статьи.
+- [perf-book, General Tips](https://nnethercote.github.io/perf-book/general-tips.html):
+  смена алгоритма или структуры данных обычно даёт больше низкоуровневой
+  настройки; ленивое вычисление; небольшой кэш при высокой локальности.
+
+Baseline по этому уровню не снимался.

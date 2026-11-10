@@ -91,6 +91,14 @@ claude plugin eval . --runs 3 --ablation with-without --scaffold --no-publish \
   --trust-plugin --allow-tools Bash Write Edit --judge-model sonnet
 ```
 
+Ответы кейса со скрытыми пробами (`evals/<case>/probes/`) проверяются под
+Miri; eval для этого запускается ещё с `--keep-temp --output-dir <dir>
+--json <dir>/result.json`:
+
+```sh
+bash scripts/check-eval-probes.sh <case> <dir>
+```
+
 Судья по умолчанию (haiku) проваливает верные русские ответы ревьюера, поэтому
 `--judge-model sonnet`. Scaffold-скрипты ставят симлинки на настоящие
 `~/.rustup` и `~/.cargo`: прогон получает изолированный `HOME`.

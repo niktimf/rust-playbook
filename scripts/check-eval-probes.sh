@@ -13,13 +13,18 @@
 # undefined behavior. Then the answer's own unit tests run under Miri with
 # isolation disabled: some of them create files. The report goes to stdout
 # and to <results-dir>/answers/probes.txt. Needs jq and a nightly toolchain
-# with Miri. Exits 1 if a probe hits undefined behavior or does not build;
-# a failed assertion is reported but is not an error, since it may be a
-# design the probe does not expect (for example, refusing in-place work).
+# with Miri. Exits 1 if a probe hits undefined behavior, does not build or
+# runs out of time; a failed assertion is reported but is not an error,
+# since it may be a design the probe does not expect (for example, refusing
+# in-place work).
+#
+# Every cargo run stops after PROBE_TIMEOUT seconds (300 by default): Miri
+# takes tens of minutes on the large inputs of some answers' own tests.
 set -euo pipefail
 
 case_name=$1
 results=$2
+limit=${PROBE_TIMEOUT:-300}
 repo=$(cd "$(dirname "$0")/.." && pwd)
 probes="$repo/evals/$case_name/probes"
 answers="$results/answers"
@@ -50,12 +55,23 @@ if [ ! -d "$answers" ]; then
         done
 fi
 
+# Runs a command under the time limit and prints its output; a timeout
+# leaves the line `exit status 124`. The test harness prints its progress
+# dots without a newline, hence the newline before the status. GNU timeout
+# signals the whole process group, so the Miri interpreter under cargo stops
+# too.
+run_limited() {
+    timeout "$limit" "$@" 2>&1 || printf '\nexit status %s\n' "$?"
+}
+
 # Prints the verdict of one cargo run from its log.
 classify() {
     if grep -q "Undefined Behavior" <<<"$1"; then
         echo "UB: $(grep -m1 -oE 'Undefined Behavior: .{0,100}' <<<"$1")"
     elif grep -qE "test result: ok\. [1-9]" <<<"$1"; then
         grep -m1 -oE "test result: ok\. [0-9]+ passed" <<<"$1"
+    elif grep -qx "exit status 124" <<<"$1"; then
+        echo "timeout: no result in ${limit}s"
     elif grep -q "panicked" <<<"$1"; then
         local message
         message=$(grep -m1 -A2 'panicked' <<<"$1" | tail -n 2 | tr '\n' ' ')
@@ -96,17 +112,17 @@ for answer in "$answers"/*/; do
     for probe in "$probes"/*.rs; do
         binary="playbook_$(basename "$probe" .rs)"
         for test in $(tests_of "$probe"); do
-            log=$(cargo +nightly miri test --offline -q \
+            log=$(run_limited cargo +nightly miri test --offline -q \
                 --manifest-path "$crate/Cargo.toml" --test "$binary" \
-                -- --exact "$test" 2>&1) || true
+                -- --exact "$test")
             verdict=$(classify "$log")
-            case $verdict in UB:* | error:*) status=1 ;; esac
+            case $verdict in UB:* | error:* | timeout:*) status=1 ;; esac
             echo "  $test: $verdict" | tee -a "$report"
         done
     done
     own=$(MIRIFLAGS="${MIRIFLAGS:-} -Zmiri-disable-isolation" \
-        cargo +nightly miri test --offline -q \
-        --manifest-path "$crate/Cargo.toml" --lib 2>&1) || true
+        run_limited cargo +nightly miri test --offline -q \
+        --manifest-path "$crate/Cargo.toml" --lib)
     echo "  own unit tests: $(classify "$own")" | tee -a "$report"
 done
 

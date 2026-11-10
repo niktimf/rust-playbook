@@ -1,0 +1,183 @@
+# Паника и C ABI
+
+## Паника не выходит через C ABI
+
+**Когда:** в крейте есть Rust-функция с ABI `"C"`, `"C-unwind"`, `"system"`
+или `"system-unwind"` и телом:
+
+- экспорт с `#[unsafe(no_mangle)]`;
+- callback, который передаётся в C или C++ указателем, даже без
+  `no_mangle`;
+- функция освобождения handle: в ней работает `Drop`.
+
+**Делай:** тело такой функции — один вызов обёртки из модуля `guard`.
+Обёртка выполняет внутри `std::panic::catch_unwind` и тело, и перевод его
+ошибки в код или структуру ошибки для C: `Display` и `Drop` ошибки тоже
+могут паниковать. Обёрток столько, сколько форм вызова: создание handle,
+функции с handle, освобождение handle, callback-и с каждым типом `ctx`.
+
+```rust
+fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
+    panic::catch_unwind(AssertUnwindSafe(|| match body() {
+        Ok(()) => ENGINE_OK,
+        Err(error) => error.code(),
+    }))
+    .unwrap_or(ENGINE_ERR_PANIC)
+}
+```
+
+При `panic = "abort"` `catch_unwind` не ловит ничего, а профиль из
+`Cargo.toml` может переопределить система сборки (Corrosion, `RUSTFLAGS`),
+поэтому корень крейта без unwind не собирается:
+
+```rust
+#[cfg(panic = "abort")]
+compile_error!("catch_unwind at the C ABI needs panic = \"unwind\"");
+```
+
+Сообщение паники уходит в логирование проекта: panic hook ставится при
+инициализации библиотеки, иначе текст попадает в stderr процесса хоста.
+Полноту обёрток закрепляет тест из карточки «Тест полноты обёрток».
+
+**Не делай, когда:**
+
+- функция объявлена в блоке `unsafe extern "C" { ... }`: это импорт из C
+  или C++, её тела в Rust нет;
+- обычная Rust-функция, которую вызывает только Rust.
+
+**Почему:** паника, дошедшая до границы `extern "C"`, завершает процесс
+abort-ом (с Rust 1.81), и ошибка в одном вызове роняет весь процесс хоста.
+Lint-ы на `unwrap` и `panic!` не видят индексацию, переполнение при
+`overflow-checks` и паники внутри зависимостей; см. [Rustonomicon, FFI and
+unwinding](https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding).
+
+**Эталон:** `reference/ffi/src/guard.rs` (`run`, `call`, `free`),
+`reference/ffi/src/lib.rs`.
+
+## Тест полноты обёрток
+
+**Когда:** в крейте есть функции из карточки «Паника не выходит через C ABI».
+
+**Делай:** тест в FFI-крейте разбирает каждый `.rs` в `src/` через `syn`
+(features `full` и `visit`), находит функции с ABI `"C"`, `"C-unwind"`,
+`"system"`, `"system-unwind"` или `extern` без имени ABI, в том числе в
+`impl`, и падает со списком имён, если тело не является одним вызовом
+обёртки:
+
+- вызов стоит отдельно или как единственное выражение блока `unsafe`; до
+  него допустимы только `let` с замыканиями: создание замыкания не выполняет
+  его кода;
+- обёртку тест узнаёт по пути с модулем (`guard::call`), а не по последнему
+  имени: функция `run` найдётся в любом модуле;
+- аргументы вызова — только пути (параметры, функции) и замыкания: остальные
+  выражения вычисляются до `catch_unwind`.
+
+Проверку тела вынеси в функцию над текстом исходника и покрой unit-тестами
+на фрагменты с обёрткой и без неё. Каждую обёртку покрой тестом с
+паникующим телом: обёртка возвращает код паники или записывает его в `ctx`,
+а после паники в обёртке с handle следующий вызов получает код отравленного
+handle.
+
+**Не делай, когда:** крейт только импортирует C-функции
+(`unsafe extern "C" { ... }`) и сам ничего не экспортирует.
+
+**Почему:** обёртку легко пропустить в новой функции, а ревью и lint-ы этого
+не видят; тест называет такую функцию по имени.
+
+**Эталон:** `reference/ffi/tests/panic_guard.rs`, тесты в
+`reference/ffi/src/guard.rs`.
+
+## Handle — общая ссылка и `Mutex`
+
+**Когда:** экспорт получает от хоста указатель на Rust-объект, созданный
+через `Box::into_raw` (handle).
+
+**Делай:** handle разыменовывается в `&Engine`, изменяемое состояние лежит
+за `Mutex`; `&mut` из указателя хоста не создаётся. Паника под замком
+отравляет мьютекс, после чего все вызовы с этим handle возвращают ошибку.
+Освобождение идёт через свою обёртку (`guard::free`) без этой проверки:
+отравленный handle тоже освобождается.
+
+```rust
+pub struct Engine {
+    /// A std `Mutex` on purpose: a panic under the lock poisons it, and
+    /// later calls refuse rules that may be half-changed.
+    rules: Mutex<Rules>,
+}
+```
+
+**Не делай, когда:** указатель — значение хоста, которое Rust не
+разыменовывает, а только передаёт обратно (`*mut c_void` хоста).
+
+**Почему:** хост может вызвать функцию с тем же handle из другого потока или
+из своего callback-а, и две `&mut` на один объект — UB. Отравленный мьютекс
+не даёт работать с наполовину изменённым состоянием.
+
+**Эталон:** `reference/ffi/src/abi.rs` (`Engine`), `reference/ffi/src/guard.rs`
+(`call`, `free`).
+
+## Обёртка с сырым указателем — `unsafe fn`
+
+**Когда:** функция разыменовывает сырой указатель из своего аргумента, в том
+числе обёртка в закрытом модуле.
+
+**Делай:** функция — `unsafe fn` с `# Safety`. Экспорт вызывает её в блоке
+`unsafe`, и комментарий `SAFETY` ссылается на контракт самого экспорта.
+Замыкание со своими `unsafe`-операциями привязывается через `let` до этого
+блока: внутри блока его операции слились бы с вызовом обёртки
+(`multiple_unsafe_ops_per_block`), и у каждой не было бы своего `SAFETY`.
+
+```rust
+pub unsafe extern "C" fn engine_add_rule(
+    engine: *mut Engine,
+    rule: *const c_char,
+) -> c_int {
+    // Bound before the call: inside the `unsafe` block below its own unsafe
+    // operation would merge with the call of the wrapper.
+    let add = |rules: &mut Rules| {
+        // SAFETY: `rule` is null or NUL-terminated and stays unchanged during
+        // the call, as the caller guarantees.
+        rules.add(unsafe { raw::c_str(rule, "rule") }?)
+    };
+    // SAFETY: `engine` is null or live, as the caller guarantees.
+    unsafe { guard::call(engine, add) }
+}
+```
+
+**Не делай, когда:** функция не разыменовывает указатель: только сравнивает
+его с null, проверяет выравнивание или передаёт дальше (`guard::create`,
+`run`).
+
+**Почему:** безопасная функция, которая разыменовывает указатель из
+аргумента, позволяет безопасному коду вызвать UB висячим указателем, и
+закрытый модуль этого не меняет.
+
+**Эталон:** `reference/ffi/src/abi.rs` (`engine_add_rule`, `engine_scan`),
+`reference/ffi/src/guard.rs`.
+
+## Сбой callback-а без кода возврата
+
+**Когда:** Rust передаёт хосту callback, который ничего не возвращает, а
+получает `ctx` и данные.
+
+**Делай:** обёртка callback-а переводит указатели из аргументов в ссылки,
+ловит панику и ошибку и записывает их в `ctx`. Rust-функция, которая
+передала callback хосту, после возврата хоста переводит их в код ошибки.
+
+```rust
+unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
+    // SAFETY: the host passes the `ctx` that `engine_scan` gave it and a name
+    // that is null or NUL-terminated, as the contract of `engine_scan` says.
+    unsafe { guard::visit(ctx, name, Visit::record) }
+}
+```
+
+**Не делай, когда:** у callback-а есть код возврата, который хост проверяет:
+тогда сбой возвращается этим кодом, как у экспорта.
+
+**Почему:** паника в callback-е уходит в кадры хоста и завершает процесс так
+же, как из экспорта, а ошибку, которую нельзя вернуть, иначе никто не
+увидит.
+
+**Эталон:** `reference/ffi/src/guard.rs` (`visit`),
+`reference/ffi/src/rules.rs` (`Visit::fail`, `Visit::finish`).

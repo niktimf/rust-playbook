@@ -3,6 +3,7 @@
 
 use std::ffi::CStr;
 
+use crate::raw::InOut;
 use crate::status::EngineError;
 
 /// The rules of an engine.
@@ -65,6 +66,25 @@ impl<'r> Visit<'r> {
     /// The number of matched names, unless a callback failed.
     pub fn finish(self) -> Result<usize, EngineError> {
         self.failure.map_or(Ok(self.matched), Err)
+    }
+}
+
+/// Lowercases the ASCII letters of a name into the output buffer, or in
+/// place; returns the length of the result.
+pub fn fold_case(buffers: InOut<'_>) -> Result<usize, EngineError> {
+    match buffers {
+        InOut::InPlace(name) => {
+            name.make_ascii_lowercase();
+            Ok(name.len())
+        }
+        InOut::Separate { input, output } => {
+            let output =
+                output.get_mut(..input.len()).ok_or(EngineError::TooSmall)?;
+            for (slot, byte) in output.iter_mut().zip(input) {
+                slot.write(byte.to_ascii_lowercase());
+            }
+            Ok(input.len())
+        }
     }
 }
 

@@ -10,6 +10,8 @@ pub const ENGINE_ERR_INVALID_RULE: c_int = 3;
 pub const ENGINE_ERR_HOST: c_int = 4;
 pub const ENGINE_ERR_POISONED: c_int = 5;
 pub const ENGINE_ERR_PANIC: c_int = 6;
+pub const ENGINE_ERR_OVERLAP: c_int = 7;
+pub const ENGINE_ERR_TOO_SMALL: c_int = 8;
 
 /// Failure of a call, reported to C as its status code.
 #[derive(Debug, thiserror::Error)]
@@ -28,6 +30,10 @@ pub enum EngineError {
     Poisoned,
     #[error("a callback panicked")]
     CallbackPanicked,
+    #[error("input and output buffers overlap without being the same")]
+    Overlap,
+    #[error("output buffer is smaller than the result")]
+    TooSmall,
 }
 
 impl EngineError {
@@ -39,6 +45,8 @@ impl EngineError {
             Self::Host(_) => ENGINE_ERR_HOST,
             Self::Poisoned => ENGINE_ERR_POISONED,
             Self::CallbackPanicked => ENGINE_ERR_PANIC,
+            Self::Overlap => ENGINE_ERR_OVERLAP,
+            Self::TooSmall => ENGINE_ERR_TOO_SMALL,
         }
     }
 }

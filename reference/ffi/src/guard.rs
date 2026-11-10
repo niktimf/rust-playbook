@@ -97,8 +97,9 @@ pub unsafe fn visit<'r>(
 }
 
 /// Runs `body` and turns its outcome into a status code, both inside
-/// `catch_unwind`: `Display` and `Drop` of an error may panic as well.
-fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
+/// `catch_unwind`: `Display` and `Drop` of an error may panic as well. An
+/// export without a handle calls it directly.
+pub fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
     panic::catch_unwind(AssertUnwindSafe(|| match body() {
         Ok(()) => ENGINE_OK,
         Err(error) => error.code(),

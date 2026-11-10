@@ -6,6 +6,7 @@
 use std::ffi::{CStr, c_char};
 use std::mem::MaybeUninit;
 use std::ptr::NonNull;
+use std::slice;
 
 use crate::status::EngineError;
 
@@ -86,6 +87,116 @@ pub unsafe fn c_str<'a>(
     // SAFETY: non-null; NUL-terminated and unchanged during `'a`, as the
     // caller guarantees.
     Ok(unsafe { CStr::from_ptr(pointer.as_ptr()) })
+}
+
+/// An input and an output buffer from C: one buffer for a call that works in
+/// place, or two that do not overlap.
+#[derive(Debug)]
+pub enum InOut<'a> {
+    /// `input == output`: the result replaces the input.
+    InPlace(&'a mut [u8]),
+    Separate {
+        input: &'a [u8],
+        output: &'a mut [MaybeUninit<u8>],
+    },
+}
+
+/// The buffers of a call that may work in place. Equal pointers give one
+/// buffer of `len` bytes; partially overlapping ones are refused before any
+/// reference exists, since a `&[u8]` and a `&mut [u8]` over the same bytes
+/// are undefined behavior.
+///
+/// # Safety
+///
+/// `input` is null with `len` zero or points to `len` readable bytes,
+/// writable too when it equals `output`. `output` is null with `capacity`
+/// zero or points to `capacity` writable bytes. Nothing else accesses them
+/// during `'a`.
+pub unsafe fn in_out<'a>(
+    input: *const u8,
+    len: usize,
+    output: *mut u8,
+    capacity: usize,
+) -> Result<InOut<'a>, EngineError> {
+    if len > 0 && input == output.cast_const() {
+        if capacity < len {
+            return Err(EngineError::TooSmall);
+        }
+        let output = checked(output, "output")?;
+        // SAFETY: non-null; `len` readable and writable bytes that nothing
+        // else accesses, as the caller guarantees.
+        return Ok(InOut::InPlace(unsafe {
+            slice::from_raw_parts_mut(output.as_ptr(), len)
+        }));
+    }
+    let overlap = len > 0
+        && capacity > 0
+        && input.addr() < output.addr().saturating_add(capacity)
+        && output.addr() < input.addr().saturating_add(len);
+    if overlap {
+        return Err(EngineError::Overlap);
+    }
+    // SAFETY: `len` readable bytes that nothing changes, as the caller
+    // guarantees; they do not overlap `output`.
+    let input_bytes = unsafe { self::input(input, len, "input") }?;
+    // SAFETY: `capacity` writable bytes, as the caller guarantees; they do
+    // not overlap `input`.
+    let output = unsafe { output_buffer(output, capacity, "output") }?;
+    Ok(InOut::Separate {
+        input: input_bytes,
+        output,
+    })
+}
+
+/// A C input buffer as a slice.
+///
+/// # Safety
+///
+/// `data` is null with `len` zero or points to `len` readable bytes that
+/// nothing changes during `'a`.
+unsafe fn input<'a>(
+    data: *const u8,
+    len: usize,
+    name: &'static str,
+) -> Result<&'a [u8], EngineError> {
+    if len == 0 {
+        return Ok(&[]);
+    }
+    let data = checked(data.cast_mut(), name)?;
+    if len > isize::MAX.unsigned_abs() {
+        return Err(EngineError::TooSmall);
+    }
+    // SAFETY: non-null, at most isize::MAX bytes, readable and unchanged
+    // during `'a`, as the caller guarantees.
+    Ok(unsafe { slice::from_raw_parts(data.as_ptr(), len) })
+}
+
+/// A C output buffer as a slice of possibly uninitialized bytes.
+///
+/// # Safety
+///
+/// `data` is null with `capacity` zero or points to `capacity` writable
+/// bytes that nothing else accesses during `'a`.
+unsafe fn output_buffer<'a>(
+    data: *mut u8,
+    capacity: usize,
+    name: &'static str,
+) -> Result<&'a mut [MaybeUninit<u8>], EngineError> {
+    if capacity == 0 {
+        return Ok(&mut []);
+    }
+    let data = checked(data, name)?;
+    if capacity > isize::MAX.unsigned_abs() {
+        return Err(EngineError::TooSmall);
+    }
+    // SAFETY: non-null, at most isize::MAX bytes, writable and unaliased
+    // during `'a`, as the caller guarantees.
+    Ok(unsafe {
+        slice::from_raw_parts_mut(
+            data.cast::<MaybeUninit<u8>>().as_ptr(),
+            capacity,
+        )
+    })
 }
 
 #[cfg(test)]

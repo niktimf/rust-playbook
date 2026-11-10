@@ -7,7 +7,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use crate::guard;
 use crate::raw;
-use crate::rules::{Rules, Visit};
+use crate::rules::{self, Rules, Visit};
 use crate::status::EngineError;
 
 /// Handle that the host owns between `engine_new` and `engine_free`.
@@ -143,6 +143,36 @@ pub unsafe extern "C" fn engine_scan(
     unsafe { guard::call(engine, scan) }
 }
 
+/// Writes `name` with its ASCII letters lowercased to `output` and its
+/// length to `written`. `output` may be `name` itself: the call then works in
+/// place.
+///
+/// # Safety
+///
+/// `name` is null with `len` zero or points to `len` readable bytes.
+/// `output` is null with `capacity` zero or points to `capacity` writable
+/// bytes. The two are the same buffer or do not overlap. `written` is null
+/// or valid for writing one value.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_fold_case(
+    name: *const u8,
+    len: usize,
+    output: *mut u8,
+    capacity: usize,
+    written: *mut usize,
+) -> c_int {
+    let fold = || {
+        // SAFETY: `written` is null or writable, as the caller guarantees.
+        let written = unsafe { raw::output(written, "written") }?;
+        // SAFETY: valid buffers, as the caller guarantees; `in_out` refuses
+        // a partial overlap.
+        let buffers = unsafe { raw::in_out(name, len, output, capacity) }?;
+        written.write(rules::fold_case(buffers)?);
+        Ok(())
+    };
+    guard::run(fold)
+}
+
 /// The [`EntryVisitor`] of `engine_scan`.
 unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
     // SAFETY: the host passes the `ctx` that `engine_scan` gave it and a name
@@ -157,7 +187,8 @@ mod tests {
 
     use super::*;
     use crate::status::{
-        ENGINE_ERR_HOST, ENGINE_ERR_INVALID_RULE, ENGINE_ERR_NULL, ENGINE_OK,
+        ENGINE_ERR_HOST, ENGINE_ERR_INVALID_RULE, ENGINE_ERR_NULL,
+        ENGINE_ERR_OVERLAP, ENGINE_ERR_TOO_SMALL, ENGINE_OK,
     };
 
     /// The entries of the test host.
@@ -240,6 +271,66 @@ mod tests {
     fn free(engine: *mut Engine) {
         // SAFETY: from `engine_new`, freed once after its last call.
         assert_eq!(unsafe { engine_free(engine) }, ENGINE_OK);
+    }
+
+    fn fold(
+        name: *const u8,
+        len: usize,
+        output: *mut u8,
+        capacity: usize,
+    ) -> (c_int, usize) {
+        let mut written = usize::MAX;
+        // SAFETY: the tests pass buffers valid for their lengths.
+        let code = unsafe {
+            engine_fold_case(name, len, output, capacity, &raw mut written)
+        };
+        (code, written)
+    }
+
+    #[test]
+    fn separate_buffers_get_the_folded_name() {
+        let name = b"C:/Tmp/A.EXE";
+        let mut output = [0_u8; 16];
+
+        let (code, written) =
+            fold(name.as_ptr(), name.len(), output.as_mut_ptr(), output.len());
+
+        assert_eq!((code, written), (ENGINE_OK, name.len()));
+        assert_eq!(&output[..written], b"c:/tmp/a.exe");
+    }
+
+    #[test]
+    fn one_buffer_is_folded_in_place() {
+        let mut buffer = *b"A.EXE";
+        let pointer = buffer.as_mut_ptr();
+
+        let (code, written) =
+            fold(pointer, buffer.len(), pointer, buffer.len());
+
+        assert_eq!((code, written), (ENGINE_OK, 5));
+        assert_eq!(&buffer, b"a.exe");
+    }
+
+    #[test]
+    fn partially_overlapping_buffers_are_refused_untouched() {
+        let mut buffer = *b"ABCDEFGH";
+        let pointer = buffer.as_mut_ptr();
+
+        let (code, _) = fold(pointer, 4, pointer.wrapping_add(2), 6);
+
+        assert_eq!(code, ENGINE_ERR_OVERLAP);
+        assert_eq!(&buffer, b"ABCDEFGH");
+    }
+
+    #[test]
+    fn short_output_is_refused() {
+        let name = b"ABC";
+        let mut output = [0_u8; 2];
+
+        let (code, _) =
+            fold(name.as_ptr(), name.len(), output.as_mut_ptr(), output.len());
+
+        assert_eq!(code, ENGINE_ERR_TOO_SMALL);
     }
 
     #[test]

@@ -8,10 +8,15 @@ description: Use when writing, changing, or reviewing Rust unit tests, test doub
 Тестируй наблюдаемое поведение и бизнес-правила, а не внутреннюю структуру кода
 и не процент покрытия.
 
+Правила записаны карточками в `references/`: у каждой есть условие, действие
+и исключение. Этот файл говорит, какой reference открыть. До первого теста
+прочитай каждый файл из списка ниже, условие которого совпало с задачей.
+
 ## Что читать
 
-- Для выбора юнит-тестов, AAA, имён, assertions, fixtures и параметризации
-  прочитай [references/unit-tests.md](references/unit-tests.md).
+- Перед написанием или изменением юнит-теста (выбор теста, AAA, имена,
+  assertions, fixtures, параметризация) прочитай
+  [references/unit-tests.md](references/unit-tests.md).
 - Перед добавлением mock/stub, тестового trait-а или адаптера прочитай
   [references/test-doubles.md](references/test-doubles.md).
 - Для БД, HTTP, контроллеров и end-to-end сценариев прочитай

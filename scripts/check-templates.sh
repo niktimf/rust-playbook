@@ -12,8 +12,7 @@
 #   deny.toml; reference/domain, the functional core, uses core-clippy.toml
 #   and core-deny.toml;
 # - reference/ffi, the crate with unsafe code, copies the lint tables with
-#   unsafe_code relaxed to deny and uses the root clippy.toml and
-#   cbindgen.toml.
+#   unsafe_code relaxed to deny and uses cbindgen.toml.
 # Needs cargo, jq and cargo-deny. Exits non-zero on the first mismatch report.
 set -euo pipefail
 
@@ -101,8 +100,6 @@ diff -u \
             -e 's/^unsafe_code = "forbid"$/unsafe_code = "deny"/' \
             -e '/^$/d') \
     <(crate_lint_sections "$repo/reference/ffi/Cargo.toml" | sed '/^$/d') \
-    || status=1
-diff -u "$repo/templates/clippy.toml" "$repo/reference/ffi/clippy.toml" \
     || status=1
 diff -u "$repo/templates/cbindgen.toml" "$repo/reference/ffi/cbindgen.toml" \
     || status=1

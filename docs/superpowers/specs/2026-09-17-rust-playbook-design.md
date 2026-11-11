@@ -363,7 +363,8 @@ with-without` сам гоняет baseline без плагина и показы
    обычный шаблон, а `domain` как functional core получил свои `clippy.toml`
    и `deny.toml` из `core-clippy.toml` и `core-deny.toml`: так раскладку
    описывает rust-project-tooling. CI проверяет граф зависимостей `domain`
-   через cargo-deny. Какой skill что читает — `reference/README.md`.
+   через cargo-deny. Свой `clippy.toml` у `ffi` удалён: он совпадал с
+   корневым. Какой skill что читает — `reference/README.md`.
 6. **Hooks** (сделано 2026-10-06, §6). **Агенты** (сделано 2026-10-07):
    `agents/rust-implementer.md` и `agents/rust-reviewer.md` загружают три
    skills через `skills:` с префиксом `rust-playbook:` и сами читают нужные

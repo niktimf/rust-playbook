@@ -730,7 +730,11 @@ with-without` сам гоняет baseline без плагина и показы
    rust-application-architecture, rust-unsafe и rust-performance без
    отдельного прогона. В конец ядра добавлен указатель «тема -> skill» на
    семь skills. Он нужен для запусков, где skill не вызван вообще (1 из
-   7), и прогоном `direct-listen-port` ещё не проверен. Scaffold кейсов
+   7). Прогон `direct-listen-port` с указателем, 3 запуска с плагином: оба
+   skill вызваны, и `value-types.md` с `unit-tests.md` прочитаны до первой
+   записи кода в 3 из 3; в двух запусках оба skill вызваны первыми
+   действиями сессии. Результаты: `evals/results/2026-11-11-final-direct/`.
+   Scaffold кейсов
    `review-diff` и `review-card-prohibitions` сохраняет вывод `git diff` в
    `change.diff`, промпт отправляет ревьюера к этому файлу.
 

@@ -24,6 +24,10 @@ jobs:
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo deny --locked check
+      - name: the functional core has no infrastructure dependencies
+        run: |
+          cargo deny --locked --manifest-path domain/Cargo.toml \
+              --config domain/deny.toml check bans
       - run: cargo machete
       - name: generated C header matches the Rust sources
         run: |

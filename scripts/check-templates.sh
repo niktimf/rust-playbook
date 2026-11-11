@@ -8,8 +8,9 @@
 #   with `{` where rustfmt moves trailing comments into the block;
 # - cargo-deny accepts the fixture under templates/deny.toml;
 # - core-clippy.toml repeats every setting of clippy.toml;
-# - reference/ uses the same lint tables, clippy.toml (the core variant),
-#   rustfmt.toml and deny.toml;
+# - reference/ uses the same lint tables, clippy.toml, rustfmt.toml and
+#   deny.toml; reference/domain, the functional core, uses core-clippy.toml
+#   and core-deny.toml;
 # - reference/ffi, the crate with unsafe code, copies the lint tables with
 #   unsafe_code relaxed to deny and uses the root clippy.toml and
 #   cbindgen.toml.
@@ -80,7 +81,11 @@ lint_sections() {
 }
 diff -u <(lint_sections "$repo/templates/cargo-workspace.toml") \
     <(lint_sections "$repo/reference/Cargo.toml") || status=1
-diff -u "$repo/templates/core-clippy.toml" "$repo/reference/clippy.toml" \
+diff -u "$repo/templates/clippy.toml" "$repo/reference/clippy.toml" \
+    || status=1
+diff -u "$repo/templates/core-clippy.toml" \
+    "$repo/reference/domain/clippy.toml" || status=1
+diff -u "$repo/templates/core-deny.toml" "$repo/reference/domain/deny.toml" \
     || status=1
 diff -u "$repo/templates/rustfmt.toml" "$repo/reference/rustfmt.toml" \
     || status=1

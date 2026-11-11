@@ -99,7 +99,9 @@ let response = headers
 ```
 
 Асинхронную пагинацию и курсор собирай потоком: карточка «Пагинация и курсор
-собираются потоком» в `rust-application-architecture/references/runtime.md`.
+собираются потоком» в
+[runtime.md](../../rust-application-architecture/references/runtime.md)
+skill rust-application-architecture.
 
 Если у типа есть поглощающий builder (методы забирают `self` и возвращают
 новое значение, как `reqwest::RequestBuilder`), собирай значение цепочкой:

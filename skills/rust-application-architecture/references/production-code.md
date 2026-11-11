@@ -24,10 +24,14 @@ FFI не теряется: функция возвращает код (`c_int`, 
 **Почему:** unsafe-инвариант должен быть локальным и проверяемым, а не
 распространяться по приложению.
 
-**Эталон:** обычный reference-крейт запрещает unsafe через
-`templates/cargo-workspace.toml`. Low-level исключение требует отдельного
-крейта со своей таблицей lint-ов (`unsafe_code = "deny"`, `allow` с `reason`
-только на нужном модуле), targeted tests и при применимости Miri.
+**Эталон:** крейты `domain` и `application` наследуют `unsafe_code = "forbid"`
+из [`reference/Cargo.toml`](../../../reference/Cargo.toml). Отдельный крейт с
+`unsafe` показан в
+[`reference/ffi/Cargo.toml`](../../../reference/ffi/Cargo.toml): своя таблица
+lint-ов с `unsafe_code = "deny"`, `allow` с `reason` только на модулях `abi`,
+`guard` и `raw`
+([`reference/ffi/src/lib.rs`](../../../reference/ffi/src/lib.rs)), тесты под
+Miri. Правила для кода внутри такого крейта собраны в skill rust-unsafe.
 
 ## Ошибки и паники
 

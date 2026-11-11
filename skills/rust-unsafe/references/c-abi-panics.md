@@ -51,8 +51,9 @@ Lint-ы на `unwrap` и `panic!` не видят индексацию, пере
 `overflow-checks` и паники внутри зависимостей; см. [Rustonomicon, FFI and
 unwinding](https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding).
 
-**Эталон:** `reference/ffi/src/guard.rs` (`run`, `call`, `free`),
-`reference/ffi/src/lib.rs`.
+**Эталон:** [`reference/ffi/src/guard.rs`](../../../reference/ffi/src/guard.rs)
+(`run`, `call`, `free`),
+[`reference/ffi/src/lib.rs`](../../../reference/ffi/src/lib.rs).
 
 ## Тест полноты обёрток
 
@@ -84,8 +85,9 @@ handle.
 **Почему:** обёртку легко пропустить в новой функции, а ревью и lint-ы этого
 не видят; тест называет такую функцию по имени.
 
-**Эталон:** `reference/ffi/tests/panic_guard.rs`, тесты в
-`reference/ffi/src/guard.rs`.
+**Эталон:**
+[`reference/ffi/tests/panic_guard.rs`](../../../reference/ffi/tests/panic_guard.rs),
+тесты в [`reference/ffi/src/guard.rs`](../../../reference/ffi/src/guard.rs).
 
 ## Handle — общая ссылка и `Mutex`
 
@@ -113,8 +115,10 @@ pub struct Engine {
 из своего callback-а, и две `&mut` на один объект — UB. Отравленный мьютекс
 не даёт работать с наполовину изменённым состоянием.
 
-**Эталон:** `reference/ffi/src/abi.rs` (`Engine`), `reference/ffi/src/guard.rs`
-(`call`, `free`).
+**Эталон:** [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs)
+(`Engine`),
+[`reference/ffi/src/guard.rs`](../../../reference/ffi/src/guard.rs) (`call`,
+`free`).
 
 ## Обёртка с сырым указателем — `unsafe fn`
 
@@ -152,8 +156,9 @@ pub unsafe extern "C" fn engine_add_rule(
 аргумента, позволяет безопасному коду вызвать UB висячим указателем, и
 закрытый модуль этого не меняет.
 
-**Эталон:** `reference/ffi/src/abi.rs` (`engine_add_rule`, `engine_scan`),
-`reference/ffi/src/guard.rs`.
+**Эталон:** [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs)
+(`engine_add_rule`, `engine_scan`),
+[`reference/ffi/src/guard.rs`](../../../reference/ffi/src/guard.rs).
 
 ## Сбой callback-а без кода возврата
 
@@ -179,5 +184,7 @@ unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
 же, как из экспорта, а ошибку, которую нельзя вернуть, иначе никто не
 увидит.
 
-**Эталон:** `reference/ffi/src/guard.rs` (`visit`),
-`reference/ffi/src/rules.rs` (`Visit::fail`, `Visit::finish`).
+**Эталон:** [`reference/ffi/src/guard.rs`](../../../reference/ffi/src/guard.rs)
+(`visit`),
+[`reference/ffi/src/rules.rs`](../../../reference/ffi/src/rules.rs)
+(`Visit::fail`, `Visit::finish`).

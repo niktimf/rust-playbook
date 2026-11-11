@@ -7,7 +7,8 @@
 
 **Делай:** заголовок генерирует cbindgen из исходников крейта, сгенерированный
 файл лежит в репозитории (`include/<имя>.h`). Рядом с `Cargo.toml` крейта
-кладётся `templates/cbindgen.toml`, а проверки проекта (`templates/ci/check.sh`)
+кладётся [`templates/cbindgen.toml`](../../../templates/cbindgen.toml), а
+проверки проекта ([`templates/ci/check.sh`](../../../templates/ci/check.sh))
 генерируют заголовок во временный файл и сравнивают с закоммиченным:
 
 ```sh
@@ -35,5 +36,7 @@ Rust-объявления из него генерирует bindgen.
 сторону с числом, а не друг с другом, и не видят сигнатуры функций и значения
 констант.
 
-**Эталон:** `reference/ffi/include/engine.h`, `reference/ffi/cbindgen.toml`;
-шаг cbindgen в `.github/workflows/ci.yml`.
+**Эталон:**
+[`reference/ffi/include/engine.h`](../../../reference/ffi/include/engine.h),
+[`reference/ffi/cbindgen.toml`](../../../reference/ffi/cbindgen.toml); шаг
+cbindgen в [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml).

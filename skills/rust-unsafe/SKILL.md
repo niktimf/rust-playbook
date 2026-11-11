@@ -7,10 +7,12 @@ description: Use when writing or reviewing unsafe code, FFI, raw pointers, funct
 
 Когда `unsafe` допустим вообще и что проверять на FFI-границе до
 разыменования, описывает карточка «Безопасная граница вместо собственного
-`unsafe`» в `references/production-code.md` skill
-rust-application-architecture. Отдельный крейт для `unsafe`, его таблицу
-lint-ов и Miri в CI описывает раздел «Unsafe» skill rust-project-tooling.
-Здесь собраны правила для кода, который уже живёт в таком крейте.
+`unsafe`» в
+[production-code.md](../rust-application-architecture/references/production-code.md)
+skill rust-application-architecture. Отдельный крейт для `unsafe`, его
+таблицу lint-ов и Miri в CI описывает раздел «Unsafe» skill
+[rust-project-tooling](../rust-project-tooling/SKILL.md). Здесь собраны
+правила для кода, который уже живёт в таком крейте.
 
 ## Что читать
 

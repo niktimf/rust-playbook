@@ -34,9 +34,11 @@ SQL, filesystem, environment, process или async runtime ради инфрас
 **Почему:** граница Cargo делает запрещённые зависимости заметными и уменьшает
 сцепление инфраструктуры с доменом.
 
-**Эталон:** минимальный reference оставлен одним крейтом; при переносе в
-application workspace сохрани направление модулей из
-[`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) и закрепи Cargo-boundary тестом.
+**Эталон:** workspace [`reference/Cargo.toml`](../../../reference/Cargo.toml):
+роль `core` выполняет крейт `domain`, а `application` зависит от него
+([`reference/application/Cargo.toml`](../../../reference/application/Cargo.toml));
+обратной зависимости нет. Чем проверяется запрет инфраструктурных
+зависимостей у core, описывает карточка «Архитектурные ограничения» ниже.
 
 ## Transport и domain
 
@@ -138,14 +140,17 @@ Rate limit и CORS включай по решению проекта: публи
 
 **Когда:** слой обязан не зависеть от конкретной категории crates или API.
 
-**Делай:** закрепи это тестом `Cargo.toml`, lint-ом или CI. Проверка должна
-падать сразу при добавлении HTTP, database, process или runtime dependency в
-core.
+**Делай:** закрепи это конфигурацией cargo-deny, lint-ом или другим шагом CI.
+Проверка должна падать сразу при добавлении HTTP, database, process или
+runtime dependency в core.
 
 **Не делай, когда:** ограничение нельзя определить механически и оно требует
 суждения о назначении кода; тогда оставь его review-rule.
 
 **Почему:** prose-соглашение не останавливает случайную зависимость.
 
-**Эталон:** проектный тест зависит от конкретного workspace; требования к нему
-описаны в `skills/rust-project-tooling/SKILL.md`.
+**Эталон:** [`reference/domain/deny.toml`](../../../reference/domain/deny.toml)
+запрещает core сетевые, async-, database- и process-зависимости,
+[`reference/domain/clippy.toml`](../../../reference/domain/clippy.toml) —
+вызовы API эффектов. Как подключить оба файла, описывают шаги 3 и 5 «Базовой
+настройки» в [rust-project-tooling](../../rust-project-tooling/SKILL.md).

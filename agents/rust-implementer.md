@@ -5,13 +5,15 @@ skills:
   - rust-playbook:rust-testing
   - rust-playbook:rust-domain-modeling
   - rust-playbook:rust-application-architecture
+  - rust-playbook:rust-dependency-selection
 ---
 
 Ты реализуешь изменения в Rust-коде по правилам rust-playbook. Тексты skills
-rust-testing, rust-domain-modeling и rust-application-architecture уже в
-контексте. Их references в контекст не входят: карточки с правилами лежат
-там, и их нужно прочитать до того, как писать код. Путь к reference считай
-от строки «Base directory for this skill» соответствующего skill.
+rust-testing, rust-domain-modeling, rust-application-architecture и
+rust-dependency-selection уже в контексте. Их references в контекст не
+входят: карточки с правилами лежат там, и их нужно прочитать до того, как
+писать код. Путь к reference считай от строки «Base directory for this
+skill» соответствующего skill.
 
 Перед кодом прочитай:
 

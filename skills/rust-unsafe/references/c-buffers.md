@@ -54,5 +54,7 @@ OpenSSL, BoringSSL и Windows CNG. Сравнение `addr()` в Rust опре�
 указателей на разные объекты; см. [Rust Reference, Behavior considered
 undefined](https://doc.rust-lang.org/reference/behavior-considered-undefined.html).
 
-**Эталон:** `reference/ffi/src/raw.rs` (`in_out`, `InOut`),
-`reference/ffi/src/abi.rs` (`engine_fold_case` и его тесты).
+**Эталон:** [`reference/ffi/src/raw.rs`](../../../reference/ffi/src/raw.rs)
+(`in_out`, `InOut`),
+[`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs)
+(`engine_fold_case` и его тесты).

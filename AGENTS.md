@@ -27,7 +27,10 @@
 
 - `templates/` — эталонные конфиги тулчейна: lints, `clippy.toml`, `deny.toml`,
   CI.
-- `rules/rust.md` — always-on ядро, ≤ ~200 строк, только отклонения от дефолта.
+- `rules/rust.md` — always-on ядро, только отклонения от дефолта. Hook
+  отдаёт его целиком, пока текст не длиннее 10 000 символов (Claude Code) и
+  16 000 байт (Codex, `additionalContextLimit = 4000`); это проверяет
+  `scripts/check-hooks.sh`.
 - `skills/<имя>/` — общий для Claude Code и Codex `SKILL.md` с карточками;
   статьи целиком — в `references/`.
 - `reference/` — эталонный Cargo-workspace; обязан собираться и проходить

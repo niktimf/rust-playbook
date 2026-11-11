@@ -11,7 +11,8 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
   - rust-testing: `tests/account.rs`.
   - rust-dependency-selection: `src/transaction.rs` (strum).
   - rust-application-architecture: rustdoc в `src/value_types.rs` (карточка
-    «Документация»).
+    «Документация»); `clippy.toml` и `deny.toml` (карточка «Архитектурные
+    ограничения»).
 - `application/` — оркестрация над доменом, зависит от `domain`.
   - rust-application-architecture: `src/lib.rs`.
   - rust-testing: `src/lib.rs`, `tests/application.rs`.
@@ -26,4 +27,7 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
 `deny.toml`, `rustfmt.toml`) — эталон rust-project-tooling;
 `scripts/check-templates.sh` сверяет их с `templates/`. Корневой
 `clippy.toml` действует на крейты без своего: clippy ищет его и в
-родительских каталогах. У `ffi/` свой `clippy.toml`.
+родительских каталогах. У `domain/`, functional core, свои `clippy.toml` и
+`deny.toml` из шаблонов `core-clippy.toml` и `core-deny.toml`: первый
+запрещает вызовы API эффектов, второй — инфраструктурные зависимости. У
+`ffi/` свой `clippy.toml`, копия корневого.

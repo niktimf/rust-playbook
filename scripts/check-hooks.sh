@@ -81,6 +81,18 @@ check "SessionStart --inject-rules adds the core rules without frontmatter" \
                  | contains(\"paths:\") | not)" <<< "$2" > /dev/null' \
     _ "$rc" "$out"
 
+# Claude Code caps additionalContext at 10,000 characters. Codex compares
+# additionalContextLimit with an approximate token count: bytes / 4, rounded
+# up. Either client saves a longer text to a file and shows the model only a
+# preview with the path.
+codex_limit=$(jq '[.. | .additionalContextLimit? | numbers] | min' \
+    "$repo/hooks/codex-hooks.json")
+check "the core rules fit the context limits of Claude Code and Codex" \
+    bash -c 'jq -e --argjson limit "$2" ".hookSpecificOutput.additionalContext
+        | length <= 10000
+            and ((utf8bytelength + 3) / 4 | floor) <= \$limit" \
+        <<< "$1" > /dev/null' _ "$out" "$codex_limit"
+
 run "$(payload SessionStart "$plain")" --inject-rules
 check "--inject-rules prints nothing outside a Cargo workspace" \
     test "$rc" -eq 0 -a -z "$out"

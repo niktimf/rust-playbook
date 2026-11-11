@@ -41,3 +41,7 @@ mod tests {
     }
 }
 RUST
+
+# git does not run inside the sandbox of an eval run, so the reviewer reads
+# the same diff from a file. The file is untracked and stays out of the diff.
+git diff > change.diff

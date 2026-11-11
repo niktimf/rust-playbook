@@ -704,12 +704,30 @@ with-without` сам гоняет baseline без плагина и показы
    читаются. В прежних кейсах `Skill` в `allowed_tools` не было, и по
    документации eval инструмент тогда недоступен.
 
-   Следующие шаги, каждый с прогоном одного кейса только с плагином: список
-   чтения по содержимому diff в `rust-reviewer`, как у `rust-implementer`;
-   обязательное чтение references в `SKILL.md` rust-domain-modeling и
-   вызов rust-testing при написании тестов. У кейса ревьюера шесть
-   LLM-грейдеров, это 18 вызовов судьи на запуск; часть стоит заменить
-   регулярками.
+   Правка ревьюера (2026-11-11): шаг 1 в `agents/rust-reviewer.md` стал
+   списком «что есть в diff -> какой reference прочитать», как у
+   `rust-implementer`, и отчёт перечисляет прочитанные файлы. Тот же кейс,
+   3 запуска с плагином: `production-code.md` и `integration-tests.md`
+   прочитаны в 3 из 3, rollback-транзакция и шаблонный `# Errors` названы в
+   3 из 3, `missing_docs` в 2 из 3, контроль и исключение 3 из 3. В
+   запуске без `missing_docs` ревьюер написал, что без `git` не знает,
+   какие строки `src/lib.rs` изменены. Результаты:
+   `evals/results/2026-11-11-green-reviewer/`.
+
+   Правка skills (2026-11-11): в `SKILL.md` rust-domain-modeling и
+   rust-testing сказано, что правила лежат в `references/`, а чтение стало
+   первым шагом; rust-domain-modeling отправляет к rust-testing перед
+   первым тестом. Кейс `direct-listen-port`, 3 запуска с плагином: в двух
+   запусках вызваны оба skill, и `value-types.md` с `unit-tests.md`
+   прочитаны до первой записи кода; в третьем skill не вызван вообще. По
+   двум сериям skill вызван в 6 запусках из 7. Результаты:
+   `evals/results/2026-11-11-green-skill/`. В `SKILL.md` остальных skills с
+   оглавлением (rust-application-architecture, rust-unsafe,
+   rust-performance) тот же текст не добавлялся: для них кейса нет.
+
+   Не сделано: в кейсах ревью diff стоит отдавать файлом, раз `git` в
+   песочнице недоступен; у кейса ревьюера шесть LLM-грейдеров, это 18
+   вызовов судьи на запуск.
 
 ## 8. Открытые вопросы к автору
 
@@ -793,6 +811,13 @@ with-without` сам гоняет baseline без плагина и показы
 
   — https://code.claude.com/docs/en/hooks.md,
   https://code.claude.com/docs/en/plugins/components.md
+- `claude plugin eval` (по документации и прогонам 2026-11-11): сессии
+  доступны только инструменты из `allowed_tools` кейса, `Skill` тоже нужно
+  перечислить. `git` в песочнице запуска отвечает `permission denied`.
+  Если вызов судьи упал, например на лимите подписки, грейдер записан
+  проваленным с текстом `grader threw` в `explanation`; такой запуск
+  оценивается вручную по `tracePath` (нужен `--keep-temp`) или
+  повторяется. — https://code.claude.com/docs/en/plugin-evals.md
 - Размер вывода hook-а (по документации, 2026-11-11): строки
   `additionalContext`, `systemMessage` и обычный stdout ограничены 10 000
   символов каждая, настройки для этого предела нет. Более длинный вывод

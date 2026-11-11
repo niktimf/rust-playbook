@@ -465,3 +465,7 @@ async fn stored_invoice_is_found_by_its_identifier() {
 RUST
 # New files show up in `git diff` only when git knows about them.
 git add --intent-to-add src/refund.rs tests/store.rs
+
+# git does not run inside the sandbox of an eval run, so the reviewer reads
+# the same diff from a file. The file is untracked and stays out of the diff.
+git diff > change.diff

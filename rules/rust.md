@@ -70,3 +70,17 @@ paths:
   вычисляй expected production-алгоритмом и не раскрывай приватное ради теста.
 - Мокируй исходящее взаимодействие только на границе неподконтрольной внешней
   системы. Собственную БД проверяй настоящим экземпляром.
+
+## Карточки в skills
+
+Условия и исключения этих правил записаны карточками в skills плагина
+rust-playbook. До первой строки кода загрузи skill по теме задачи и прочитай
+references, на которые он укажет:
+
+- типы, конструкторы, состояния, разбор входа -> rust-domain-modeling;
+- тесты и тестовые дубли -> rust-testing;
+- границы крейтов, I/O, async, ошибки, логи -> rust-application-architecture;
+- новая зависимость или выбор crate -> rust-dependency-selection;
+- `unsafe`, FFI, C ABI -> rust-unsafe;
+- профилирование и оптимизация -> rust-performance;
+- новый workspace, lint-ы, CI -> rust-project-tooling.

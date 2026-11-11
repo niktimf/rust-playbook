@@ -95,6 +95,15 @@ claude plugin eval . --runs 3 --ablation with-without --scaffold --no-publish \
   --trust-plugin --allow-tools Bash Write Edit --judge-model sonnet
 ```
 
+Запуски идут на подписке и расходуют её 5-часовой лимит. Для проверки одной
+правки хватает одного кейса: `--case <имя> --runs 3 --ablation none -j 1`;
+ветка без плагина нужна один раз, при первом замере. Если лимит кончился
+посреди прогона, грейдеры с `grader threw` в `explanation` записаны как
+проваленные: такой запуск оценивается вручную по `tracePath` (с
+`--keep-temp`) или повторяется. Главной сессии и субагентам доступны только
+инструменты из `allowed_tools` кейса, включая `Skill`; `git` в песочнице
+запуска недоступен.
+
 Если на репозитории открыта IDE, rust-analyzer пересобирает
 `reference/target` во время прогона, и eval останавливает прогоны с ошибкой
 «a file in the plugin has more than one name (a hard link)». Тогда eval

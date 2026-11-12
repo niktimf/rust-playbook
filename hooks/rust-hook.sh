@@ -4,10 +4,15 @@
 # SessionStart, SubagentStart: record when the session or the subagent
 # started, so that Stop and SubagentStop check only Rust files changed after
 # that moment or after the last passed check. With --inject-rules, also
-# print rules/rust.md as additional context when the working directory
-# belongs to a Cargo workspace. Codex has no path-scoped rules, and Claude
-# Code loads them only when the agent opens a matching file with Read, which
-# subagents that read code through the shell never trigger.
+# print rules/rust.md as additional context when the session works in a
+# Cargo workspace. Codex has no path-scoped rules, and Claude Code loads them
+# only when the agent opens a matching file with Read, which subagents that
+# read code through the shell never trigger.
+#
+# The workspace is the one the working directory belongs to. A session may
+# also start above it, in a repository that keeps its crate in a
+# subdirectory: then the manifests up to three levels below are resolved to
+# their workspace roots, and every root is handled on its own.
 #
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
 # with -D warnings and the tests. On failure exit 2 with a report on stderr;
@@ -23,6 +28,10 @@
 # The hook never blocks outside such a workspace or when its own tools are
 # missing. RUST_PLAYBOOK_HOOK_DEBUG=1 prints the decision to stderr.
 set -uo pipefail
+
+# Resolved before the hook changes into the working directory of the session:
+# the path of the script may be relative.
+plugin_root=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd) || exit 0
 
 inject_rules=false
 if [ "${1:-}" = "--inject-rules" ]; then
@@ -48,26 +57,61 @@ cwd=$(field cwd)
 [ -n "$cwd" ] || cwd=$PWD
 cd "$cwd" 2> /dev/null || exit 0
 
-manifest=$(cargo locate-project --workspace --message-format plain \
-    2> /dev/null) || exit 0
-root=$(dirname "$manifest")
+# workspace_root DIR: prints the root of the workspace that DIR belongs to.
+workspace_root() {
+    local manifest
+    manifest=$(cd "$1" 2> /dev/null && cargo locate-project --workspace \
+        --message-format plain 2> /dev/null) || return 1
+    dirname "$manifest"
+}
+
+roots=()
+if root=$(workspace_root .); then
+    roots=("$root")
+else
+    # Shorter paths come first, so a workspace root is seen before its member
+    # crates, and the members are skipped without asking cargo. Hidden
+    # directories, build output and node_modules are not searched.
+    while IFS= read -r manifest; do
+        dir=$(cd "$(dirname "$manifest")" 2> /dev/null && pwd) || continue
+        known=false
+        for root in "${roots[@]}"; do
+            case "$dir/" in
+                "$root"/*) known=true ;;
+            esac
+        done
+        $known && continue
+        root=$(workspace_root "$dir") || continue
+        roots+=("$root")
+    done < <(find . -maxdepth 3 \
+        \( -name target -o -name node_modules -o -name '.?*' \) -prune \
+        -o -name Cargo.toml -print 2> /dev/null \
+        | awk '{ print length($0), $0 }' | sort -n | cut -d ' ' -f 2- \
+        | head -n 40)
+fi
+[ "${#roots[@]}" -gt 0 ] || exit 0
 
 sanitize() {
     printf '%s' "$1" | tr -c 'A-Za-z0-9_.-' '_'
 }
 session=$(sanitize "$(field session_id)")
 agent=$(sanitize "$(field agent_id)")
-workspace=$(printf '%s' "$root" | cksum | cut -d ' ' -f 1)
 
 data=${CLAUDE_PLUGIN_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/rust-playbook}
 stamps="$data/stamps"
 mkdir -p "$stamps" 2> /dev/null || exit 0
-session_stamp="$stamps/${session:-none}.$workspace"
-agent_stamp="$session_stamp.${agent:-none}"
+
+# session_stamp_of ROOT, agent_stamp_of ROOT: stamp files of one workspace.
+session_stamp_of() {
+    printf '%s/%s.%s' "$stamps" "${session:-none}" \
+        "$(printf '%s' "$1" | cksum | cut -d ' ' -f 1)"
+}
+agent_stamp_of() {
+    printf '%s.%s' "$(session_stamp_of "$1")" "${agent:-none}"
+}
 
 print_rules() {
-    local rules
-    rules="$(cd "$(dirname "$0")/.." && pwd)/rules/rust.md"
+    local rules="$plugin_root/rules/rust.md"
     [ -r "$rules" ] || return 0
     awk 'NR == 1 && $0 == "---" { front = 1; next }
          front && $0 == "---" { front = 0; next }
@@ -79,7 +123,10 @@ print_rules() {
 
 case "$event" in
     SessionStart)
-        [ -e "$session_stamp" ] || touch "$session_stamp"
+        for root in "${roots[@]}"; do
+            session_stamp=$(session_stamp_of "$root")
+            [ -e "$session_stamp" ] || touch "$session_stamp"
+        done
         find "$stamps" -type f -mtime +30 -delete 2> /dev/null
         if $inject_rules; then
             print_rules SessionStart
@@ -87,8 +134,11 @@ case "$event" in
         exit 0
         ;;
     SubagentStart)
-        [ -e "$session_stamp" ] || touch "$session_stamp"
-        touch "$agent_stamp"
+        for root in "${roots[@]}"; do
+            session_stamp=$(session_stamp_of "$root")
+            [ -e "$session_stamp" ] || touch "$session_stamp"
+            touch "$(agent_stamp_of "$root")"
+        done
         if $inject_rules; then
             print_rules SubagentStart
         fi
@@ -98,13 +148,11 @@ case "$event" in
     *) exit 0 ;;
 esac
 
-stamp=$session_stamp
-if [ "$event" = "SubagentStop" ] && [ -e "$agent_stamp" ]; then
-    stamp=$agent_stamp
-fi
 finish() {
     if [ "$event" = "SubagentStop" ]; then
-        rm -f "$agent_stamp"
+        for root in "${roots[@]}"; do
+            rm -f "$(agent_stamp_of "$root")"
+        done
     fi
     exit "$1"
 }
@@ -113,40 +161,18 @@ if [ "$(field stop_hook_active)" = "true" ]; then
     debug "skip: already continued once"
     finish 0
 fi
-# The checks execute build scripts, procedural macros and tests of the
-# project, so they run only in a workspace that opts in explicitly.
-if ! cargo metadata --no-deps --format-version 1 --offline 2> /dev/null \
-    | jq -e '.metadata["rust-playbook"].hooks == true' > /dev/null; then
-    debug "skip: workspace has not opted in"
-    finish 0
-fi
-if [ ! -e "$stamp" ]; then
-    touch "$session_stamp"
-    debug "skip: no start time recorded"
-    finish 0
-fi
 
-changed=$(find "$root" \( -path "$root/target" -o -name .git \) -prune -o \
-    -type f \( -name '*.rs' -o -name Cargo.toml -o -name Cargo.lock \
-    -o -name clippy.toml -o -name rustfmt.toml \) \
-    -newer "$stamp" -print -quit 2> /dev/null)
-if [ -z "$changed" ]; then
-    debug "skip: no changes"
-    finish 0
-fi
-
-started=$(mktemp "$stamps/.started.XXXXXX") || finish 0
 report=$(mktemp)
+started=
 trap 'rm -f "$report" "$started"' EXIT
-cd "$root" || finish 0
 
-failed=false
+root_failed=false
 run_check() {
     local output status lines
     output=$("$@" 2>&1)
     status=$?
     [ "$status" -eq 0 ] && return 0
-    failed=true
+    root_failed=true
     local noise='^ +(Compiling|Checking|Finished|Running|Blocking|Locking'
     noise+='|Updating|Downloading|Downloaded) '
     output=$(grep -vE "$noise" <<< "$output")
@@ -163,19 +189,71 @@ run_check() {
     } >> "$report"
 }
 
-run_check cargo fmt --all --check -- --color never
-run_check cargo clippy --workspace --all-targets --all-features --quiet \
-    -- -D warnings
-run_check cargo test --workspace --quiet
+failed_roots=()
+# check_root ROOT: runs the checks in one workspace when it opted in and its
+# Rust files changed after the stamp.
+check_root() {
+    local root=$1 session_stamp agent_stamp stamp changed
+    session_stamp=$(session_stamp_of "$root")
+    agent_stamp=$(agent_stamp_of "$root")
+    stamp=$session_stamp
+    if [ "$event" = "SubagentStop" ] && [ -e "$agent_stamp" ]; then
+        stamp=$agent_stamp
+    fi
+    cd "$root" || return 0
+    # The checks execute build scripts, procedural macros and tests of the
+    # project, so they run only in a workspace that opts in explicitly.
+    if ! cargo metadata --no-deps --format-version 1 --offline 2> /dev/null \
+        | jq -e '.metadata["rust-playbook"].hooks == true' > /dev/null; then
+        debug "skip: workspace has not opted in: $root"
+        return 0
+    fi
+    if [ ! -e "$stamp" ]; then
+        touch "$session_stamp"
+        debug "skip: no start time recorded: $root"
+        return 0
+    fi
 
-if ! $failed; then
-    mv -f "$started" "$session_stamp"
-    debug "check: passed"
+    changed=$(find "$root" \( -path "$root/target" -o -name .git \) -prune -o \
+        -type f \( -name '*.rs' -o -name Cargo.toml -o -name Cargo.lock \
+        -o -name clippy.toml -o -name rustfmt.toml \) \
+        -newer "$stamp" -print -quit 2> /dev/null)
+    if [ -z "$changed" ]; then
+        debug "skip: no changes: $root"
+        return 0
+    fi
+
+    started=$(mktemp "$stamps/.started.XXXXXX") || return 0
+    root_failed=false
+    if [ "${#roots[@]}" -gt 1 ]; then
+        printf '\n-- workspace %s\n' "$root" >> "$report"
+    fi
+    run_check cargo fmt --all --check -- --color never
+    run_check cargo clippy --workspace --all-targets --all-features --quiet \
+        -- -D warnings
+    run_check cargo test --workspace --quiet
+
+    if $root_failed; then
+        rm -f "$started"
+        failed_roots+=("$root")
+        debug "check: failed: $root"
+    else
+        mv -f "$started" "$session_stamp"
+        debug "check: passed: $root"
+    fi
+    started=
+}
+
+for root in "${roots[@]}"; do
+    check_root "$root"
+done
+
+if [ "${#failed_roots[@]}" -eq 0 ]; then
     finish 0
 fi
 
 {
-    printf 'rust-playbook: Rust checks failed in %s.\n' "$root"
+    printf 'rust-playbook: Rust checks failed in %s.\n' "${failed_roots[*]}"
     printf 'Fix the problems below before you finish. Run `cargo fmt --all`'
     printf ' for formatting; clippy warnings count as errors. If a failure is'
     printf ' not caused by your change, for example a test that needs a'
@@ -185,5 +263,4 @@ fi
         printf '\n... report truncated ...\n'
     fi
 } >&2
-debug "check: failed"
 finish 2

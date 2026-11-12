@@ -168,6 +168,43 @@ check "a workspace without the opt-in is never checked" \
     bash -c '[ "$1" -eq 0 ] && grep -q "skip: workspace has not opted in" \
         <<< "$2"' _ "$rc" "$err"
 
+# A repository that keeps its crates in subdirectories: the session starts
+# above both workspaces.
+mono="$work/mono"
+mkdir -p "$mono/docs"
+for name in backend tools; do
+    cargo new --lib --quiet --vcs none --name "$name" "$mono/$name" \
+        || { echo "cannot create the test crate" >&2; exit 1; }
+    printf '\n[workspace]\n\n[workspace.metadata.rust-playbook]\n%s\n' \
+        'hooks = true' >> "$mono/$name/Cargo.toml"
+done
+
+run "$(payload SessionStart "$mono")" --inject-rules
+check "a session above the workspaces still gets the core rules" \
+    bash -c '[ "$1" -eq 0 ] &&
+        jq -e ".hookSpecificOutput.additionalContext
+            | contains(\"Rust playbook core\")" <<< "$2" > /dev/null' \
+    _ "$rc" "$out"
+
+run "$(payload Stop "$mono")"
+check "Stop above the workspaces skips both when nothing changed" \
+    bash -c '[ "$1" -eq 0 ] &&
+        [ "$(grep -c "skip: no changes" <<< "$2")" -eq 2 ]' _ "$rc" "$err"
+
+printf '%s\n' 'pub fn answer()->u32{ return 42; }' > "$mono/backend/src/lib.rs"
+run "$(payload Stop "$mono")"
+check "Stop above the workspaces reports the failing one by its path" \
+    bash -c '[ "$1" -eq 2 ] && grep -q "needless_return" <<< "$2" &&
+        grep -q "Rust checks failed in $3/backend\." <<< "$2" &&
+        grep -q "skip: no changes: $3/tools" <<< "$2"' _ "$rc" "$err" "$mono"
+
+printf '%s\n' 'pub const fn answer() -> u32 {' '    42' '}' \
+    > "$mono/backend/src/lib.rs"
+run "$(payload Stop "$mono")"
+check "Stop above the workspaces passes after the fix" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "check: passed: $3/backend" <<< "$2"' \
+    _ "$rc" "$err" "$mono"
+
 if [ "$failures" -eq 0 ]; then
     echo "hooks: OK"
     exit 0

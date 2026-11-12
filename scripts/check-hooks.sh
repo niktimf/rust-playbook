@@ -205,6 +205,71 @@ check "Stop above the workspaces passes after the fix" \
     bash -c '[ "$1" -eq 0 ] && grep -q "check: passed: $3/backend" <<< "$2"' \
     _ "$rc" "$err" "$mono"
 
+# A session that starts in an empty directory gets the core rules after the
+# first tool call that touches Rust. A separate session: the one above has
+# already received them.
+session="session-2"
+fresh="$work/fresh"
+mkdir -p "$fresh"
+
+# tool_payload CWD TOOL INPUT_JSON [AGENT_ID]
+tool_payload() {
+    jq -n --arg cwd "$1" --arg session "$session" --arg tool "$2" \
+        --argjson input "$3" --arg agent "${4:-}" '
+        {hook_event_name: "PostToolUse", cwd: $cwd, session_id: $session,
+         tool_name: $tool, tool_input: $input}
+        + (if $agent == "" then {} else {agent_id: $agent} end)'
+}
+
+run "$(payload SessionStart "$fresh")" --inject-rules
+check "SessionStart in an empty directory prints nothing" \
+    test "$rc" -eq 0 -a -z "$out"
+
+run "$(tool_payload "$fresh" Write '{"file_path": "'"$fresh"'/README.md"}')" \
+    --inject-rules
+check "PostToolUse of a file that is not Rust prints nothing" \
+    test "$rc" -eq 0 -a -z "$out"
+
+cargo init --lib --quiet --vcs none --name fresh "$fresh" \
+    || { echo "cannot create the test crate" >&2; exit 1; }
+printf '\n[workspace]\n\n[workspace.metadata.rust-playbook]\nhooks = true\n' \
+    >> "$fresh/Cargo.toml"
+
+run "$(tool_payload "$fresh" Bash '{"command": "ls -la"}')" --inject-rules
+check "PostToolUse of a command without cargo prints nothing" \
+    test "$rc" -eq 0 -a -z "$out"
+
+run "$(tool_payload "$fresh" Bash '{"command": "cargo init --lib"}')"
+check "PostToolUse prints nothing without --inject-rules" \
+    test "$rc" -eq 0 -a -z "$out"
+
+run "$(tool_payload "$fresh" Bash '{"command": "cargo init --lib"}')" \
+    --inject-rules
+check "PostToolUse after the first cargo command adds the core rules" \
+    bash -c '[ "$1" -eq 0 ] &&
+        jq -e ".hookSpecificOutput.hookEventName == \"PostToolUse\"
+            and (.hookSpecificOutput.additionalContext
+                 | contains(\"Rust playbook core\"))" <<< "$2" > /dev/null' \
+    _ "$rc" "$out"
+
+run "$(tool_payload "$fresh" Write '{"file_path": "'"$fresh"'/src/lib.rs"}')" \
+    --inject-rules
+check "PostToolUse adds the core rules to a session only once" \
+    test "$rc" -eq 0 -a -z "$out"
+
+run "$(tool_payload "$fresh" Edit '{"file_path": "'"$fresh"'/src/lib.rs"}' \
+    writer-2)" --inject-rules
+check "PostToolUse adds the core rules to a subagent that has none" \
+    bash -c '[ "$1" -eq 0 ] &&
+        jq -e ".hookSpecificOutput.additionalContext" <<< "$2" > /dev/null' \
+    _ "$rc" "$out"
+
+printf '%s\n' 'pub fn answer()->u32{ return 42; }' > "$fresh/src/lib.rs"
+run "$(payload Stop "$fresh")"
+check "Stop checks the workspace that appeared during the session" \
+    bash -c '[ "$1" -eq 2 ] && grep -q "needless_return" <<< "$2"' \
+    _ "$rc" "$err"
+
 if [ "$failures" -eq 0 ]; then
     echo "hooks: OK"
     exit 0

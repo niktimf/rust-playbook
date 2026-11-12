@@ -1,6 +1,6 @@
 ---
 name: rust-project-tooling
-description: Use when creating a Rust workspace or configuring its lint, formatting, dependency-policy, and CI checks.
+description: Use when starting a new Rust project, crate, or workspace (cargo new, cargo init), or configuring lint, formatting, dependency-policy, and CI checks.
 ---
 
 # Rust project tooling

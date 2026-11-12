@@ -14,6 +14,11 @@
 # subdirectory: then the manifests up to three levels below are resolved to
 # their workspace roots, and every root is handled on its own.
 #
+# PostToolUse (Claude Code, with --inject-rules): a session that started
+# without a workspace, for example in an empty directory, has no core rules.
+# They are added once, after the first tool call that touches Rust: a write
+# of Cargo.toml or of a *.rs file, or a cargo command.
+#
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
 # with -D warnings and the tests. On failure exit 2 with a report on stderr;
 # both clients send it back to the agent. A turn that was already continued
@@ -52,8 +57,35 @@ field() {
     jq -r --arg key "$1" '.[$key] // empty | tostring' <<< "$input"
 }
 
-event=$(field hook_event_name)
-cwd=$(field cwd)
+# One jq call for the fields every event needs: PostToolUse runs after each
+# shell command and file write, so its path through the script stays short.
+event='' cwd='' session='' agent=''
+IFS=$'\x1f' read -r event cwd session agent < <(jq -r '
+    [.hook_event_name, .cwd, .session_id, .agent_id]
+    | map(. // "" | tostring) | join("\u001f")' <<< "$input" 2> /dev/null)
+
+sanitize() {
+    printf '%s' "$1" | tr -c 'A-Za-z0-9_.-' '_'
+}
+session=$(sanitize "$session")
+agent=$(sanitize "$agent")
+
+data=${CLAUDE_PLUGIN_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/rust-playbook}
+stamps="$data/stamps"
+mkdir -p "$stamps" 2> /dev/null || exit 0
+# Exists once the session or the subagent has received the core rules.
+core_flag="$stamps/${session:-none}.core.${agent:-main}"
+
+if [ "$event" = "PostToolUse" ]; then
+    $inject_rules || exit 0
+    [ -e "$core_flag" ] && exit 0
+    touches_rust=$(jq -r '
+        ((.tool_input.file_path // "") | test("(^|/)Cargo\\.toml$|\\.rs$"))
+        or ((.tool_input.command // "") | test("\\bcargo\\b"))' \
+        <<< "$input" 2> /dev/null)
+    [ "$touches_rust" = "true" ] || exit 0
+fi
+
 [ -n "$cwd" ] || cwd=$PWD
 cd "$cwd" 2> /dev/null || exit 0
 
@@ -91,16 +123,6 @@ else
 fi
 [ "${#roots[@]}" -gt 0 ] || exit 0
 
-sanitize() {
-    printf '%s' "$1" | tr -c 'A-Za-z0-9_.-' '_'
-}
-session=$(sanitize "$(field session_id)")
-agent=$(sanitize "$(field agent_id)")
-
-data=${CLAUDE_PLUGIN_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/rust-playbook}
-stamps="$data/stamps"
-mkdir -p "$stamps" 2> /dev/null || exit 0
-
 # session_stamp_of ROOT, agent_stamp_of ROOT: stamp files of one workspace.
 session_stamp_of() {
     printf '%s/%s.%s' "$stamps" "${session:-none}" \
@@ -130,6 +152,7 @@ case "$event" in
         find "$stamps" -type f -mtime +30 -delete 2> /dev/null
         if $inject_rules; then
             print_rules SessionStart
+            touch "$core_flag"
         fi
         exit 0
         ;;
@@ -141,7 +164,18 @@ case "$event" in
         done
         if $inject_rules; then
             print_rules SubagentStart
+            touch "$core_flag"
         fi
+        exit 0
+        ;;
+    PostToolUse)
+        # The stamp makes the next Stop check what is written from now on.
+        for root in "${roots[@]}"; do
+            session_stamp=$(session_stamp_of "$root")
+            [ -e "$session_stamp" ] || touch "$session_stamp"
+        done
+        print_rules PostToolUse
+        touch "$core_flag"
         exit 0
         ;;
     Stop | SubagentStop) ;;

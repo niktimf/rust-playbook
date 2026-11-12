@@ -1,6 +1,6 @@
 ---
 name: rust-application-architecture
-description: Use when creating or changing Rust crate boundaries, application orchestration, external I/O, async work, error flow, or observability.
+description: Use when starting a new Rust application, command-line tool, or service, or creating or changing crate boundaries, application orchestration, external I/O, async work, error flow, or observability.
 ---
 
 # Rust application architecture

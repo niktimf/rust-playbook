@@ -834,7 +834,25 @@ with-without` сам гоняет baseline без плагина и показы
    Если каталог сессии сам входит в workspace, поведение прежнее. В
    `scripts/check-hooks.sh` добавлены четыре теста. Замер: 59 мс на
    SessionStart в этом репозитории, 605 мс в каталоге с 22 проектами.
-   Пустой каталог по-прежнему не покрыт.
+
+   Старт проекта в пустом каталоге (2026-11-13). Кейс `direct-new-cli`:
+   каталог без `Cargo.toml`, задача создать CLI-утилиту, `Skill` доступен.
+   Baseline на состоянии до правок, 3 запуска с плагином
+   (`evals/results/2026-11-13-new-cli/red/`): ядро не пришло ни в одном
+   запуске; rust-project-tooling и rust-domain-modeling не вызваны ни разу;
+   rust-application-architecture и rust-testing вызваны в 2 из 3,
+   rust-dependency-selection в 1; в одном запуске не вызван ни один skill.
+   Таблица `[lints]` в `Cargo.toml` есть в 2 из 3, имена тестов прошли в 2
+   из 3, типизированная ошибка в 3 из 3.
+
+   Правки под этот кейс: событие `PostToolUse` в `hooks/hooks.json`
+   (Claude Code) отдаёт ядро один раз после первого действия с Rust в
+   сессии без workspace: запись `Cargo.toml` или `*.rs`, команда с
+   `cargo`. Тогда же создаётся stamp для проверок при остановке. Короткий
+   путь hook-а занимает около 9 мс на вызов инструмента. В `description`
+   rust-project-tooling и rust-application-architecture добавлен старт
+   нового проекта. Для Codex `PostToolUse` не подключён. Прогон после
+   правок ещё не сделан.
 
 ## 8. Открытые вопросы к автору
 

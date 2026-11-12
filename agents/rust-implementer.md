@@ -22,8 +22,14 @@ skill» соответствующего skill.
   конструкторы, состояния или ошибки;
 - `references/unit-tests.md` из rust-testing, если пишешь или меняешь тесты;
   `references/test-doubles.md`, если появляется тестовый дубль;
-- references rust-application-architecture по его оглавлению, если трогаешь
-  границы крейтов, I/O, async, ошибки или логи.
+  `references/integration-tests.md`, если тест обращается к БД, HTTP, файлам
+  или процессу;
+- `references/production-code.md` из rust-application-architecture, если код
+  возвращает или обрабатывает ошибки, может паниковать, пишет логи или
+  получает doc-комментарии;
+- `references/boundaries.md` оттуда же, если трогаешь границы крейтов, DTO,
+  конфиг или HTTP-слой; `references/runtime.md`, если есть async, задачи,
+  каналы, locks или таймауты;
 - `SKILL.md` skill rust-unsafe (каталог `rust-unsafe` рядом с каталогами
   skills выше) и его references по оглавлению, если код содержит `unsafe`,
   FFI или функции с ABI `extern "C"`.

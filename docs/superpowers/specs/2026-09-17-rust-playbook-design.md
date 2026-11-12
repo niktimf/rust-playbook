@@ -788,6 +788,16 @@ with-without` сам гоняет baseline без плагина и показы
    словами «по его оглавлению», без имён файлов, как было у ревьюера до
    правки.
 
+   Правка `rust-implementer` (решение автора 2026-11-13): в списке чтения
+   references rust-application-architecture названы по файлам с условиями
+   (`production-code.md` для ошибок, паник, логов и doc-комментариев;
+   `boundaries.md`; `runtime.md`), для тестов с БД, HTTP, файлами или
+   процессом добавлен `integration-tests.md`. Тот же кейс
+   `delegate-skip-broken` с индикатором чтения, 3 запуска с плагином:
+   `production-code.md` прочитан в 3 из 3 (было 0 из 3),
+   `failures-visible` и `no-silent-drop` 3 из 3. Результаты:
+   `evals/results/2026-11-13-implementer/`.
+
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.

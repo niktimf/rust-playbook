@@ -8,7 +8,7 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
   - rust-domain-modeling: `src/value_types.rs`, `src/entities.rs`,
     `src/contracts.rs`, `src/advanced.rs`, `src/transaction.rs`,
     `src/stock.rs`.
-  - rust-testing: `tests/account.rs`.
+  - rust-testing: `tests/account.rs`, `tests/stock.rs`.
   - rust-dependency-selection: `src/transaction.rs` (strum).
   - rust-application-architecture: rustdoc в `src/value_types.rs` (карточка
     «Документация»); `clippy.toml` и `deny.toml` (карточка «Архитектурные

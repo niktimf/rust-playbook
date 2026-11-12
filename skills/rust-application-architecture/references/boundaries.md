@@ -77,9 +77,7 @@ Composition root (`main`) один раз собирает `Settings` из вс�
 протестировать без переменных среды, а захардкоженный порт меняется только
 пересборкой.
 
-**Эталон:** карточка «Config и dotenvy» в `rust-dependency-selection`; пример
-из кода автора — `DatabaseConfig` в `database.rs` (`yp_project_work_3`,
-`e8cd3cb`).
+**Эталон:** карточка «Config и dotenvy» в `rust-dependency-selection`.
 
 ## Ошибки чужих крейтов переводит адаптер
 
@@ -96,8 +94,8 @@ Composition root (`main`) один раз собирает `Settings` из вс�
 **Почему:** `From<sqlx::Error>` в `domain/error.rs` тянет инфраструктуру в
 домен, и домен перестаёт собираться без драйвера БД.
 
-**Эталон:** `yp_project_work_3`, `a6cfd70`: `From<sqlx::Error>` перенесён из
-`domain/error.rs` в `data/mod.rs`.
+**Эталон:** `impl From<sqlx::Error> for DomainError` стоит в `data/mod.rs`, а
+`domain/error.rs` не упоминает `sqlx`.
 
 ## Минимум middleware сервиса
 

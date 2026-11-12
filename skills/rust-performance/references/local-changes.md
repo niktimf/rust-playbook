@@ -16,9 +16,6 @@
   гранулярностью. Что учитывать: переданный бюджет workers, накладные
   расходы, порядок побочных эффектов и редукции.
 
-Источники: [Heap Allocations](https://nnethercote.github.io/perf-book/heap-allocations.html),
-[Inlining](https://nnethercote.github.io/perf-book/inlining.html),
-[Rayon ParallelIterator](https://docs.rs/rayon/latest/rayon/iter/trait.ParallelIterator.html).
 У Rayon порядок `sum` не определён; для f64 это существенно, когда контракт
 требует прежнего порядка округлений. Малый diff не определяет допустимость
 такого изменения. Условия выбора Rayon также есть в

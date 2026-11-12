@@ -51,8 +51,7 @@ Miri.
 байт читается раньше, чем пишется, а условие «не пересекаются» в `# Safety`
 не мешает хосту передать один буфер, как для работы на месте принято у
 OpenSSL, BoringSSL и Windows CNG. Сравнение `addr()` в Rust определено и для
-указателей на разные объекты; см. [Rust Reference, Behavior considered
-undefined](https://doc.rust-lang.org/reference/behavior-considered-undefined.html).
+указателей на разные объекты.
 
 **Эталон:** [`reference/ffi/src/raw.rs`](../../../reference/ffi/src/raw.rs)
 (`in_out`, `InOut`),

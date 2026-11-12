@@ -20,11 +20,6 @@ release-профиля здесь нет.
   данных, `llvm-profdata` и финальная сборка; обучающая нагрузка влияет на
   результат.
 
-Семантика настроек: [Cargo profiles](https://doc.rust-lang.org/cargo/reference/profiles.html#lto),
-[rustc target CPU](https://doc.rust-lang.org/rustc/codegen-options/index.html#target-cpu),
-[PGO workflow](https://doc.rust-lang.org/rustc/profile-guided-optimization.html).
-Обзор компромиссов: [Build Configuration](https://nnethercote.github.io/perf-book/build-configuration.html).
-
 Profile из Cargo.toml может переопределяться окружением и конфигурацией сборки.
 Изменение `panic` или overflow checks меняет поведение программы; это отдельное
 решение о контракте, даже при нулевом diff в Rust-исходниках.

@@ -68,17 +68,3 @@ skill rust-application-architecture; для этих случаев здесь �
   значение вычисляется или загружается на каждый запрос. Что учитывать:
   ленивое вычисление того, что может не понадобиться, расчёт заранее вне
   горячего пути, небольшой кэш при высокой локальности обращений.
-
-Источники: [USE method](https://www.brendangregg.com/usemethod.html),
-[Off-CPU Analysis](https://www.brendangregg.com/offcpuanalysis.html),
-[Tokio RuntimeMetrics](https://docs.rs/tokio/latest/tokio/runtime/struct.RuntimeMetrics.html),
-[tokio-console](https://github.com/tokio-rs/console),
-[Diesel, Relations](https://diesel.rs/guides/relations.html),
-[PostgreSQL pipeline mode](https://www.postgresql.org/docs/current/libpq-pipeline-mode.html),
-[Async: What is blocking?](https://ryhl.io/blog/async-what-is-blocking/),
-[Tokio, Shared state](https://tokio.rs/tokio/tutorial/shared-state),
-[Little's Law as Viewed on Its 50th Anniversary](https://doi.org/10.1287/opre.1110.0940),
-[Amdahl 1967](https://doi.org/10.1145/1465482.1465560),
-[Gustafson 1988](https://doi.org/10.1145/42411.42415),
-[The Tail at Scale](https://research.google/pubs/the-tail-at-scale/),
-[perf-book, General Tips](https://nnethercote.github.io/perf-book/general-tips.html).

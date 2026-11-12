@@ -48,8 +48,7 @@ compile_error!("catch_unwind at the C ABI needs panic = \"unwind\"");
 **Почему:** паника, дошедшая до границы `extern "C"`, завершает процесс
 abort-ом (с Rust 1.81), и ошибка в одном вызове роняет весь процесс хоста.
 Lint-ы на `unwrap` и `panic!` не видят индексацию, переполнение при
-`overflow-checks` и паники внутри зависимостей; см. [Rustonomicon, FFI and
-unwinding](https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding).
+`overflow-checks` и паники внутри зависимостей.
 
 **Эталон:** [`reference/ffi/src/guard.rs`](../../../reference/ffi/src/guard.rs)
 (`run`, `call`, `free`),

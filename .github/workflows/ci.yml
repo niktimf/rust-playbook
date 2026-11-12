@@ -62,6 +62,7 @@ jobs:
       - run: bash scripts/check-templates.sh
       - run: bash scripts/check-hooks.sh
       - run: bash scripts/check-codex.sh
+      - run: bash scripts/check-skills.sh
 
   plugin:
     name: plugin manifests

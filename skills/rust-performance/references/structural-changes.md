@@ -17,29 +17,15 @@
 не устанавливает физическое размещение всей коллекции. Пример реальной
 библиотеки и её стоимости clone —
 [reference/performance/labels.md](../../../reference/performance/labels.md).
-Справочник по размерам: [Type Sizes](https://nnethercote.github.io/perf-book/type-sizes.html).
 
-Гарантии layout и представлений: [Rust Reference](https://doc.rust-lang.org/reference/type-layout.html).
 Размер одного enum в одном toolchain не является универсальной гарантией
 для другого типа или target. Небольшой discriminant сам по себе не
 устанавливает выигрыш по размеру или скорости.
 
 Для SIMD доступны оптимизируемый обычный цикл, auto-vectorization,
-специализированная библиотека и ручные intrinsics. У [memchr](https://docs.rs/memchr/latest/memchr/)
+специализированная библиотека и ручные intrinsics. У `memchr`
 есть реализации с runtime SIMD detection; поддержка зависит от target/features.
 У ручного кода условия безопасного вызова определяются
-[core::arch](https://doc.rust-lang.org/core/arch/index.html).
+документацией `core::arch`.
 Компиляторный флаг `-avx2` сам по себе не заставляет runtime dispatch
 библиотеки выбрать fallback на машине с AVX2.
-
-## Материалы для дальнейшего разбора
-
-- [Algorithmica: AoS и SoA](https://en.algorithmica.org/hpc/cpu-cache/aos-soa/):
-  выбор зависит от того, какие поля потребляет операция.
-- [Performance Ninja](https://github.com/dendibakh/perf-ninja): упражнения
-  на память, ветвления, SIMD, inlining и сборку с проверяемыми нагрузками.
-- [Rust-порт Performance Ninja](https://github.com/grahamking/perf-ninja-rs):
-  адаптации могут иметь другой bottleneck; в README отмечены расхождения.
-
-Это источники экспериментов. Их workload, ограничения и цифры ускорения
-не переносятся на проект автоматически.

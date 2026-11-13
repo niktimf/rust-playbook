@@ -16,7 +16,7 @@
 | № | Материал | Статус | Конспект | Примечание |
 | --- | --- | --- | --- | --- |
 | 1 | [Happy CPU for Rustaceans](https://github.com/m-javani/happy-cpu-book) | `done` | [happy-cpu-book.md](happy-cpu-book.md) | Прочитан релиз v1.0; конспект готов 2026-11-13. |
-| 2 | [The Cargo Book](https://doc.rust-lang.org/stable/cargo/) | `todo` | — | — |
+| 2 | [The Cargo Book](https://doc.rust-lang.org/stable/cargo/) | `done` | [cargo-book.md](cargo-book.md) | Прочитана документация stable; конспект готов 2026-11-13. |
 | 3 | [Advanced Rust Testing](https://rust-exercises.com/advanced-testing/) | `todo` | — | Практикум. |
 | 4 | [Rust Telemetry Workshop](https://rust-exercises.com/telemetry/) | `todo` | — | Практикум. |
 | 5 | [The Rust Performance Book](https://nnethercote.github.io/perf-book/title-page.html) | `todo` | — | Есть [исследование отдельных глав](../rust-performance-research.md); отдельный краткий конспект ещё не готов. |

@@ -902,9 +902,11 @@ with-without` сам гоняет baseline без плагина и показы
    `review-card-prohibitions` 3 из 3 по всем замечаниям, грейдеры чтения
    по 2 из 3, как в серии 2026-11-11. В запуске без чтения отчёт цитирует
    карточки `test-doubles.md` и `integration-tests.md`, то есть файлы
-   прочитаны не через `Read`. `real-named-constants`,
-   `delegate-shared-collector` и `direct-new-cli` не запускались: прогон
-   остановлен, когда лимит подписки дошёл до 86%. Из них важнее всего
+   прочитаны не через `Read`. Дополнительная серия остановлена, когда
+   лимит подписки дошёл до 86%: `real-named-constants` успел один запуск
+   (префиксы, основания и место констант PASS, судья `named-steps`
+   прерван остановкой), `delegate-shared-collector` и `direct-new-cli` не
+   запускались. Из них важнее всего
    `delegate-shared-collector`: правило «замену замка на `parking_lot`,
    `crossbeam` или `dashmap` только по профилю» переехало из `runtime.md`,
    который агент читает при locks, в карточку crate Parking_lot, а grader

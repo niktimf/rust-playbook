@@ -1,0 +1,27 @@
+# Книги и очередь конспектов
+
+Обновлено: 2026-11-13.
+
+Материалы идут в порядке получения. Читаем по одному; каждый очень короткий
+конспект сохраняем отдельным файлом в `notes/` и добавляем ссылку в таблицу.
+Перед чтением меняем статус на `in_progress`, после сохранения и проверки
+конспекта — на `done`.
+
+Статусы: `todo` — в очереди; `in_progress` — чтение и подготовка конспекта;
+`done` — материал прочитан, конспект готов; `blocked` — продолжению мешает
+конкретная причина, записанная в примечании. Просмотр оглавления или разбор
+отдельных глав не считается готовым конспектом.
+
+| № | Книга / материал | Статус | Конспект | Примечание |
+| --- | --- | --- | --- | --- |
+| 1 | [Happy CPU for Rustaceans](https://github.com/m-javani/happy-cpu-book) | `done` | [happy-cpu-book.md](happy-cpu-book.md) | Прочитан релиз v1.0; конспект готов 2026-11-13. |
+| 2 | [The Cargo Book](https://doc.rust-lang.org/stable/cargo/) | `todo` | — | — |
+| 3 | [Advanced Rust Testing](https://rust-exercises.com/advanced-testing/) | `todo` | — | Практикум. |
+| 4 | [Rust Telemetry Workshop](https://rust-exercises.com/telemetry/) | `todo` | — | Практикум. |
+| 5 | [The Rust Performance Book](https://nnethercote.github.io/perf-book/title-page.html) | `todo` | — | Есть [исследование отдельных глав](rust-performance-research.md); отдельный краткий конспект ещё не готов. |
+| 6 | [Rust Design Patterns](https://rust-unofficial.github.io/patterns/) | `todo` | — | — |
+| 7 | [Effective Rust](https://www.lurklurk.org/effective-rust/) | `todo` | — | — |
+| 8 | [High Assurance Rust](https://highassurance.rs/) | `todo` | — | — |
+| 9 | [Asynchronous Programming in Rust (Async Book)](https://rust-lang.github.io/async-book/index.html) | `done` | [async-book.md](async-book.md) | Конспект готов 2026-11-13. |
+| 10 | [Rust Atomics and Locks — Mara Bos](/home/nikita/Downloads/_OceanofPDF.com_Rust_Atomics_And_Locks_-_Mara_Bos.pdf) | `todo` | — | Локальный PDF найден и доступен. |
+| 11 | [The Rustonomicon](https://doc.rust-lang.org/nomicon/intro.html) | `todo` | — | — |

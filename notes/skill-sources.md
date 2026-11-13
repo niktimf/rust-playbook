@@ -74,3 +74,60 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
 ## rust-unsafe/references/c-buffers.md
 
 - Rust Reference, Behavior considered undefined: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
+
+## notes/async-book.md
+
+Дата чтения и сверки: 2026-11-13. Краткий справочный пересказ для человека,
+как конспект Хорикова в notes/. Новые карточки и правила не добавлялись,
+baseline и eval не запускались.
+
+Прочитана [полная версия Async Book](https://rust-lang.github.io/async-book/print.html):
+новая часть Guide, Reference и сохранённые Old chapters, включая итоговый
+HTTP-сервер. На момент чтения книга переписывается; многие новые главы
+содержат только план. Основные места для проверки выводов:
+
+- [Введение](https://rust-lang.github.io/async-book/index.html) — применимость
+  async к большому числу ожиданий I/O; выигрыша на CPU-bound работе не обещает.
+- [Async and await](https://rust-lang.github.io/async-book/part-guide/async-await.html),
+  [More async/await topics](https://rust-lang.github.io/async-book/part-guide/more-async-await.html)
+  — ленивость, последовательный await, spawn, владение и отмена.
+- [The Future Trait](https://rust-lang.github.io/async-book/02_execution/02_future.html),
+  [Task Wakeups with Waker](https://rust-lang.github.io/async-book/02_execution/03_wakeups.html),
+  [Pinning](https://rust-lang.github.io/async-book/part-reference/pinning.html)
+  — poll, уведомления и закрепление адреса.
+- [Composing futures concurrently](https://rust-lang.github.io/async-book/part-guide/concurrency-primitives.html),
+  [Iteration and Concurrency](https://rust-lang.github.io/async-book/05_streams/02_iteration_and_concurrency.html)
+  — join/select, динамические наборы futures и конкурентная обработка потока.
+- [IO and issues with blocking](https://rust-lang.github.io/async-book/part-guide/io.html),
+  [Structured Concurrency](https://rust-lang.github.io/async-book/part-reference/structured.html),
+  [The Async Ecosystem](https://rust-lang.github.io/async-book/08_ecosystem/00_chapter.html)
+  — блокирующая работа, lifecycle задач и совместимость runtime.
+
+Детали сверены по первичным API-источникам:
+
+- [std::future::Future](https://doc.rust-lang.org/std/future/trait.Future.html),
+  [std::pin](https://doc.rust-lang.org/std/pin/index.html) — контракт poll и Pin.
+- [Tokio Spawning](https://tokio.rs/tokio/tutorial/spawning),
+  [JoinHandle](https://docs.rs/tokio/latest/tokio/task/struct.JoinHandle.html),
+  [spawn_blocking](https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html)
+  — Send + 'static, отсоединение задачи при drop handle и пределы abort.
+- [Tokio select!](https://docs.rs/tokio/latest/tokio/macro.select.html),
+  [try_join!](https://docs.rs/tokio/latest/tokio/macro.try_join.html),
+  [futures select!](https://docs.rs/futures/latest/futures/macro.select.html)
+  — время завершения, отмена, различия макросов. Таблица в конспекте относится
+  к Tokio; требование FusedFuture из futures::select! на Tokio не переносится.
+- [StreamExt::for_each_concurrent](https://docs.rs/futures/latest/futures/stream/trait.StreamExt.html#method.for_each_concurrent),
+  [FuturesUnordered](https://docs.rs/futures/latest/futures/stream/struct.FuturesUnordered.html)
+  — ограничение конкурентности и набор futures, который сам требует polling.
+
+Устаревшие утверждения не перенесены: старая глава async-in-traits отрицает
+stable-поддержку, но [async fn в traits доступны с Rust 1.75](https://blog.rust-lang.org/2023/12/21/async-fn-rpit-in-traits/);
+новый план ещё называет async closures будущей возможностью, хотя они
+[стабилизированы в Rust 1.85](https://blog.rust-lang.org/2025/02/20/Rust-1.85.0/).
+Ограничения dyn dispatch проверены по
+[Rust Reference](https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility).
+Рекомендация книги предпочитать spawn и её численные иллюстрации fairness
+не превращены в универсальное правило. Пример сервера с неограниченной
+конкурентностью не принят за production-образец; соответствующие карточки
+уже есть в
+[runtime.md](../skills/rust-application-architecture/references/runtime.md).

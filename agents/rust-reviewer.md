@@ -31,9 +31,9 @@ references в контекст не входят: карточки с прави
    - границы крейтов, DTO, конфиг, HTTP-слой, адаптер или trait для
      внешней системы: `references/boundaries.md` оттуда же; async, задачи,
      каналы, locks или таймауты: `references/runtime.md`;
-   - `unsafe`, FFI или функции с ABI `extern "C"`: `SKILL.md` skill
-     rust-unsafe (каталог `rust-unsafe` рядом с каталогами skills выше) и
-     его references по оглавлению.
+   - хоть один `unsafe`, FFI или функция с ABI `extern "C"`: `SKILL.md`
+     skill rust-unsafe (каталог `rust-unsafe` рядом с каталогами skills
+     выше) и все его references, без выбора по условиям.
 2. Проверяй только суждения, которые не ловят lint-ы: форму доменных типов
    (newtype, enum вместо `bool` и `Option` для состояний, `NonZero*`,
    закрытые поля, поведение в `impl`, стандартные traits), разделение core

@@ -83,6 +83,6 @@ references, на которые он укажет:
 - тесты и тестовые дубли -> rust-testing;
 - границы крейтов, I/O, async, ошибки, логи -> rust-application-architecture;
 - новая зависимость или выбор crate -> rust-dependency-selection;
-- `unsafe`, FFI, C ABI -> rust-unsafe;
+- хоть один `unsafe`, FFI, C ABI -> rust-unsafe и все его references;
 - профилирование и оптимизация -> rust-performance;
 - новый workspace, lint-ы, CI -> rust-project-tooling.

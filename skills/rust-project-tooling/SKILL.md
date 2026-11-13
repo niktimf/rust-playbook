@@ -64,19 +64,8 @@ hook работает только в workspace с таблицей
 
 ## Unsafe
 
-`unsafe_code = "forbid"` действует во всём workspace, и локальный `allow` его
-не ослабляет. Когда без `unsafe` не обойтись, выдели отдельный крейт (`ffi`,
-`*-sys`):
-
-1. Скопируй в его `[lints.rust]` и `[lints.clippy]` обе таблицы workspace:
-   Cargo не позволяет переопределить отдельный lint из `workspace.lints`.
-2. Поставь `unsafe_code = "deny"` и разреши `unsafe` только в нужном модуле
-   через `#[allow(unsafe_code, reason = "...")]`.
-3. Добавь в CI `cargo +nightly miri test --package <crate>`.
-
-Lint-ы `undocumented_unsafe_blocks` и `multiple_unsafe_ops_per_block` из
-шаблона требуют `// SAFETY:` перед каждым блоком и одну unsafe-операцию на
-блок.
+Крейт для `unsafe`, его таблицу lint-ов и Miri в CI описывает раздел «Крейт
+для `unsafe`» skill [rust-unsafe](../rust-unsafe/SKILL.md).
 
 ## Зависимости и сборка
 

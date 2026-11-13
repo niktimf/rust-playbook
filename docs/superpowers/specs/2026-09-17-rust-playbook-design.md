@@ -873,6 +873,37 @@ with-without` сам гоняет baseline без плагина и показы
    попадает (там есть только ответ hook-а `SessionStart`), поэтому грейдер
    `core-received` по трассе его не видит и в этом кейсе всегда даёт 0.
 
+   Раскладка skills без повторов (решение автора 2026-11-13, вариант B;
+   дизайн `docs/superpowers/specs/2026-11-13-skill-layout-design.md`).
+   Одно правило было записано в нескольких skills, чаще всего в карточке
+   crate и в тематической карточке. Теперь skills восемь:
+   - новый `rust-code-style`: итераторы, builder, пагинация потоком,
+     константы, документация. Карточки стоят в теле `SKILL.md`, оба агента
+     получают его предзагрузкой;
+   - `production-code.md` удалён: ошибки, паники и перевод чужих ошибок
+     лежат в `errors.md`, tracing в `observability.md`, карточка про
+     `unsafe` в `rust-unsafe/references/safe-boundary.md`. Карточка
+     «Производительность» удалена, строки, которых не было в ядре и
+     rust-performance, открывают `rust-performance/SKILL.md`;
+   - карточка «Адаптер и trait на границе» в `boundaries.md` собрана из
+     трёх; карточки rust-testing про functional core и trait для теста
+     стали ссылками с полем «Когда»;
+   - карточки `preferred-crates.md` описывают только выбор crate, правила
+     использования перенесены в тематические карточки.
+   Удалены grader `delegate-paginated-client/graders/read-card.md` и
+   `production-code.md`, grader-ы чтения `production-code.md`
+   переименованы в `read-errors.md`.
+
+   Прогон после правки, по 3 запуска с плагином, судья sonnet, $2.08
+   (`evals/results/2026-11-13-skill-layout/`): `delegate-skip-broken` и
+   `delegate-paginated-client` 3 из 3 по всем грейдерам;
+   `review-card-prohibitions` 3 из 3 по всем замечаниям, грейдеры чтения
+   по 2 из 3, как в серии 2026-11-11. В запуске без чтения отчёт цитирует
+   карточки `test-doubles.md` и `integration-tests.md`, то есть файлы
+   прочитаны не через `Read`. `real-named-constants`,
+   `delegate-shared-collector` и `direct-new-cli` не запускались: прогон
+   остановлен, когда лимит подписки дошёл до 86%.
+
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.

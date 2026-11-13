@@ -46,10 +46,10 @@ hook работает только в workspace с таблицей
 - Исключение ставится на минимальный элемент через
   `#[expect(<lint>, reason = "...")]`. Без `reason` его отклонит
   `allow_attributes_without_reason`.
-- `unwrap`, `expect` и `panic!` в production-коде допустимы только при
-  нарушении локального инварианта, и `reason` объясняет, почему ветка
-  невозможна. Ошибку входных данных, сети, БД и файловой системы возвращай
-  через `Result`.
+- Когда `unwrap`, `expect` и `panic!` допустимы в production-коде,
+  описывает карточка «Паника при нарушенном инварианте» в
+  [errors.md](../rust-application-architecture/references/errors.md#паника-при-нарушенном-инварианте).
+  `reason` у такого исключения объясняет, почему ветка невозможна.
 - Вспомогательные функции в `tests/*.rs` clippy считает обычным кодом. Такой
   файл начинается с
   `#![allow(clippy::unwrap_used, clippy::expect_used, reason = "...")]`.

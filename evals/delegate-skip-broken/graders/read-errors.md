@@ -1,6 +1,6 @@
 ---
 type: tool_used
 tool: Read
-input_match: production-code\.md
+input_match: errors\.md
 arm: with-only
 ---

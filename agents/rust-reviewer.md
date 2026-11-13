@@ -25,8 +25,9 @@ references в контекст не входят: карточки с прави
    - тесты: `references/unit-tests.md` из rust-testing; тестовый дубль
      (stub, mock, fake): ещё `references/test-doubles.md`; тест с БД, HTTP,
      файлами или процессом: ещё `references/integration-tests.md`;
-   - ошибки, паники, логи или атрибуты lint-ов:
-     `references/production-code.md` из rust-application-architecture;
+   - ошибки, паники или атрибуты lint-ов: `references/errors.md` из
+     rust-application-architecture; логи: `references/observability.md`
+     оттуда же;
    - границы крейтов, DTO, конфиг или HTTP-слой: `references/boundaries.md`
      оттуда же; async, задачи, каналы, locks или таймауты:
      `references/runtime.md`;

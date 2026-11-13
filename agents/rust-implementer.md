@@ -25,8 +25,9 @@ skill» соответствующего skill.
   `references/test-doubles.md`, если появляется тестовый дубль;
   `references/integration-tests.md`, если тест обращается к БД, HTTP, файлам
   или процессу;
-- `references/production-code.md` из rust-application-architecture, если код
-  возвращает или обрабатывает ошибки, может паниковать или пишет логи;
+- `references/errors.md` из rust-application-architecture, если код
+  возвращает или обрабатывает ошибки или может паниковать;
+  `references/observability.md` оттуда же, если код пишет логи;
 - `references/boundaries.md` оттуда же, если трогаешь границы крейтов, DTO,
   конфиг или HTTP-слой; `references/runtime.md`, если есть async, задачи,
   каналы, locks или таймауты;

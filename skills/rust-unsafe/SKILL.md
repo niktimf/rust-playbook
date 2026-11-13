@@ -6,13 +6,11 @@ description: Use when writing or reviewing unsafe code, FFI, raw pointers, funct
 # Rust unsafe
 
 Когда `unsafe` допустим вообще и что проверять на FFI-границе до
-разыменования, описывает карточка «Безопасная граница вместо собственного
-`unsafe`» в
-[production-code.md](../rust-application-architecture/references/production-code.md)
-skill rust-application-architecture. Отдельный крейт для `unsafe`, его
-таблицу lint-ов и Miri в CI описывает раздел «Unsafe» skill
-[rust-project-tooling](../rust-project-tooling/SKILL.md). Здесь собраны
-правила для кода, который уже живёт в таком крейте.
+разыменования, описывает
+[references/safe-boundary.md](references/safe-boundary.md). Отдельный крейт
+для `unsafe`, его таблицу lint-ов и Miri в CI описывает раздел «Unsafe»
+skill [rust-project-tooling](../rust-project-tooling/SKILL.md). Остальные
+references содержат правила для кода, который уже лежит в таком крейте.
 
 Правила записаны карточками в `references/`: у каждой есть условие, действие
 и исключение. Этот файл говорит, какой reference открыть. До того как писать
@@ -21,6 +19,8 @@ skill rust-application-architecture. Отдельный крейт для `unsaf
 
 ## Что читать
 
+- Если предлагается `unsafe` или FFI, а кода ещё нет, прочитай
+  [references/safe-boundary.md](references/safe-boundary.md).
 - Если в крейте есть Rust-функция с C ABI и телом (экспорт, callback для
   хоста, освобождение handle), прочитай
   [references/c-abi-panics.md](references/c-abi-panics.md). Карточки:

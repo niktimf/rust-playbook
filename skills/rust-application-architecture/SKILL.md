@@ -19,8 +19,7 @@ description: Use when starting a new Rust application, command-line tool, or ser
   внешнего API прочитай [references/boundaries.md](references/boundaries.md).
 - При работе с async, задачами, каналами, locks, timeout, retry и shutdown
   прочитай [references/runtime.md](references/runtime.md).
-- При изменении ошибок, логов, `unsafe` или
-  performance-sensitive кода прочитай
+- При изменении ошибок и логов прочитай
   [references/production-code.md](references/production-code.md).
 
 Сначала установи, является ли код доменным решением, координацией или внешним

@@ -68,7 +68,6 @@ hyperfine './baseline input.dat' './candidate input.dat'
   важны выбранные квантили и конкурирующая нагрузка. Один sample не задаёт
   стабильный процент ускорения.
 
-Общие требования к profile/baseline уже описаны в карточке
-[«Производительность»](../../rust-application-architecture/references/production-code.md#производительность),
-а роли benchmark и coverage-инструментов — в
+Общие требования к profile и baseline описаны во вводном абзаце
+[SKILL.md](../SKILL.md), а роли benchmark и coverage-инструментов — в
 [rust-testing](../../rust-testing/references/tooling.md#criterion-cargo-llvm-cov-и-cargo-mutants--качество-suite).

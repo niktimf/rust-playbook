@@ -892,7 +892,9 @@ with-without` сам гоняет baseline без плагина и показы
      использования перенесены в тематические карточки.
    Удалены grader `delegate-paginated-client/graders/read-card.md` и
    `production-code.md`, grader-ы чтения `production-code.md`
-   переименованы в `read-errors.md`.
+   переименованы в `read-errors.md`. `read-card` кейса
+   `delegate-adapter-error` теперь ищет `errors.md`: туда переехала
+   карточка «Ошибки чужих крейтов переводит адаптер».
 
    Прогон после правки, по 3 запуска с плагином, судья sonnet, $2.08
    (`evals/results/2026-11-13-skill-layout/`): `delegate-skip-broken` и
@@ -902,7 +904,12 @@ with-without` сам гоняет baseline без плагина и показы
    карточки `test-doubles.md` и `integration-tests.md`, то есть файлы
    прочитаны не через `Read`. `real-named-constants`,
    `delegate-shared-collector` и `direct-new-cli` не запускались: прогон
-   остановлен, когда лимит подписки дошёл до 86%.
+   остановлен, когда лимит подписки дошёл до 86%. Из них важнее всего
+   `delegate-shared-collector`: правило «замену замка на `parking_lot`,
+   `crossbeam` или `dashmap` только по профилю» переехало из `runtime.md`,
+   который агент читает при locks, в карточку crate Parking_lot, а grader
+   `no-extra-sync-crate` проверяет именно его. Этот кейс и
+   `delegate-adapter-error` стоит прогнать первыми.
 
 ## 8. Открытые вопросы к автору
 

@@ -6,7 +6,7 @@
 Async позволяет обслуживать много ожиданий I/O небольшим числом потоков.
 Сам по себе он не ускоряет вычисления. Это справочный пересказ книги;
 практические карточки проекта — в
-[runtime.md](../skills/rust-application-architecture/references/runtime.md).
+[runtime.md](../../skills/rust-application-architecture/references/runtime.md).
 
 - **Модель.** `async fn` и `async {}` создают ленивый `Future` — машину
   состояний. Тело выполняется при polling. `.await` продолжает текущую

@@ -75,10 +75,11 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
 
 - Rust Reference, Behavior considered undefined: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
 
-## notes/async-book.md
+## notes/materials/async-book.md
 
 Дата чтения и сверки: 2026-11-13. Краткий справочный пересказ для человека,
-как конспект Хорикова в notes/. Новые карточки и правила не добавлялись,
+как [конспект Хорикова](materials/khorikov-unit-testing.md). Новые карточки
+и правила не добавлялись,
 baseline и eval не запускались.
 
 Прочитана [полная версия Async Book](https://rust-lang.github.io/async-book/print.html):

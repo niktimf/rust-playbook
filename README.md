@@ -35,6 +35,9 @@ scripts/          установка интеграций, самопровер�
 tests/templates/  фикстура самопроверки шаблонов
 ```
 
+Очередь материалов и готовые конспекты — в
+[notes/materials/](notes/materials/README.md).
+
 Содержательные точки входа:
 
 - `rust-domain-modeling` — доменные значения, состояния и type-level contracts;

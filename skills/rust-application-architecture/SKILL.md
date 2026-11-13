@@ -15,8 +15,9 @@ description: Use when starting a new Rust application, command-line tool, or ser
 
 ## Что читать
 
-- При создании workspace, разделении крейтов, добавлении handler/repository или
-  внешнего API прочитай [references/boundaries.md](references/boundaries.md).
+- При создании workspace, разделении крейтов, добавлении handler/repository,
+  внешнего API, адаптера или trait-а на границе прочитай
+  [references/boundaries.md](references/boundaries.md).
 - При работе с async, задачами, каналами, locks, timeout, retry и shutdown
   прочитай [references/runtime.md](references/runtime.md).
 - При изменении ошибок, паник и пометок `#[expect]` у lint-ов паник

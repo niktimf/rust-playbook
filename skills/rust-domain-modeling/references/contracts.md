@@ -3,7 +3,7 @@
 ## Собственный trait
 
 **Когда:** уже есть несколько реализаций поведения либо нужна настоящая
-открытая точка расширения или архитектурная граница.
+открытая точка расширения.
 
 **Делай:** держи обязательное ядро маленьким, bounds — минимальными, а
 производное удобство — default methods. Для compile-time выбора используй
@@ -19,6 +19,9 @@ generics/`impl Trait`; для runtime-набора и гетерогенной �
 
 Для async-trait заранее установи, нужен ли `dyn Trait` и должен ли future быть
 `Send`: простой `async fn` в trait-е не отвечает на эти вопросы автоматически.
+
+Trait на границе с внешней системой описывает карточка [«Адаптер и trait
+на границе»](../../rust-application-architecture/references/boundaries.md#адаптер-и-trait-на-границе).
 
 **Эталон:** [`reference/domain/src/contracts.rs`](../../../reference/domain/src/contracts.rs) (`ExchangeClient`).
 

@@ -5,18 +5,9 @@
 **Когда:** важный сложный код имеет много внешних зависимостей или controller
 одновременно принимает решения и вызывает системы.
 
-**Делай:** по Humble Object вынеси решение и in-memory state transition в
-чистый core; shell только получает данные и применяет effects. Core может
-вернуть domain event, который shell превращает во внешний вызов.
-
-**Не делай, когда:** решение по ходу операции действительно требует новых
-внешних данных и разделение только усложняет простой или критичный путь.
-
-**Почему:** комбинации правил проверяются быстрыми unit tests без моков, а
-integration tests сосредоточены на границах.
-
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) и
-[`reference/application/tests/application.rs`](../../../reference/application/tests/application.rs).
+Правило записано карточкой «Functional core / imperative shell» в
+[boundaries.md](../../rust-application-architecture/references/boundaries.md#functional-core--imperative-shell)
+skill rust-application-architecture: прочитай её.
 
 ## Объём integration tests
 

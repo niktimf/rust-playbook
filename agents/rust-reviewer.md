@@ -28,9 +28,9 @@ references в контекст не входят: карточки с прави
    - ошибки, паники или атрибуты lint-ов: `references/errors.md` из
      rust-application-architecture; логи: `references/observability.md`
      оттуда же;
-   - границы крейтов, DTO, конфиг или HTTP-слой: `references/boundaries.md`
-     оттуда же; async, задачи, каналы, locks или таймауты:
-     `references/runtime.md`;
+   - границы крейтов, DTO, конфиг, HTTP-слой, адаптер или trait для
+     внешней системы: `references/boundaries.md` оттуда же; async, задачи,
+     каналы, locks или таймауты: `references/runtime.md`;
    - `unsafe`, FFI или функции с ABI `extern "C"`: `SKILL.md` skill
      rust-unsafe (каталог `rust-unsafe` рядом с каталогами skills выше) и
      его references по оглавлению.

@@ -62,14 +62,6 @@ interaction assertions.
 
 **Когда:** предлагается abstraction только для подстановки fake/mock.
 
-**Делай:** вводи trait, если это настоящая граница с неподконтрольной системой
-либо действительно ожидается вторая production-реализация.
-
-**Не делай, когда:** concrete dependency принадлежит домену или простая
-функция может получить все входы значениями. Сначала выдели чистое решение.
-
-**Почему:** множество test-only interfaces создаёт искусственную слабую
-связность и тесты внутренних вызовов.
-
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) использует function boundary для
-чистого core.
+Правило записано карточкой «Адаптер и trait на границе» в
+[boundaries.md](../../rust-application-architecture/references/boundaries.md#адаптер-и-trait-на-границе)
+skill rust-application-architecture: прочитай её.

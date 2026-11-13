@@ -29,8 +29,9 @@ skill» соответствующего skill.
   возвращает или обрабатывает ошибки или может паниковать;
   `references/observability.md` оттуда же, если код пишет логи;
 - `references/boundaries.md` оттуда же, если трогаешь границы крейтов, DTO,
-  конфиг или HTTP-слой; `references/runtime.md`, если есть async, задачи,
-  каналы, locks или таймауты;
+  конфиг или HTTP-слой или вводишь адаптер или trait для внешней системы;
+  `references/runtime.md`, если есть async, задачи, каналы, locks или
+  таймауты;
 - `SKILL.md` skill rust-unsafe (каталог `rust-unsafe` рядом с каталогами
   skills выше) и его references по оглавлению, если код содержит `unsafe`,
   FFI или функции с ABI `extern "C"`.

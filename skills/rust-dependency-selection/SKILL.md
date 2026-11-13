@@ -26,7 +26,8 @@ description: Use when adding, replacing, configuring, or updating a Rust crate, 
 для неё предлагается новая зависимость.
 
 **Делай:** зафиксируй конкретную пользу; проверь качество API и документации,
-сопровождение, MSRV, transitive dependencies, лицензии и advisories. Сравни с
+сопровождение, MSRV и transitive dependencies; лицензии и advisories проверяет
+`cargo deny check` по `deny.toml` (rust-project-tooling). Сравни с
 уже выбранными инструментами того же назначения. Отключи тяжёлые default
 features и включи только реально используемые.
 

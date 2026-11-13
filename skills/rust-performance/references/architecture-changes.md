@@ -39,8 +39,8 @@ skill rust-application-architecture; для этих случаев здесь �
   ждут один `Mutex`, и это ожидание видно в off-CPU-профиле. Что делать —
   карточки [«Общее состояние и
   locks»](../../rust-application-architecture/references/runtime.md#общее-состояние-и-locks)
-  и [«Poisoning и замена
-  std-замка»](../../rust-application-architecture/references/runtime.md#poisoning-и-замена-std-замка);
+  и [«Parking_lot и
+  crossbeam»](../../rust-dependency-selection/references/preferred-crates.md#parking_lot-и-crossbeam--синхронные-потоки-dashmap--по-профилю);
   кроме lock-free структур из второй, при подтверждённой конкуренции есть
   шардирование на N замков, где N задаётся при создании.
 - **Очередь без ограничения.** Наблюдаемый повод: память и задержка растут

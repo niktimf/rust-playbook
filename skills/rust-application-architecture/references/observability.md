@@ -8,7 +8,10 @@
 **Делай:** используй `tracing`, значения записывай полями, долгую операцию —
 span-ом с request/task/resource ID. Логируй ошибку один раз там, где принято
 окончательное решение: retry, response, skip или shutdown. Нижние слои
-сохраняют контекст в error chain.
+сохраняют контекст в error chain. Subscriber, filters и формат вывода
+собирай один раз в composition root; библиотека global subscriber не
+инициализирует. Correlation/request id храни полем span-а, а не в тексте
+сообщения.
 
 Уровни: `error` — обещание не выполнено и нужно внимание; `warn` — необычное,
 но обработанное; `info` — редкий lifecycle/бизнес-этап; `debug` — диагностика;

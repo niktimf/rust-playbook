@@ -44,8 +44,8 @@ CLI-синтаксис не должен становиться доменной
 
 **Делай:** используй `tokio` как основной async runtime. Включай только реально
 нужные Cargo features: runtime, macros, time, sync, signal и другие выбираются
-по используемому API. Блокирующую и CPU-bound работу не выполняй на executor-е;
-переноси её в ограниченный blocking pool или специализированный инструмент.
+по используемому API. Где запускать блокирующую и CPU-bound работу, описывает
+карточка «Выбор async» в rust-application-architecture.
 
 **Не делай, когда:** код является чистым synchronous core, выполняет CPU-bound
 parallelism или делает одну редкую последовательную операцию без concurrent
@@ -61,12 +61,11 @@ I/O. Не добавляй Tokio только ради `async fn`.
 **Делай:** собирай маршруты и extractors в `axum`, shared dependencies передавай
 через typed `State`. Повторяемые transport concerns оформляй как Tower layers;
 для tracing, CORS, compression, request id и timeout сначала проверь готовые
-layers в `tower-http`. Handler должен разобрать запрос, вызвать application
-service и отобразить результат в HTTP response.
+layers в `tower-http`. Что делает handler и где проходит граница с domain,
+описывает карточка «Transport и domain» в rust-application-architecture.
 
 **Не делай, когда:** core не обслуживает HTTP или проект уже использует другой
-web stack. Не помещай бизнес-правила в handlers, extractors и middleware; не
-тащи `axum` types в domain/application API.
+web stack.
 
 **Почему:** `axum` композиционно использует ecosystem Tower, а тонкая
 transport-граница оставляет доменную модель независимой от протокола.
@@ -114,15 +113,12 @@ CRUD: там HTTP/JSON на axum. Не копируй `.proto` в каждый �
 **Делай:** бери `tracing` в любом проекте, а не `log` + `env_logger`: в CLI
 инициализация занимает одну строку
 `tracing_subscriber::fmt().with_env_filter(...).init()`, а записи библиотек на
-`log` принимает `tracing-log`. Инструментируй код через `tracing`;
-конкретный `tracing-subscriber`, filters и формат вывода собирай один раз в
-composition root. Correlation/request id сохраняй полем/span context, а не
-частью текста сообщения.
+`log` принимает `tracing-log`. Инструментируй код через `tracing`. Где
+собирать subscriber и как писать события и span-ы, описывает карточка
+«Structured tracing» в rust-application-architecture.
 
-**Не делай, когда:** значение является доменным событием или частью
-бизнес-истины. Сначала оформи его типом; лог остаётся представлением. Не
-инициализируй global subscriber внутри библиотеки. В проекте, где уже стоят
-`log` + `env_logger`, второй стек ради новой фичи не добавляй.
+**Не делай, когда:** в проекте уже стоят `log` + `env_logger`: второй стек
+ради новой фичи не добавляй.
 
 **Почему:** единый facade сохраняет структурированные поля и span context без
 зависимости core от конкретного способа вывода.
@@ -137,8 +133,8 @@ binary/orchestration boundary, где ошибку остаётся снабди
 показать, используй `anyhow`.
 
 **Не делай, когда:** ошибка может быть просто выражена стандартным типом без
-новой зависимости. Не выпускай `anyhow::Error` из публичного библиотечного API
-и не заставляй вызывающего разбирать текст.
+новой зависимости. Где какой уровень ошибки возвращать, описывает карточка
+«Типизированная ошибка» в rust-application-architecture.
 
 **Почему:** typed errors сохраняют решения вызывающего, а `anyhow` уменьшает
 шум только там, где восстановление уже не является частью контракта.
@@ -174,8 +170,8 @@ defaults; `.env` нужен для локального запуска.
 механизмом окружения/secret store.
 
 **Не делай, когда:** достаточно нескольких явных `std::env::var` в composition
-root. Не читай конфигурацию из произвольных мест по ходу работы приложения и не
-делай `.env` production secret store.
+root. Не делай `.env` production secret store. Где читается конфигурация,
+описывает карточка «Значения среды в конфиге» в rust-application-architecture.
 
 **Почему:** единая typed configuration boundary делает precedence и ошибки
 старта явными.
@@ -215,9 +211,9 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 Явно зафиксируй timezone, rounding и wire representation.
 
 **Не делай, когда:** тип нужен только транзитивно или `std` уже выражает весь
-контракт. Не смешивай `time` и `chrono` без integration-причины, не храни деньги
-в `f32`/`f64`, не логируй и не сериализуй секреты по умолчанию. Секрет живёт
-только в типе `secrecy`; `Debug` для него вручную не пишется.
+контракт. Не смешивай `time` и `chrono` без integration-причины. Деньги и
+секреты описывает карточка «Точные числа, float и секреты» в
+rust-domain-modeling.
 
 **Почему:** специализированный тип устраняет множество недопустимых операций,
 но сам по себе ещё не выражает бизнес-смысл вроде `OrderId` или `Price`.
@@ -297,7 +293,8 @@ runtime-independent Stream/Future combinators и `indexmap` для map/set со
 ## Parking_lot и crossbeam — синхронные потоки, dashmap — по профилю
 
 **Когда:** код на `std::thread` делит состояние или передаёт сообщения между
-потоками, либо хочется заменить замок или очередь на lock-free.
+потоками, либо предлагается заменить std-замок или очередь на `parking_lot`,
+`crossbeam`, `dashmap` или другую lock-free структуру.
 
 **Делай:** в синхронном коде на потоках бери `parking_lot::Mutex`/`RwLock`
 (нет poisoning, `.lock()` без `unwrap`) и `crossbeam::channel` (несколько
@@ -305,7 +302,8 @@ runtime-independent Stream/Future combinators и `indexmap` для map/set со
 tokio оставайся на `std::sync::Mutex` для коротких секций и каналах
 `tokio::sync`. `dashmap` и lock-free очереди добавляй в обоих случаях, только
 когда профиль показал contention на конкретном замке, и запиши замер рядом с
-заменой.
+заменой. Несколько десятков записей из futures одного `tokio::join!` в одной
+задаче не конкурируют.
 
 **Не делай, когда:** код работает на tokio: блокирующий `recv` crossbeam
 останавливает поток runtime, а parking_lot там не даёт ничего сверх
@@ -314,4 +312,5 @@ tokio оставайся на `std::sync::Mutex` для коротких сек�
 **Почему:** у std `mpsc` один получатель и нет `select!`, а poisoning в
 синхронном сервере добавляет `unwrap` в каждое место, где берётся замок.
 Lock-free структура сложнее для чтения и не даёт атомарно проверить и
-дописать набор целиком.
+дописать набор целиком. Без измеренного contention замена замка добавляет
+зависимость с неподтверждённым выигрышем.

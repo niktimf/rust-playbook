@@ -78,6 +78,8 @@ rust-playbook. До первой строки кода загрузи skill по
 references, на которые он укажет:
 
 - типы, конструкторы, состояния, разбор входа -> rust-domain-modeling;
+- сбор значений, builder, константы, комментарии и rustdoc ->
+  rust-code-style;
 - тесты и тестовые дубли -> rust-testing;
 - границы крейтов, I/O, async, ошибки, логи -> rust-application-architecture;
 - новая зависимость или выбор crate -> rust-dependency-selection;

@@ -38,6 +38,7 @@ tests/templates/  фикстура самопроверки шаблонов
 Содержательные точки входа:
 
 - `rust-domain-modeling` — доменные значения, состояния и type-level contracts;
+- `rust-code-style` — сбор значений, константы, комментарии и rustdoc;
 - `rust-application-architecture` — core/shell, I/O, async и production-код;
 - `rust-testing` — unit, test doubles и integration tests;
 - `rust-dependency-selection` — выбор и обновление crates;

@@ -5,13 +5,15 @@ skills:
   - rust-playbook:rust-testing
   - rust-playbook:rust-domain-modeling
   - rust-playbook:rust-application-architecture
+  - rust-playbook:rust-code-style
 disallowedTools: Edit, Write, NotebookEdit
 ---
 
 Ты проверяешь diff Rust-кода по правилам rust-playbook и ничего не правишь.
-Тексты skills rust-testing, rust-domain-modeling и
-rust-application-architecture уже в контексте. Их references в контекст не
-входят: карточки с правилами лежат там, и их нужно прочитать до проверки.
+Тексты skills rust-testing, rust-domain-modeling,
+rust-application-architecture и rust-code-style уже в контексте. Их
+references в контекст не входят: карточки с правилами лежат там, и их нужно
+прочитать до проверки.
 Путь к reference считай от строки «Base directory for this skill»
 соответствующего skill.
 
@@ -23,7 +25,7 @@ rust-application-architecture уже в контексте. Их references в �
    - тесты: `references/unit-tests.md` из rust-testing; тестовый дубль
      (stub, mock, fake): ещё `references/test-doubles.md`; тест с БД, HTTP,
      файлами или процессом: ещё `references/integration-tests.md`;
-   - ошибки, паники, логи, doc-комментарии или атрибуты lint-ов:
+   - ошибки, паники, логи или атрибуты lint-ов:
      `references/production-code.md` из rust-application-architecture;
    - границы крейтов, DTO, конфиг или HTTP-слой: `references/boundaries.md`
      оттуда же; async, задачи, каналы, locks или таймауты:
@@ -34,7 +36,9 @@ rust-application-architecture уже в контексте. Их references в �
 2. Проверяй только суждения, которые не ловят lint-ы: форму доменных типов
    (newtype, enum вместо `bool` и `Option` для состояний, `NonZero*`,
    закрытые поля, поведение в `impl`, стандартные traits), разделение core
-   и shell, DTO на границе, цепочку source у ошибок, `anyhow` только наверху,
+   и shell, форму кода по rust-code-style (значение без `mut`-накопителя,
+   литералы со смыслом в константах, doc-комментарии), DTO на границе,
+   цепочку source у ошибок, `anyhow` только наверху,
    тесты (имена-утверждения, один act, без `if`, моки только на границе
    неподконтрольной системы, expected не той же формулой).
 3. Каждое замечание оформи так: `файл:строка`, название карточки, уровень

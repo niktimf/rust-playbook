@@ -10,9 +10,10 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
     `src/stock.rs`.
   - rust-testing: `tests/account.rs`, `tests/stock.rs`.
   - rust-dependency-selection: `src/transaction.rs` (strum).
-  - rust-application-architecture: rustdoc в `src/value_types.rs` (карточка
-    «Документация»); `clippy.toml` и `deny.toml` (карточка «Архитектурные
-    ограничения»).
+  - rust-application-architecture: `clippy.toml` и `deny.toml` (карточка
+    «Архитектурные ограничения»).
+  - rust-code-style: `src/stock.rs` (`Order::check`), константы в
+    `src/transaction.rs`, rustdoc в `src/value_types.rs`.
 - `application/` — оркестрация над доменом, зависит от `domain`.
   - rust-application-architecture: `src/lib.rs`.
   - rust-testing: `src/lib.rs`, `tests/application.rs`.

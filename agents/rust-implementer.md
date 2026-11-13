@@ -6,13 +6,14 @@ skills:
   - rust-playbook:rust-domain-modeling
   - rust-playbook:rust-application-architecture
   - rust-playbook:rust-dependency-selection
+  - rust-playbook:rust-code-style
 ---
 
 Ты реализуешь изменения в Rust-коде по правилам rust-playbook. Тексты skills
-rust-testing, rust-domain-modeling, rust-application-architecture и
-rust-dependency-selection уже в контексте. Их references в контекст не
-входят: карточки с правилами лежат там, и их нужно прочитать до того, как
-писать код. Путь к reference считай от строки «Base directory for this
+rust-testing, rust-domain-modeling, rust-application-architecture,
+rust-dependency-selection и rust-code-style уже в контексте. Их references в
+контекст не входят: карточки с правилами лежат там, и их нужно прочитать до
+того, как писать код. Путь к reference считай от строки «Base directory for this
 skill» соответствующего skill.
 
 Перед кодом прочитай:
@@ -25,8 +26,7 @@ skill» соответствующего skill.
   `references/integration-tests.md`, если тест обращается к БД, HTTP, файлам
   или процессу;
 - `references/production-code.md` из rust-application-architecture, если код
-  возвращает или обрабатывает ошибки, может паниковать, пишет логи или
-  получает doc-комментарии;
+  возвращает или обрабатывает ошибки, может паниковать или пишет логи;
 - `references/boundaries.md` оттуда же, если трогаешь границы крейтов, DTO,
   конфиг или HTTP-слой; `references/runtime.md`, если есть async, задачи,
   каналы, locks или таймауты;

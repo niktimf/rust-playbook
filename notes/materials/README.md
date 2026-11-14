@@ -22,7 +22,7 @@
 | 5 | [The Rust Performance Book](https://nnethercote.github.io/perf-book/title-page.html) | `done` | [rust-performance-book.md](rust-performance-book.md) | Прочитаны все 19 глав; конспект готов 2026-11-14. |
 | 6 | [Rust Design Patterns](https://rust-unofficial.github.io/patterns/) | `done` | [rust-design-patterns.md](rust-design-patterns.md) | Прочитаны все 50 разделов оглавления; конспект готов 2026-11-14. |
 | 7 | [Effective Rust](https://www.lurklurk.org/effective-rust/) | `done` | [effective-rust.md](effective-rust.md) | Прочитаны все 35 рекомендаций; конспект готов 2026-11-14. |
-| 8 | [High Assurance Rust](https://highassurance.rs/) | `todo` | — | — |
+| 8 | [High Assurance Rust](https://highassurance.rs/) | `done` | [high-assurance-rust.md](high-assurance-rust.md) | Прочитаны все 54 страницы опубликованного черновика и две статьи-превью; конспект готов 2026-11-14. Неопубликованные главы отмечены. |
 | 9 | [Asynchronous Programming in Rust (Async Book)](https://rust-lang.github.io/async-book/index.html) | `done` | [async-book.md](async-book.md) | Конспект готов 2026-11-13. |
 | 10 | [Rust Atomics and Locks — Mara Bos](/home/nikita/Downloads/_OceanofPDF.com_Rust_Atomics_And_Locks_-_Mara_Bos.pdf) | `todo` | — | Локальный PDF найден и доступен. |
 | 11 | [The Rustonomicon](https://doc.rust-lang.org/nomicon/intro.html) | `todo` | — | — |

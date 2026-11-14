@@ -25,7 +25,7 @@ Nicholas Nethercote и другие. [Книга](https://nnethercote.github.io/
   и потерю диагностической информации.
 - **[Аллокации и копии](https://nnethercote.github.io/perf-book/heap-allocations.html).** Capacity выбирают по реальным длинам; буферы можно
   переиспользовать через `clear`, существующее хранилище — через `clone_from`.
-  `Rc`/`Arc::clone` увеличивает счётчик ссылок, а не копирует содержимое.
+  `clone` для `Rc`/`Arc` увеличивает счётчик ссылок, а не копирует содержимое.
   Заимствование и `Cow` избегают части копий ценой ограничений владения.
   `SmallVec` может сократить аллокации, но увеличить размер контейнера
   и замедлить операции; `ArrayVec` требует известной верхней границы длины.
@@ -36,7 +36,7 @@ Nicholas Nethercote и другие. [Книга](https://nnethercote.github.io/
   память. Проверки размера привязывают к целевой платформе.
 - **[Hashing](https://nnethercote.github.io/perf-book/hashing.html) и [API контейнеров](https://nnethercote.github.io/perf-book/standard-library-types.html).** Альтернативный hasher исследуют, когда
   хеширование заметно в профиле; учитывают ключи и угрозу HashDoS.
-  `swap_remove` дешевле удаления со сдвигом, когда порядок не нужен;
+  `swap_remove` избегает сдвига оставшихся элементов, когда порядок не нужен;
   `retain` удаляет несколько элементов за проход. Дорогой запасной результат
   для `Option`/`Result` вычисляют лениво через методы `*_else`.
 - **[Итераторы](https://nnethercote.github.io/perf-book/iterators.html) и [границы](https://nnethercote.github.io/perf-book/bounds-checks.html).** Промежуточный `collect` не нужен, если результат

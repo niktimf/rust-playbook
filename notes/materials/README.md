@@ -1,6 +1,6 @@
 # Материалы и очередь конспектов
 
-Обновлено: 2026-11-13.
+Обновлено: 2026-11-14.
 
 Здесь собираем книги, статьи, доклады, практикумы и другие материалы.
 Разбираем по одному в порядке получения; каждый очень короткий конспект
@@ -18,7 +18,7 @@
 | 1 | [Happy CPU for Rustaceans](https://github.com/m-javani/happy-cpu-book) | `done` | [happy-cpu-book.md](happy-cpu-book.md) | Прочитан релиз v1.0; конспект готов 2026-11-13. |
 | 2 | [The Cargo Book](https://doc.rust-lang.org/stable/cargo/) | `done` | [cargo-book.md](cargo-book.md) | Прочитана документация stable; конспект готов 2026-11-13. |
 | 3 | [Advanced Rust Testing](https://rust-exercises.com/advanced-testing/) | `done` | [advanced-rust-testing.md](advanced-rust-testing.md) | Практикум и авторские решения прочитаны; конспект готов 2026-11-13. |
-| 4 | [Rust Telemetry Workshop](https://rust-exercises.com/telemetry/) | `todo` | — | Практикум. |
+| 4 | [Rust Telemetry Workshop](https://rust-exercises.com/telemetry/) | `done` | [rust-telemetry-workshop.md](rust-telemetry-workshop.md) | Прочитаны все 28 разделов и авторские решения; конспект готов 2026-11-14. |
 | 5 | [The Rust Performance Book](https://nnethercote.github.io/perf-book/title-page.html) | `todo` | — | Есть [исследование отдельных глав](../rust-performance-research.md); отдельный краткий конспект ещё не готов. |
 | 6 | [Rust Design Patterns](https://rust-unofficial.github.io/patterns/) | `todo` | — | — |
 | 7 | [Effective Rust](https://www.lurklurk.org/effective-rust/) | `todo` | — | — |

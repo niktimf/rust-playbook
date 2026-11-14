@@ -20,7 +20,7 @@
 | 3 | [Advanced Rust Testing](https://rust-exercises.com/advanced-testing/) | `done` | [advanced-rust-testing.md](advanced-rust-testing.md) | Практикум и авторские решения прочитаны; конспект готов 2026-11-13. |
 | 4 | [Rust Telemetry Workshop](https://rust-exercises.com/telemetry/) | `done` | [rust-telemetry-workshop.md](rust-telemetry-workshop.md) | Прочитаны все 28 разделов и авторские решения; конспект готов 2026-11-14. |
 | 5 | [The Rust Performance Book](https://nnethercote.github.io/perf-book/title-page.html) | `done` | [rust-performance-book.md](rust-performance-book.md) | Прочитаны все 19 глав; конспект готов 2026-11-14. |
-| 6 | [Rust Design Patterns](https://rust-unofficial.github.io/patterns/) | `todo` | — | — |
+| 6 | [Rust Design Patterns](https://rust-unofficial.github.io/patterns/) | `done` | [rust-design-patterns.md](rust-design-patterns.md) | Прочитаны все 50 разделов оглавления; конспект готов 2026-11-14. |
 | 7 | [Effective Rust](https://www.lurklurk.org/effective-rust/) | `todo` | — | — |
 | 8 | [High Assurance Rust](https://highassurance.rs/) | `todo` | — | — |
 | 9 | [Asynchronous Programming in Rust (Async Book)](https://rust-lang.github.io/async-book/index.html) | `done` | [async-book.md](async-book.md) | Конспект готов 2026-11-13. |

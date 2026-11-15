@@ -25,7 +25,7 @@
 | 8 | [High Assurance Rust](https://highassurance.rs/) | `done` | [high-assurance-rust.md](high-assurance-rust.md) | Прочитаны все 54 страницы опубликованного черновика и две статьи-превью; конспект готов 2026-11-14. Неопубликованные главы отмечены. |
 | 9 | [Asynchronous Programming in Rust (Async Book)](https://rust-lang.github.io/async-book/index.html) | `done` | [async-book.md](async-book.md) | Конспект готов 2026-11-13. |
 | 10 | [Rust Atomics and Locks — Mara Bos](/home/nikita/Downloads/_OceanofPDF.com_Rust_Atomics_And_Locks_-_Mara_Bos.pdf) | `done` | [rust-atomics-and-locks.md](rust-atomics-and-locks.md) | Прочитаны все 10 глав локального PDF; учтены исправления онлайн-версии. Конспект готов 2026-11-15. |
-| 11 | [The Rustonomicon](https://doc.rust-lang.org/nomicon/intro.html) | `todo` | — | — |
+| 11 | [The Rustonomicon](https://doc.rust-lang.org/nomicon/intro.html) | `done` | [rustonomicon.md](rustonomicon.md) | Прочитаны все 63 опубликованных раздела; неполнота и устаревшие правила FFI отмечены. Конспект готов 2026-11-15. |
 
 Ранее подготовленный конспект:
 [«Принципы юнит-тестирования» — Владимир Хориков](khorikov-unit-testing.md).

@@ -1,6 +1,6 @@
 # Материалы и очередь конспектов
 
-Обновлено: 2026-11-14.
+Обновлено: 2026-11-15.
 
 Здесь собираем книги, статьи, доклады, практикумы и другие материалы.
 Разбираем по одному в порядке получения; каждый очень короткий конспект
@@ -24,7 +24,7 @@
 | 7 | [Effective Rust](https://www.lurklurk.org/effective-rust/) | `done` | [effective-rust.md](effective-rust.md) | Прочитаны все 35 рекомендаций; конспект готов 2026-11-14. |
 | 8 | [High Assurance Rust](https://highassurance.rs/) | `done` | [high-assurance-rust.md](high-assurance-rust.md) | Прочитаны все 54 страницы опубликованного черновика и две статьи-превью; конспект готов 2026-11-14. Неопубликованные главы отмечены. |
 | 9 | [Asynchronous Programming in Rust (Async Book)](https://rust-lang.github.io/async-book/index.html) | `done` | [async-book.md](async-book.md) | Конспект готов 2026-11-13. |
-| 10 | [Rust Atomics and Locks — Mara Bos](/home/nikita/Downloads/_OceanofPDF.com_Rust_Atomics_And_Locks_-_Mara_Bos.pdf) | `todo` | — | Локальный PDF найден и доступен. |
+| 10 | [Rust Atomics and Locks — Mara Bos](/home/nikita/Downloads/_OceanofPDF.com_Rust_Atomics_And_Locks_-_Mara_Bos.pdf) | `done` | [rust-atomics-and-locks.md](rust-atomics-and-locks.md) | Прочитаны все 10 глав локального PDF; учтены исправления онлайн-версии. Конспект готов 2026-11-15. |
 | 11 | [The Rustonomicon](https://doc.rust-lang.org/nomicon/intro.html) | `todo` | — | — |
 
 Ранее подготовленный конспект:

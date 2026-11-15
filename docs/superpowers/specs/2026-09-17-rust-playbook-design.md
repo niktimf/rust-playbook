@@ -948,6 +948,20 @@ with-without` сам гоняет baseline без плагина и показы
    попадает. Вызов rust-code-style кейс не проверяет, грейдера для него
    нет.
 
+   Выбор crates на старте проекта (2026-11-15). rust-dependency-selection
+   в `direct-new-cli` не вызывается, и в кейс добавлены regex-грейдеры по
+   `Cargo.toml`: clap с `derive`, `thiserror`, нет `log` и `env_logger`.
+   Прогон, 3 запуска с плагином, $1.55, `--keep-temp`
+   (`evals/results/2026-11-15-deps/`): `crate-clap-derive` и
+   `crate-thiserror` 0 из 3, `crate-no-log` 3 из 3. Во всех трёх
+   `Cargo.toml` нет секции `[dependencies]`: аргументы разбираются
+   вручную, ошибки описаны без `thiserror`. Вызваны rust-project-tooling,
+   rust-application-architecture и rust-testing; rust-dependency-selection
+   ни разу. Карточки Clap и Thiserror этому решению противоречат.
+   Возможная причина помимо невызванного skill: промпт кейса говорит, что
+   Cargo не скачивает crates, а это ограничение eval (§7, «Ограничение
+   eval»), которого в обычной сессии нет.
+
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.

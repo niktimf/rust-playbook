@@ -933,7 +933,10 @@ with-without` сам гоняет baseline без плагина и показы
    выдерживает серию (`evals/results/2026-11-15-skill-layout/`, 3 запуска
    с плагином, судья sonnet). `delegate-adapter-error`, $0.62: все
    грейдеры 3 из 3, `errors.md` прочитан в 3 из 3, `From<sqlx::Error>` в
-   домене не появился ни разу.
+   домене не появился ни разу. `delegate-shared-collector`, $0.84: все
+   грейдеры 3 из 3, как в серии 2026-10-10 с карточкой; `parking_lot`,
+   `crossbeam` и `dashmap` в `Cargo.toml` не появились после переноса
+   правила в карточку crate.
 
 ## 8. Открытые вопросы к автору
 

@@ -962,6 +962,17 @@ with-without` сам гоняет baseline без плагина и показы
    Cargo не скачивает crates, а это ограничение eval (§7, «Ограничение
    eval»), которого в обычной сессии нет.
 
+   В `description` rust-dependency-selection добавлен старт нового
+   проекта (коммит `7fb2c0a`). Тот же кейс, 3 запуска с плагином, $1.75
+   (`evals/results/2026-11-15-deps-green/`): skill вызван в 3 из 3 (было 0
+   из 3), `preferred-crates.md` прочитан в 3 из 3, rust-domain-modeling в
+   2 из 3. `crate-clap-derive` и `crate-thiserror` по-прежнему 0 из 3, и
+   по трассам причина — промпт: агент называет clap и `thiserror` выбором
+   playbook и пишет разбор аргументов и ошибки вручную, «because I
+   couldn't fetch `clap` or `thiserror`», «a deliberate departure from the
+   playbook's preferred crates». Карточка не нужна: выбор crates
+   известен, отступление вызвано только песочницей.
+
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.

@@ -939,6 +939,14 @@ with-without` сам гоняет baseline без плагина и показы
    правила в карточку crate. `real-named-constants`, $1.60: все грейдеры 3
    из 3, `constants-near-use` тоже (в серии 2026-10-10 было 2 из 3);
    карточка констант теперь приходит агенту предзагрузкой rust-code-style.
+   `direct-new-cli`, $1.89, в сравнении с серией 2026-11-13 после правок
+   hook-а: `lints-table`, `typed-error`, вызовы rust-project-tooling,
+   rust-application-architecture и rust-testing 3 из 3, как было; имена
+   тестов 3 из 3 (было 2 из 3); rust-domain-modeling вызван в 1 из 3
+   (было 0); rust-dependency-selection по-прежнему 0 из 3. `core-received`
+   0 из 3 по той же причине, что и раньше: вывод `PostToolUse` в трассу не
+   попадает. Вызов rust-code-style кейс не проверяет, грейдера для него
+   нет.
 
 ## 8. Открытые вопросы к автору
 

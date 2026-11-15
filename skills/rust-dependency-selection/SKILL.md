@@ -1,6 +1,6 @@
 ---
 name: rust-dependency-selection
-description: Use when adding, replacing, configuring, or updating a Rust crate, or deciding whether to implement functionality locally.
+description: Use when starting a new Rust project, application, or command-line tool, or adding, replacing, configuring, or updating a Rust crate, or deciding whether to implement functionality locally.
 ---
 
 # Rust dependency selection

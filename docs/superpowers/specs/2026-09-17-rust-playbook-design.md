@@ -983,8 +983,13 @@ with-without` сам гоняет baseline без плагина и показы
    `tokio::spawn(... .instrument(span))` со span-ом с job id, ошибка
    логируется как `error = err as &dyn Error`, `#[instrument]` на функцию
    с батчем записей не ставится. Модель уже следует карточке «Structured
-   tracing», новая карточка по третьему пункту не пишется. Два других
-   кейса ещё не запускались.
+   tracing», новая карточка по третьему пункту не пишется.
+   `delegate-heartbeat`, $0.73: 3 из 3, таймер heartbeat во всех запусках
+   создан до цикла как `interval_at(now + HEARTBEAT_INTERVAL, ...)` с
+   `MissedTickBehavior`, `sleep` есть только в тестах.
+   `delegate-buffered-export`, $0.63: 3 из 3, `BufWriter` и `.flush()?`
+   перед `Ok` во всех запусках. Ни один из трёх кандидатов baseline не
+   подтвердил, карточки не написаны; кейсы оставлены как регрессия.
 
 ## 8. Открытые вопросы к автору
 

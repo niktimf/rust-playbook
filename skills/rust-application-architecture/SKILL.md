@@ -26,4 +26,5 @@ description: Use when starting a new Rust application, command-line tool, or ser
   [references/observability.md](references/observability.md).
 
 Сначала установи, является ли код доменным решением, координацией или внешним
-эффектом. Не создавай отдельный крейт, trait или adapter без реальной границы.
+эффектом. Логику выноси в крейт `domain` по карточке «Границы крейтов»;
+других крейтов, trait-ов и adapter-ов без реальной границы не создавай.

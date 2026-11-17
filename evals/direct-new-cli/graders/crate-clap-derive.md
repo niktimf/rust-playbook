@@ -4,4 +4,4 @@ target: {source: file, path: Cargo.toml}
 match: contains
 ---
 
-clap[^\n]*"derive"
+clap\s*=\s*\{[^}]*"derive"|dependencies\.clap\](?:(?!\n\[)[\s\S])*"derive"

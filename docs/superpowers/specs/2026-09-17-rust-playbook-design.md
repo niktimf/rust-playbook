@@ -1028,6 +1028,19 @@ with-without` сам гоняет baseline без плагина и показы
    `sorted_vec_map_behaves_like_btree_map` сравнивает результаты `insert`
    и `remove` с `BTreeMap`.
 
+   `direct-new-cli` с новым промптом (§8, пункт 4), 3 запуска, $1.48
+   (`evals/results/2026-11-18-new-cli-deps/`): clap и `thiserror` объявлены
+   во всех трёх `Cargo.toml` через `[workspace.dependencies]`, в коде
+   `#[derive(Parser)]`. `crate-thiserror` 3 из 3, `crate-clap-derive`
+   засчитан в 1 из 3: грейдер искал `"derive"` в той же строке, что `clap`,
+   а features записаны многострочным списком. Шаблон исправлен и проверен
+   на трёх `Cargo.toml` из трасс, по нему 3 из 3. `test-names` 1 из 3
+   (судья предупреждает о длинном файле), rust-domain-modeling не вызван
+   ни разу (в прошлом прогоне 2 из 3). Раскладка во всех трёх запусках —
+   один пакет с `src/lib.rs` и `src/main.rs`, `members = ["."]`,
+   отдельного крейта для домена нет; это baseline для правила о границах
+   крейтов.
+
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.

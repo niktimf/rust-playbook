@@ -1056,6 +1056,19 @@ with-without` сам гоняет baseline без плагина и показы
    size-limit decision in a separate `domain` crate», «I kept a single
    package because you asked for `src/lib.rs`»).
 
+   Промпт теперь задаёт только точку входа `src/main.rs`; последняя строка
+   `SKILL.md` architecture отправляет логику в `domain` (коммит
+   `efd7350`). Прогон, 3 запуска, $1.96
+   (`evals/results/2026-11-18-domain-crate-2/`): `domain-crate`,
+   `domain-clippy` и `domain-deny` 3 из 3, clap и `thiserror` 3 из 3.
+   `test-names` 1 из 3 и `typed-error` 2 из 3 — ошибка грейдеров: они
+   читали `domain/src/lib.rs`, а при новой раскладке тесты домена в двух
+   запусках лежат в `domain/tests/*.rs`, и ошибка чтения файла
+   (`FileError` с `io::Error`) — в `src/main.rs`. Оба грейдера переведены
+   на `src/main.rs`, где тесты и эта ошибка есть во всех трёх запусках.
+   rust-domain-modeling не вызван ни разу, хотя агент создаёт крейт
+   `domain`.
+
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.

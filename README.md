@@ -5,7 +5,7 @@ functional core / imperative shell, ФП-стиль, фиксированный 
 Один каталог `skills/` поставляется обоим клиентам; репозиторий одновременно
 плагин и marketplace.
 
-Статус: упаковка подключается в Claude Code и Codex; добавлены шесть skills
+Статус: упаковка подключается в Claude Code и Codex; добавлены семь skills
 и черновик `rust-performance`,
 always-on правила, toolchain templates с самопроверкой, hooks с проверками
 перед завершением работы агента и компилируемый reference-крейт.

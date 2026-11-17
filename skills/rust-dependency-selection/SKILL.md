@@ -14,8 +14,9 @@ description: Use when starting a new Rust project, application, or command-line 
 [references/preferred-crates.md](references/preferred-crates.md). Это список
 осознанно выбранных crates, а не исчерпывающий каталог экосистемы.
 
-Перед добавлением конкретной версии или рекомендацией crate проверяй актуальные
-официальные сведения: активность, MSRV, features, advisory и лицензии меняются.
+Перед добавлением конкретной версии или рекомендацией crate сверь его
+активность, MSRV и features с актуальными официальными сведениями: они
+меняются.
 Оборачивать ли библиотеку адаптером или своим trait-ом, описывает карточка
 [«Адаптер и trait на
 границе»](../rust-application-architecture/references/boundaries.md#адаптер-и-trait-на-границе).

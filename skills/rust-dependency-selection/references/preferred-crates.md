@@ -2,9 +2,10 @@
 
 Это широкий стартовый каталог, а не список зависимостей для каждого проекта.
 Добавляй crate только после появления наблюдаемого use case. Перед изменением
-`Cargo.toml` проверь актуальные версию, MSRV, features, лицензию и официальную
-документацию. Если в проекте уже осознанно выбран зрелый аналог, не создавай
-второй стек без причины.
+`Cargo.toml` проверь актуальные версию, MSRV, features и официальную
+документацию; лицензии и advisories проверяет `cargo deny check`. Если в
+проекте уже осознанно выбран зрелый аналог, не создавай второй стек без
+причины.
 
 ## Serde, serde_json, toml и serde_with — внешние форматы
 
@@ -45,7 +46,7 @@ CLI-синтаксис не должен становиться доменной
 **Делай:** используй `tokio` как основной async runtime. Включай только реально
 нужные Cargo features: runtime, macros, time, sync, signal и другие выбираются
 по используемому API. Где запускать блокирующую и CPU-bound работу, описывает
-карточка «Выбор async» в rust-application-architecture.
+карточка [«Выбор async»](../../rust-application-architecture/references/runtime.md#выбор-async).
 
 **Не делай, когда:** код является чистым synchronous core, выполняет CPU-bound
 parallelism или делает одну редкую последовательную операцию без concurrent
@@ -62,7 +63,8 @@ I/O. Не добавляй Tokio только ради `async fn`.
 через typed `State`. Повторяемые transport concerns оформляй как Tower layers;
 для tracing, CORS, compression, request id и timeout сначала проверь готовые
 layers в `tower-http`. Что делает handler и где проходит граница с domain,
-описывает карточка «Transport и domain» в rust-application-architecture.
+описывает карточка
+[«Transport и domain»](../../rust-application-architecture/references/boundaries.md#transport-и-domain).
 
 **Не делай, когда:** core не обслуживает HTTP или проект уже использует другой
 web stack.
@@ -115,7 +117,7 @@ CRUD: там HTTP/JSON на axum. Не копируй `.proto` в каждый �
 `tracing_subscriber::fmt().with_env_filter(...).init()`, а записи библиотек на
 `log` принимает `tracing-log`. Инструментируй код через `tracing`. Где
 собирать subscriber и как писать события и span-ы, описывает карточка
-«Structured tracing» в rust-application-architecture.
+[«Structured tracing»](../../rust-application-architecture/references/observability.md#structured-tracing).
 
 **Не делай, когда:** в проекте уже стоят `log` + `env_logger`: второй стек
 ради новой фичи не добавляй.
@@ -131,10 +133,11 @@ CRUD: там HTTP/JSON на axum. Не копируй `.proto` в каждый �
 **Делай:** для публичных и доменных error enums используй `thiserror`; для
 binary/orchestration boundary, где ошибку остаётся снабдить контекстом и
 показать, используй `anyhow`.
+Где какой уровень ошибки возвращать, описывает карточка
+[«Типизированная ошибка»](../../rust-application-architecture/references/errors.md#типизированная-ошибка).
 
 **Не делай, когда:** ошибка может быть просто выражена стандартным типом без
-новой зависимости. Где какой уровень ошибки возвращать, описывает карточка
-«Типизированная ошибка» в rust-application-architecture.
+новой зависимости.
 
 **Почему:** typed errors сохраняют решения вызывающего, а `anyhow` уменьшает
 шум только там, где восстановление уже не является частью контракта.
@@ -168,10 +171,11 @@ defaults; `.env` нужен для локального запуска.
 раз десериализуй и проверь итоговый `Settings`. `dotenvy` подключай только как
 локальный источник environment variables; production secrets получает обычным
 механизмом окружения/secret store.
+Где читается конфигурация, описывает карточка
+[«Значения среды в конфиге»](../../rust-application-architecture/references/boundaries.md#значения-среды-в-конфиге).
 
 **Не делай, когда:** достаточно нескольких явных `std::env::var` в composition
-root. Не делай `.env` production secret store. Где читается конфигурация,
-описывает карточка «Значения среды в конфиге» в rust-application-architecture.
+root. Не делай `.env` production secret store.
 
 **Почему:** единая typed configuration boundary делает precedence и ошибки
 старта явными.
@@ -209,11 +213,12 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 зависимость уже на нём), `rust_decimal`, `secrecy`. Всё равно
 оборачивай их в domain newtype, если нужны более узкая семантика и инварианты.
 Явно зафиксируй timezone, rounding и wire representation.
+Деньги и секреты описывает карточка
+[«Точные числа, float и
+секреты»](../../rust-domain-modeling/references/value-types.md#точные-числа-float-и-секреты).
 
 **Не делай, когда:** тип нужен только транзитивно или `std` уже выражает весь
-контракт. Не смешивай `time` и `chrono` без integration-причины. Деньги и
-секреты описывает карточка «Точные числа, float и секреты» в
-rust-domain-modeling.
+контракт. Не смешивай `time` и `chrono` без integration-причины.
 
 **Почему:** специализированный тип устраняет множество недопустимых операций,
 но сам по себе ещё не выражает бизнес-смысл вроде `OrderId` или `Price`.

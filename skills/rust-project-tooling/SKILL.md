@@ -12,23 +12,25 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
 
 1. Перенеси секции из
    [cargo-workspace.toml](../../templates/cargo-workspace.toml) в корневой
-   `Cargo.toml`. Проект из одного крейта тоже объявляет `[workspace]` с
-   `members = ["."]`. Каждый крейт пишет `publish.workspace = true` и
-   `[lints] workspace = true`.
+   `Cargo.toml`. Корневой пакет объявляет `[workspace]`: `members = [".",
+   "domain"]`, если есть крейт `domain`, и `members = ["."]`, если пакет
+   один. Когда нужен крейт `domain`, описывает карточка «Границы крейтов» в
+   rust-application-architecture. Каждый крейт пишет
+   `publish.workspace = true` и `[lints] workspace = true`.
 2. Скопируй в корень workspace [clippy.toml](../../templates/clippy.toml),
    [rustfmt.toml](../../templates/rustfmt.toml),
    [rust-toolchain.toml](../../templates/rust-toolchain.toml) и
    [deny.toml](../../templates/deny.toml).
 3. Положи [core-clippy.toml](../../templates/core-clippy.toml) под именем
-   `clippy.toml` рядом с `Cargo.toml` крейта functional core. Clippy не
+   `clippy.toml` в `domain/`, рядом с `Cargo.toml` крейта домена. Clippy не
    сливает его с корневым файлом, поэтому в нём повторены все корневые
    настройки и добавлены запреты эффектов: время, окружение, случайность,
    файлы, сеть, процессы, задачи.
 4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
    проверку и CI. Им нужны `cargo-deny` и `cargo-machete`.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
-   `deny.toml` рядом с `Cargo.toml` крейта core и добавь в CI команду из его
-   шапки: cargo-deny проверит граф зависимостей от `core`, включая
+   `deny.toml` в `domain/` и добавь в CI команду из его шапки: cargo-deny
+   проверит граф зависимостей от `domain`, включая
    транзитивные, и запретит сеть, async runtime, БД и процессы. Отдельный
    тест для этого не нужен.
 

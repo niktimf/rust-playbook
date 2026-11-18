@@ -23,6 +23,34 @@ SUITES = {
     "review": ("drain-forget", "ffi-callback-lifetime", "lock-borrow"),
 }
 CASES = tuple(case for cases in SUITES.values() for case in cases)
+SKILL_DIR = REPO / "skills" / "rust-unsafe"
+
+
+def read_skill():
+    """Every file of the rust-unsafe skill, keyed by its path in the skill.
+
+    SKILL.md tells the agent to read all references, so the snapshot has to
+    carry them, not SKILL.md alone.
+    """
+    return {
+        path.relative_to(SKILL_DIR).as_posix(): path.read_text()
+        for path in sorted(SKILL_DIR.rglob("*"))
+        if path.is_file()
+    }
+
+
+def write_skill(skill, destination):
+    for name, text in skill.items():
+        path = destination / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
+def skill_digest(skill):
+    digest = hashlib.sha256()
+    for name, text in skill.items():
+        digest.update(name.encode() + b"\0" + text.encode() + b"\0")
+    return digest.hexdigest()
 
 
 def snapshot_source(workspace, destination):
@@ -53,8 +81,8 @@ def run_case(case, repeat, args, output, skill):
         prompt = source.joinpath("prompt.md").read_text().split("Task for the subagent: ", 1)[1]
         if skill is not None:
             # Supply an immutable snapshot, not the installed plugin/cache.
-            workspace.joinpath("SKILL.md").write_text(skill)
-            prompt = "Read and follow ./SKILL.md for this task.\n\n" + prompt
+            write_skill(skill, workspace / "rust-unsafe")
+            prompt = "Read and follow ./rust-unsafe/SKILL.md for this task.\n\n" + prompt
         result.joinpath("prompt.txt").write_text(prompt)
         command = [
             "codex", "exec", "--ignore-user-config", "--ignore-rules",
@@ -105,16 +133,16 @@ def main():
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     output = REPO / "evals" / "results" / f"codex-unsafe-{args.arm}-{stamp}"
     output.mkdir(parents=True)
-    skill = (REPO / "skills/rust-unsafe/SKILL.md").read_text() if args.arm == "skill" else None
+    skill = read_skill() if args.arm == "skill" else None
     manifest = {
         "settings": vars(args), "codex": subprocess.check_output(["codex", "--version"], text=True).strip(),
         "git_head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip(),
-        "skill_sha256": hashlib.sha256(skill.encode()).hexdigest() if skill is not None else None,
+        "skill_sha256": skill_digest(skill) if skill is not None else None,
         "scope": "direct task execution; delegation grader excluded; user config and plugin disabled",
     }
     output.joinpath("manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     if skill is not None:
-        output.joinpath("SKILL.md").write_text(skill)
+        write_skill(skill, output / "rust-unsafe")
     print(f"Results: {output}", flush=True)
     cases = args.case or (CASES if args.suite == "all" else SUITES[args.suite])
     tasks = [(case, repeat) for repeat in range(1, args.runs + 1) for case in cases]

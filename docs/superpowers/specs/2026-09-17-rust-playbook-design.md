@@ -1104,6 +1104,22 @@ with-without` сам гоняет baseline без плагина и показы
    отсутствие source у нарушений правил. Тест прошёл на ручном коде, упал
    на подменённом сообщении и прошёл после перевода.
 
+   «Как работать» в `SKILL.md` rust-application-architecture (решение
+   автора 2026-11-18, коммит `1a20d7f`): шесть шагов, среди них отсылки к
+   rust-domain-modeling до первого типа в `domain`, к
+   rust-dependency-selection для crates shell и к rust-testing до первого
+   теста. `direct-new-cli`, 3 запуска, $2.33
+   (`evals/results/2026-11-18-work-steps/`): rust-domain-modeling вызван в
+   3 из 3 (было 0 из 3), остальные вызовы skills, раскладка `domain` и
+   crates 3 из 3. `main.rs` во всех трёх запусках тонкий, 18–30 строк,
+   рядом `src/app.rs` и `src/cli.rs`, как в `reference/cli`; правило
+   «тонкий `main`» (§8, пункт 6) модель выполняет без отдельной
+   карточки. Поэтому `test-names` и `typed-error`, которые читают
+   `src/main.rs`, дали 0 из 3: тестов и ошибки чтения там больше нет.
+   Имена тестов и типизированные ошибки проверяют `delegate-listen-port`,
+   `direct-listen-port`, `delegate-order-id` и
+   `delegate-shipping-decision`.
+
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.

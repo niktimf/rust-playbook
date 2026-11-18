@@ -1,11 +1,10 @@
 use std::collections::BTreeSet;
-use std::error::Error;
-use std::fmt::{self, Display, Formatter};
 use std::num::{NonZeroU16, NonZeroU64, NonZeroUsize, ParseIntError};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use secrecy::{ExposeSecret, SecretString};
+use thiserror::Error;
 
 /// Stable domain identifier parsed once at the application boundary.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -18,30 +17,12 @@ impl UserId {
     }
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, Error, PartialEq)]
 pub enum UserIdError {
-    NotAnInteger(ParseIntError),
+    #[error("user id must be an integer")]
+    NotAnInteger(#[source] ParseIntError),
+    #[error("user id must be non-zero")]
     Zero,
-}
-
-impl Display for UserIdError {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotAnInteger(_) => {
-                formatter.write_str("user id must be an integer")
-            }
-            Self::Zero => formatter.write_str("user id must be non-zero"),
-        }
-    }
-}
-
-impl Error for UserIdError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::NotAnInteger(error) => Some(error),
-            Self::Zero => None,
-        }
-    }
 }
 
 impl TryFrom<u64> for UserId {
@@ -87,18 +68,11 @@ impl Username {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum UsernameError {
+    #[error("username must contain a non-whitespace character")]
     Blank,
 }
-
-impl Display for UsernameError {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter.write_str("username must contain a non-whitespace character")
-    }
-}
-
-impl Error for UsernameError {}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct WorkerCount(NonZeroUsize);
@@ -111,16 +85,9 @@ impl TryFrom<usize> for WorkerCount {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+#[error("at least one worker is required")]
 pub struct ZeroWorkers;
-
-impl Display for ZeroWorkers {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter.write_str("at least one worker is required")
-    }
-}
-
-impl Error for ZeroWorkers {}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ListenPort {
@@ -157,26 +124,13 @@ impl Percentage {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum PercentageError {
+    #[error("percentage {0} is above 100")]
     OutOfRange(u8),
+    #[error("percentage addition overflowed")]
     Overflow,
 }
-
-impl Display for PercentageError {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::OutOfRange(value) => {
-                write!(formatter, "percentage {value} is above 100")
-            }
-            Self::Overflow => {
-                formatter.write_str("percentage addition overflowed")
-            }
-        }
-    }
-}
-
-impl Error for PercentageError {}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ConfigPath(PathBuf);
@@ -220,16 +174,9 @@ impl UniqueTags {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, Error, PartialEq)]
+#[error("duplicate tag: {0}")]
 pub struct DuplicateTag(pub String);
-
-impl Display for DuplicateTag {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        write!(formatter, "duplicate tag: {}", self.0)
-    }
-}
-
-impl Error for DuplicateTag {}
 
 /// API token. `SecretString` prints `[REDACTED]` in `Debug`, has no
 /// `Display`, and wipes the value from memory on drop, so the newtype only

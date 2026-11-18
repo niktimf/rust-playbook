@@ -1,8 +1,9 @@
 //! Shipping decision built from iterators over behaviour of the domain types.
 
 use std::collections::BTreeMap;
-use std::error::Error;
 use std::fmt::{self, Display, Formatter};
+
+use thiserror::Error;
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct Sku(String);
@@ -10,6 +11,12 @@ pub struct Sku(String);
 impl From<&str> for Sku {
     fn from(value: &str) -> Self {
         Self(value.to_owned())
+    }
+}
+
+impl Display for Sku {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0)
     }
 }
 
@@ -94,13 +101,6 @@ impl Order {
     }
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, Error, PartialEq)]
+#[error("unknown SKU {0}")]
 pub struct UnknownSku(pub Sku);
-
-impl Display for UnknownSku {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        write!(formatter, "unknown SKU {}", self.0.0)
-    }
-}
-
-impl Error for UnknownSku {}

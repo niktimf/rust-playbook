@@ -1093,9 +1093,16 @@ with-without` сам гоняет baseline без плагина и показы
      переписаны на `domain` и `cli`; эталоны «Timeout и retry» и «Lifecycle
      фоновой задачи» больше не ссылаются на несуществующий код.
    Проверки reference: fmt, clippy с `-D warnings`, 50 тестов, cargo-deny
-   для workspace и `domain`, cargo-machete, `check-templates.sh`. Ошибки
-   `domain` по-прежнему написаны вручную, а не через `thiserror`: решение
-   автора по этому вопросу не принято.
+   для workspace и `domain`, cargo-machete, `check-templates.sh`.
+
+   Ошибки `domain` через `thiserror` (решение автора 2026-11-18): семь
+   типов ошибок вместо ручных `impl Display` и `impl Error` выводят их
+   через `#[derive(Error)]`, как требует карточка Thiserror; `Sku` получил
+   `Display` для сообщения `UnknownSku`. Перед переводом поведение
+   зафиксировано тестом `domain/tests/errors.rs` на rstest: точный текст
+   всех 12 вариантов, `ParseIntError` как source у двух ошибок разбора и
+   отсутствие source у нарушений правил. Тест прошёл на ручном коде, упал
+   на подменённом сообщении и прошёл после перевода.
 
 ## 8. Открытые вопросы к автору
 

@@ -1,12 +1,12 @@
 //! Fieldless enums convert to and from text through strum derives; literals
 //! with a meaning are named constants next to the code that uses them.
 
-use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::num::{NonZeroU32, ParseIntError};
 use std::str::FromStr;
 
 use strum::{Display, EnumString};
+use thiserror::Error;
 
 #[derive(Clone, Copy, Debug, Display, EnumString, Eq, PartialEq)]
 #[strum(serialize_all = "SCREAMING_SNAKE_CASE")]
@@ -56,36 +56,14 @@ impl Display for TransactionId {
     }
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, Error, PartialEq)]
 pub enum TransactionIdError {
+    #[error("expected the TX- prefix")]
     MissingPrefix,
+    #[error("expected eight digits")]
     WrongLength,
-    NotANumber(ParseIntError),
+    #[error("digits are not a number")]
+    NotANumber(#[source] ParseIntError),
+    #[error("transaction id must be non-zero")]
     Zero,
-}
-
-impl Display for TransactionIdError {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::MissingPrefix => {
-                formatter.write_str("expected the TX- prefix")
-            }
-            Self::WrongLength => formatter.write_str("expected eight digits"),
-            Self::NotANumber(_) => {
-                formatter.write_str("digits are not a number")
-            }
-            Self::Zero => {
-                formatter.write_str("transaction id must be non-zero")
-            }
-        }
-    }
-}
-
-impl Error for TransactionIdError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::NotANumber(error) => Some(error),
-            Self::MissingPrefix | Self::WrongLength | Self::Zero => None,
-        }
-    }
 }

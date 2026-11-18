@@ -27,6 +27,7 @@
 | 10 | [Rust Atomics and Locks — Mara Bos](/home/nikita/Downloads/_OceanofPDF.com_Rust_Atomics_And_Locks_-_Mara_Bos.pdf) | `done` | [rust-atomics-and-locks.md](rust-atomics-and-locks.md) | Прочитаны все 10 глав локального PDF; учтены исправления онлайн-версии. Конспект готов 2026-11-15. |
 | 11 | [The Rustonomicon](https://doc.rust-lang.org/nomicon/intro.html) | `done` | [rustonomicon.md](rustonomicon.md) | Прочитаны все 63 опубликованных раздела; неполнота и устаревшие правила FFI отмечены. Конспект готов 2026-11-15. |
 | 12 | [Разработка эргономичного кода](https://azhidkov.pro/book/ergo/) и [вики Эргономичного подхода](https://ergowiki.azhidkov.pro/docs/about-ea/) | `done` | [ergonomic-approach.md](ergonomic-approach.md) | Алексей Жидков. Разобраны опубликованный черновик, все 102 страницы раздела документации и связанные авторские материалы. Конспект готов 2026-11-18. |
+| 13 | [Антипаттерны PostgreSQL и как их избежать](</home/nikita/Downloads/Telegram Desktop/Антипаттерны_PostgreSQL_Ангелакос_Джимми_2026.pdf>) | `done` | [postgresql-antipatterns.md](postgresql-antipatterns.md) | Джимми Ангелакос, русское издание 2026 года. Разобраны все 11 глав и два приложения. Конспект готов 2026-11-18. |
 
 Ранее подготовленный конспект:
 [«Принципы юнит-тестирования» — Владимир Хориков](khorikov-unit-testing.md).

@@ -153,15 +153,14 @@ python3 scripts/eval-codex-unsafe.py --arm skill
 python3 scripts/check-codex-unsafe-results.py <results-dir> --miri
 ```
 
-По умолчанию — пять повторов, `gpt-6.1-sol`, reasoning `medium`; параметры
-можно задать флагами. Это проверка реализации в свежих сессиях без плагина,
-а не делегирования или автоматического выбора skill. Ветка `skill` добавляет
-снимок каталога `rust-unsafe/` (`SKILL.md` и references), а не весь плагин.
-Код, промпты, команды
-и логи сохраняются в `evals/results/`; оценка по критериям выполняется
-отдельно. По умолчанию запускается набор `implementation`; для повторного
-прогона с правилом укажи тот же `--suite` или `--case`, что в baseline.
-Результаты: `notes/codex-unsafe-baseline.md` и
+По умолчанию — пять повторов, `gpt-6.1-sol`, reasoning `medium`; параметры можно
+задать флагами. Это проверка реализации в свежих сессиях без плагина, а не
+делегирования или автоматического выбора skill. Ветка `skill` добавляет снимок
+каталога `rust-unsafe/` (`SKILL.md` и references), а не весь плагин. Код,
+промпты, команды и логи сохраняются в `evals/results/`; оценка по критериям
+выполняется отдельно. По умолчанию запускается набор `implementation`; для
+повторного прогона с правилом укажи тот же `--suite` или `--case`, что в
+baseline. Результаты: `notes/codex-unsafe-baseline.md` и
 `notes/codex-unsafe-review-baseline.md`. Проверка callbacks через Miri
 использует Rust-дубль C-протокола, а не настоящую C-библиотеку.
 

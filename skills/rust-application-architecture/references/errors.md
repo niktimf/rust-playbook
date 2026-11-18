@@ -22,7 +22,9 @@ input, network, DB и FS к этому исключению не относят�
 **Почему:** вызывающий принимает решение по варианту, не разбирая строку;
 source error и контекст не теряются.
 
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`CommandError`, `execute`).
+**Эталон:** [`reference/cli/src/ledger.rs`](../../../reference/cli/src/ledger.rs) (`LedgerError` с source),
+[`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (`anyhow` с контекстом операции) и
+[`reference/cli/src/main.rs`](../../../reference/cli/src/main.rs) (код выхода в одном месте).
 
 ## Ошибка элемента набора
 
@@ -86,5 +88,5 @@ source error и контекст не теряются.
 **Почему:** `From<sqlx::Error>` в `domain/error.rs` тянет инфраструктуру в
 домен, и домен перестаёт собираться без драйвера БД.
 
-**Эталон:** `impl From<sqlx::Error> for DomainError` стоит в `data/mod.rs`, а
-`domain/error.rs` не упоминает `sqlx`.
+**Эталон:** [`reference/cli/src/ledger.rs`](../../../reference/cli/src/ledger.rs): `LedgerError::Format` хранит
+`serde_json::Error`, а `domain` о `serde_json` не знает.

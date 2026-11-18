@@ -1,13 +1,14 @@
 # The reference workspace is set up from templates/cargo-workspace.toml. One
-# crate per role, so a skill points to one folder: `domain` (domain types and
-# their tests), `application` (orchestration over the domain) and `ffi`, the
-# only crate with unsafe code, which carries its own copy of the lint tables.
+# crate per role, so a skill points to one folder: `domain` (domain types,
+# decisions and their tests), `cli` (the binary: the imperative shell over the
+# domain) and `ffi`, the only crate with unsafe code, which carries its own
+# copy of the lint tables.
 # scripts/check-templates.sh keeps the tables identical to the template;
 # clippy.toml here applies to every crate without its own. `domain` is the
 # functional core: its clippy.toml and deny.toml come from
 # templates/core-clippy.toml and templates/core-deny.toml.
 [workspace]
-members = ["domain", "application", "ffi"]
+members = ["domain", "cli", "ffi"]
 resolver = "3"
 
 [workspace.package]

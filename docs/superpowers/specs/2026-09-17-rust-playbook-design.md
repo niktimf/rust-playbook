@@ -1069,6 +1069,34 @@ with-without` сам гоняет baseline без плагина и показы
    rust-domain-modeling не вызван ни разу, хотя агент создаёт крейт
    `domain`.
 
+   Shell в reference (решение автора 2026-11-18, вариант B). В reference
+   не было ни одного `fn main`: эталоны карточек о конфиге, адаптере,
+   `tracing` и коде выхода вели в `application/src/lib.rs`, где этого
+   кода нет, а сам файл противоречил карточкам — `decide` вне `domain`,
+   trait `EffectSink` без реализаций, `execute` не вызывал никто. Теперь:
+   - `Command`, `Decision` и `decide` перенесены в
+     `reference/domain/src/credits.rs`; решение само считает остаток после
+     выдачи, тесты в `domain/tests/credits.rs`;
+   - крейт `application` удалён, его место занял бинарник
+     `reference/cli` (`credits`) по схеме одного из CLI автора: `main.rs`
+     включает `tracing`, вызывает `app::run(&Args::parse())` и переводит
+     `Outcome` в `ExitCode`; `app.rs` читает ledger, вызывает `decide`,
+     записывает новый баланс и печатает итог; `cli.rs` разбирает `--user`
+     сразу в `UserId`; `ledger.rs` — адаптер JSON-файла с `LedgerError`,
+     где source — `io::Error`, `serde_json::Error` и ошибка `UserId`;
+   - black-box тесты `cli/tests/cli.rs` через `assert_cmd`: выдача с
+     записью баланса, отказ с кодом 1, неизвестный пользователь и
+     испорченный файл с кодом 2, нулевой id — ошибка разбора аргументов;
+   - зависимости `cli`: clap, serde, serde_json, thiserror, anyhow,
+     tracing, tracing-subscriber; `domain` их не получает;
+   - 17 полей «Эталон» в rust-application-architecture и rust-testing
+     переписаны на `domain` и `cli`; эталоны «Timeout и retry» и «Lifecycle
+     фоновой задачи» больше не ссылаются на несуществующий код.
+   Проверки reference: fmt, clippy с `-D warnings`, 50 тестов, cargo-deny
+   для workspace и `domain`, cargo-machete, `check-templates.sh`. Ошибки
+   `domain` по-прежнему написаны вручную, а не через `thiserror`: решение
+   автора по этому вопросу не принято.
+
 ## 8. Открытые вопросы к автору
 
 Решаются на соответствующих шагах; здесь — чтобы не потерялись.

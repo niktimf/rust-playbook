@@ -8,15 +8,18 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
   - rust-domain-modeling: `src/value_types.rs`, `src/entities.rs`,
     `src/contracts.rs`, `src/advanced.rs`, `src/transaction.rs`,
     `src/stock.rs`.
-  - rust-testing: `tests/account.rs`, `tests/stock.rs`.
+  - rust-testing: `tests/account.rs`, `tests/stock.rs`, `tests/credits.rs`.
   - rust-dependency-selection: `src/transaction.rs` (strum).
-  - rust-application-architecture: `clippy.toml` и `deny.toml` (карточка
+  - rust-application-architecture: `src/credits.rs` (решение `decide`),
+    `clippy.toml` и `deny.toml` (карточки «Границы крейтов» и
     «Архитектурные ограничения»).
   - rust-code-style: `src/stock.rs` (`Order::check`), константы в
     `src/transaction.rs`, rustdoc в `src/value_types.rs`.
-- `application/` — оркестрация над доменом, зависит от `domain`.
-  - rust-application-architecture: `src/lib.rs`.
-  - rust-testing: `src/lib.rs`, `tests/application.rs`.
+- `cli/` — бинарник `credits`, imperative shell над `domain`: `main.rs`
+  включает `tracing` и переводит исход в код выхода, `app.rs` ведёт прогон,
+  `cli.rs` разбирает аргументы, `ledger.rs` читает и пишет файл баланса.
+  - rust-application-architecture: `src/`.
+  - rust-testing: `tests/cli.rs` (black-box тест бинарника).
 - `ffi/` — C ABI над набором правил, единственный крейт с `unsafe`; его тесты
   идут ещё и под Miri.
   - rust-unsafe: `src/`, `tests/panic_guard.rs`, `include/engine.h`,

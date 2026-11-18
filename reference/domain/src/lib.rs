@@ -2,6 +2,7 @@
 
 pub mod advanced;
 pub mod contracts;
+pub mod credits;
 pub mod entities;
 pub mod stock;
 pub mod transaction;

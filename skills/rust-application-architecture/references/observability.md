@@ -24,5 +24,6 @@ span-ом с request/task/resource ID. Логируй ошибку один ра
 **Почему:** структурные поля и единая точка записи сохраняют контекст без
 дублирования одной ошибки на каждом `?`.
 
-**Эталон:** доменное событие отделено от shell в
-[`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs).
+**Эталон:** [`reference/cli/src/main.rs`](../../../reference/cli/src/main.rs) (subscriber и одна запись ошибки с
+цепочкой причин) и [`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (span с id пользователя,
+значения полями).

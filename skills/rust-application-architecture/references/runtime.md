@@ -14,7 +14,7 @@
 **Почему:** блокирующая или CPU-bound работа занимает executor threads и
 ухудшает latency остальных задач.
 
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) оставляет `decide` синхронной.
+**Эталон:** [`reference/domain/src/credits.rs`](../../../reference/domain/src/credits.rs) оставляет `decide` синхронной.
 
 ## Timeout и retry
 
@@ -30,8 +30,8 @@
 **Почему:** бесконечное ожидание и бесконечный retry превращают частичный сбой
 в исчерпание ресурсов.
 
-**Эталон:** конкретная runtime-реализация зависит от выбранного runtime;
-deadline передаётся явным входом в [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs).
+**Эталон:** в reference нет async-кода; реализация зависит от выбранного
+runtime.
 
 ## Общее состояние и locks
 
@@ -133,8 +133,7 @@ fn fill_missing(recorded: Vec<CheckResult>, deadline: Duration) -> Vec<CheckResu
 записи.
 
 **Эталон:** в reference нет конкурентного сборщика; пример выше — решение
-автора, общий принцип показан в
-[`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`decide`).
+автора, общий принцип показан в [`reference/domain/src/credits.rs`](../../../reference/domain/src/credits.rs) (`decide`).
 
 ## Lifecycle фоновой задачи
 
@@ -151,8 +150,8 @@ fn fill_missing(recorded: Vec<CheckResult>, deadline: Duration) -> Vec<CheckResu
 **Почему:** detached task скрывает сбой и делает завершение процесса
 недетерминированным.
 
-**Эталон:** shell должен владеть lifecycle; чистое решение показано в
-[`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs).
+**Эталон:** в reference нет фоновых задач; добавляй вместе с первой такой
+задачей в проекте.
 
 ## Graceful shutdown сервиса
 
@@ -187,4 +186,4 @@ CLI-команда, одноразовый скрипт.
 
 **Почему:** детерминированный core не создаёт flaky timing-тесты.
 
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`decide`).
+**Эталон:** [`reference/domain/src/credits.rs`](../../../reference/domain/src/credits.rs) (`decide`).

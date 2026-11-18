@@ -18,7 +18,7 @@
 **Почему:** способ чтения входа и внутренняя кооперация — implementation
 details, не контракт клиента.
 
-**Эталон:** [`reference/application/tests/application.rs`](../../../reference/application/tests/application.rs) проверяет решение core без
+**Эталон:** [`reference/domain/tests/credits.rs`](../../../reference/domain/tests/credits.rs) проверяет решение core без
 interaction assertions.
 
 ## Что мокировать
@@ -37,7 +37,8 @@ interaction assertions.
 **Почему:** внутренние DB-вызовы не наблюдаются клиентом, а тест на SDK coupling
 ломается при обновлении библиотеки без изменения поведения системы.
 
-**Эталон:** граница эффекта отделена в [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs).
+**Эталон:** [`reference/cli/tests/cli.rs`](../../../reference/cli/tests/cli.rs) запускает бинарник на настоящем
+временном файле, без моков.
 
 ## Логирование в тестах
 

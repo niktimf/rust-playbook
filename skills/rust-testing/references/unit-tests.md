@@ -50,8 +50,9 @@
 **Почему:** юнит-тест окупается на сложной логике без зависимостей, а на
 контроллере превращается в набор моков, повторяющих реализацию.
 
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs)
-(`decide` — алгоритм, `execute` — контроллер).
+**Эталон:** [`reference/domain/src/credits.rs`](../../../reference/domain/src/credits.rs) (`decide` — алгоритм,
+unit-тесты) и [`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (`run` — контроллер, покрыт
+black-box тестами CLI).
 
 ## Тест до кода или после
 
@@ -258,7 +259,7 @@ production-функцию или проверяет private state/calls. Не д
 рефакторинге реализации.
 
 **Эталон:** [`reference/domain/tests/account.rs`](../../../reference/domain/tests/account.rs) и
-[`reference/application/tests/application.rs`](../../../reference/application/tests/application.rs).
+[`reference/domain/tests/credits.rs`](../../../reference/domain/tests/credits.rs).
 
 ## Сигналы плохого теста
 

@@ -19,7 +19,8 @@ CLI и repository переноси в чистую функцию или дом�
 **Почему:** решения тестируются быстро и без I/O, а orchestration остаётся
 видимой последовательностью эффектов.
 
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`decide`, `execute`).
+**Эталон:** [`reference/domain/src/credits.rs`](../../../reference/domain/src/credits.rs) (`decide`) и
+[`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (`run`).
 
 ## Границы крейтов
 
@@ -56,12 +57,9 @@ domain/      # [package] linecount-domain: типы, решения, вычис�
 чтение файла или часы, а cargo-deny — когда в граф попадает сетевой crate;
 внутри одного крейта это замечает только ревьюер.
 
-**Эталон:** workspace [`reference/Cargo.toml`](../../../reference/Cargo.toml):
-крейт `domain` со своими
-[`clippy.toml`](../../../reference/domain/clippy.toml) и
-[`deny.toml`](../../../reference/domain/deny.toml), `application` зависит от
-него ([`reference/application/Cargo.toml`](../../../reference/application/Cargo.toml));
-обратной зависимости нет.
+**Эталон:** workspace [`reference/Cargo.toml`](../../../reference/Cargo.toml): крейт `domain` со своими
+[`reference/domain/clippy.toml`](../../../reference/domain/clippy.toml) и [`reference/domain/deny.toml`](../../../reference/domain/deny.toml); бинарник
+[`reference/cli/Cargo.toml`](../../../reference/cli/Cargo.toml) зависит от него, обратной зависимости нет.
 
 ## Transport и domain
 
@@ -81,7 +79,9 @@ DTO. Используй `Parse, don't validate`. HTTP handler разбирает
 **Почему:** изменение внешнего протокола не должно менять внутреннюю модель и
 разносить optional/primitive поля по бизнес-логике.
 
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs) (`RawRequest`, `Command`).
+**Эталон:** [`reference/cli/src/cli.rs`](../../../reference/cli/src/cli.rs) (`Args`: `--user` разбирается сразу в
+`UserId`) и [`reference/cli/src/ledger.rs`](../../../reference/cli/src/ledger.rs) (строки файла `Row` переводятся в
+`Ledger` на границе).
 
 ## Значения среды в конфиге
 
@@ -104,7 +104,10 @@ Composition root (`main`) один раз собирает `Settings` из вс�
 протестировать без переменных среды, а захардкоженный порт меняется только
 пересборкой.
 
-**Эталон:** карточка «Config и dotenvy» в `rust-dependency-selection`.
+**Эталон:** для CLI — [`reference/cli/src/cli.rs`](../../../reference/cli/src/cli.rs): путь к ledger из `--ledger`
+или `CREDITS_LEDGER`, разобран один раз в `main`. Конфиг сервиса из
+нескольких источников описывает карточка «Config и dotenvy» в
+`rust-dependency-selection`.
 
 ## Адаптер и trait на границе
 
@@ -127,8 +130,9 @@ trait нужен только тесту, а функция может полу�
 **Почему:** test-only интерфейсы добавляют связность без пользы и ведут к
 тестам внутренних вызовов, а чистое решение проверяется без дублей.
 
-**Эталон:** [`reference/application/src/lib.rs`](../../../reference/application/src/lib.rs)
-(`decide`): решение получает команду и остаток значениями.
+**Эталон:** [`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (`run`): решение получает команду и
+остаток значениями, новый баланс записывает конкретный адаптер `Ledger` без
+trait.
 
 ## Минимум middleware сервиса
 

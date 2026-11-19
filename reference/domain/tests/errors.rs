@@ -4,11 +4,13 @@
 )]
 
 use std::error::Error;
-use std::num::ParseIntError;
+use std::num::{NonZeroU64, ParseIntError};
 
 use rstest::rstest;
 use rust_decimal::Decimal;
-use rust_playbook_reference_domain::advanced::{ReplayError, ValidationError};
+use rust_playbook_reference_domain::advanced::{
+    OverFill, Rejection, ReplayError,
+};
 use rust_playbook_reference_domain::entities::BlockAccountError;
 use rust_playbook_reference_domain::stock::{CheckError, Sku};
 use rust_playbook_reference_domain::transaction::TransactionIdError;
@@ -61,8 +63,16 @@ fn parse_error() -> ParseIntError {
     "account is already blocked"
 )]
 #[case::zero_order_quantity(
-    Box::new(ValidationError::ZeroQuantity),
+    Box::new(Rejection::ZeroQuantity),
     "order quantity must be non-zero"
+)]
+#[case::order_above_the_limit(
+    Box::new(Rejection::AboveLimit { quantity: 9, limit: NonZeroU64::MIN }),
+    "order quantity 9 is above the limit 1"
+)]
+#[case::fill_above_the_working_quantity(
+    Box::new(OverFill),
+    "fill exceeds the remaining quantity"
 )]
 #[case::event_not_for_this_state(
     Box::new(ReplayError::InvalidTransition),

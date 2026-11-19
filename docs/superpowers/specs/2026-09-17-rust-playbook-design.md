@@ -1206,9 +1206,16 @@ with-without` сам гоняет baseline без плагина и показы
      `timeout`), на новом проходит, в том числе под Miri. Карточка «Handle
      — общая ссылка и `Mutex`» дополнена этим правилом; eval после правки
      не запускался;
-   - решения автора: примеры `advanced.rs`, где proof
-     `RiskChecked` выдаётся без проверки риска и event sourcing без
-     `Apply`, — переписать или сузить ссылки карточек; форма
+   - решено 2026-11-19: примеры `advanced.rs` переписаны. Compile-time
+     proof — уменьшенная форма из статьи, часть 3: проверки
+     `NonZeroQuantity` и `RiskLimit` в HList, прогон `RunChecks`, `Valid`
+     выдаёт только он, потребители `book` и `lots` требуют свой proof через
+     `Contains<_, I>`; doctest `compile_fail` у `book` падает только без
+     `RiskLimit` в списке. Event sourcing — `Apply<E>` на typestate `Draft`
+     и `Working`, команды возвращают состояние с событием, `replay`
+     перечисляет все пары и делегирует тем же `Apply`; тест сверяет
+     `replay` событий записи с её состоянием;
+   - решения автора: форма
      `Username` (`TryFrom`/`FromStr` или конструктор `try_new`), где
      расходятся «Валидируемый newtype» и «Parse, don't validate»; оставлять
      ли проверку литералов сообщений в `domain/tests/errors.rs`.

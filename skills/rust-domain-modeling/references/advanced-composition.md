@@ -52,7 +52,10 @@ generic-параметрами функций.
 
 **Почему:** отдельный тип не позволяет случайно пропустить обязательный шаг.
 
-**Эталон:** [`reference/domain/src/advanced.rs`](../../../reference/domain/src/advanced.rs) (`Valid<(Parsed, RiskChecked)>`).
+**Эталон:** [`reference/domain/src/advanced.rs`](../../../reference/domain/src/advanced.rs)
+(`Valid<Checks>` из прогона `RunChecks`, `Contains` с выводимым индексом,
+потребители `book` и `lots` со своими proofs; doctest `compile_fail` у
+`book`).
 
 ## Event sourcing и типизированные переходы
 
@@ -75,4 +78,7 @@ event sourcing не вводится ради удобного логирова�
 **Почему:** types защищают создание новых событий, но не могут доказать
 корректность данных, прочитанных из внешнего хранилища.
 
-**Эталон:** [`reference/domain/src/advanced.rs`](../../../reference/domain/src/advanced.rs) (`OrderEvent`, `replay`).
+**Эталон:** [`reference/domain/src/advanced.rs`](../../../reference/domain/src/advanced.rs)
+(`Apply`, `Draft::submit`, `Working::fill`, `replay`); тест
+`replay_of_written_events_reaches_the_written_state` в
+[`reference/domain/tests/orders.rs`](../../../reference/domain/tests/orders.rs).

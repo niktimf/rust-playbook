@@ -76,65 +76,300 @@ impl<Head, Tail: HListLength> HListLength for HCons<Head, Tail> {
     const LENGTH: usize = 1 + Tail::LENGTH;
 }
 
+/// An order as it arrives: nothing about it is checked yet.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct IncomingOrder {
     pub quantity: u64,
 }
 
-#[derive(Debug)]
-pub struct Parsed;
-
-#[derive(Debug)]
-pub struct RiskChecked;
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Valid<Proofs> {
-    order: IncomingOrder,
-    proofs: PhantomData<fn() -> Proofs>,
+/// What the checks compare an order with.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Limits {
+    pub max_quantity: NonZeroU64,
 }
 
-impl Valid<(Parsed, RiskChecked)> {
-    /// Proves the local parsing and risk invariants required by this example.
+/// Why a check refused an order.
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum Rejection {
+    #[error("order quantity must be non-zero")]
+    ZeroQuantity,
+    #[error("order quantity {quantity} is above the limit {limit}")]
+    AboveLimit { quantity: u64, limit: NonZeroU64 },
+}
+
+/// One check that an order may have to pass.
+pub trait Check {
+    /// # Errors
+    ///
+    /// The reason the check refuses `order`.
+    fn check(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection>;
+}
+
+/// The quantity is not zero.
+#[derive(Debug)]
+pub struct NonZeroQuantity;
+
+impl Check for NonZeroQuantity {
+    fn check(order: &IncomingOrder, _: &Limits) -> Result<(), Rejection> {
+        if order.quantity == 0 {
+            Err(Rejection::ZeroQuantity)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+/// The quantity stays within the risk limit.
+#[derive(Debug)]
+pub struct RiskLimit;
+
+impl Check for RiskLimit {
+    fn check(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection> {
+        if order.quantity > limits.max_quantity.get() {
+            Err(Rejection::AboveLimit {
+                quantity: order.quantity,
+                limit: limits.max_quantity,
+            })
+        } else {
+            Ok(())
+        }
+    }
+}
+
+/// Runs every check of a list in order: recursion over the list, with the
+/// base case on [`HNil`] and the step on [`HCons`].
+pub trait RunChecks {
+    /// # Errors
+    ///
+    /// The rejection of the first check that refuses `order`.
+    fn run(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection>;
+}
+
+impl RunChecks for HNil {
+    fn run(_: &IncomingOrder, _: &Limits) -> Result<(), Rejection> {
+        Ok(())
+    }
+}
+
+impl<C: Check, Tail: RunChecks> RunChecks for HCons<C, Tail> {
+    fn run(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection> {
+        C::check(order, limits)?;
+        Tail::run(order, limits)
+    }
+}
+
+/// The list contains `C`; `Index` says where, and the compiler infers it.
+pub trait Contains<C, Index> {}
+
+/// Index of an element at the head of the list.
+#[derive(Debug)]
+pub struct Here;
+
+/// Index of an element in the tail of the list.
+#[derive(Debug)]
+pub struct There<Index>(PhantomData<Index>);
+
+impl<C, Tail> Contains<C, Here> for HCons<C, Tail> {}
+
+impl<C, Head, Tail, Index> Contains<C, There<Index>> for HCons<Head, Tail> where
+    Tail: Contains<C, Index>
+{
+}
+
+/// An order together with the proof that it passed the checks `Checks`.
+/// Only [`Valid::accept`] makes one: the fields are private.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Valid<Checks> {
+    order: IncomingOrder,
+    checks: PhantomData<fn() -> Checks>,
+}
+
+impl<Checks: RunChecks> Valid<Checks> {
+    /// Runs the checks `Checks` and keeps the proof in the type.
     ///
     /// # Errors
     ///
-    /// Returns [`ValidationError::ZeroQuantity`] for an empty order.
-    pub fn try_new(order: IncomingOrder) -> Result<Self, ValidationError> {
-        if order.quantity == 0 {
-            return Err(ValidationError::ZeroQuantity);
-        }
-
+    /// The rejection of the first check that refuses `order`.
+    pub fn accept(
+        order: IncomingOrder,
+        limits: &Limits,
+    ) -> Result<Self, Rejection> {
+        Checks::run(&order, limits)?;
         Ok(Self {
             order,
-            proofs: PhantomData,
+            checks: PhantomData,
         })
+    }
+}
+
+/// Puts the order into the book. Only an order that passed the risk limit
+/// gets here; a proof without it does not compile:
+///
+/// ```compile_fail
+/// # use std::num::NonZeroU64;
+/// # use rust_playbook_reference_domain::advanced::{
+/// #     book, HCons, HNil, IncomingOrder, Limits, NonZeroQuantity, Valid,
+/// # };
+/// let limits = Limits { max_quantity: NonZeroU64::MIN };
+/// let order = IncomingOrder { quantity: 1 };
+/// let valid = Valid::<HCons<NonZeroQuantity, HNil>>::accept(order, &limits);
+/// book(valid.unwrap()); // RiskLimit is missing from the checks
+/// ```
+pub const fn book<Checks, I>(valid: Valid<Checks>) -> IncomingOrder
+where
+    Checks: Contains<RiskLimit, I>,
+{
+    valid.order
+}
+
+/// How many lots of `lot_size` the order fills. It needs only a non-zero
+/// quantity, so a proof of [`NonZeroQuantity`] alone is enough.
+pub const fn lots<Checks, I>(valid: &Valid<Checks>, lot_size: NonZeroU64) -> u64
+where
+    Checks: Contains<NonZeroQuantity, I>,
+{
+    valid.order.quantity.div_ceil(lot_size.get())
+}
+
+/// Event: the order was submitted for `quantity`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Submitted {
+    pub quantity: NonZeroU64,
+}
+
+/// Event: `quantity` of the order was filled.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Filled {
+    pub quantity: NonZeroU64,
+}
+
+/// A stored event with the full data that replay needs.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OrderEvent {
+    Submitted(Submitted),
+    Filled(Filled),
+}
+
+impl From<Submitted> for OrderEvent {
+    fn from(event: Submitted) -> Self {
+        Self::Submitted(event)
+    }
+}
+
+impl From<Filled> for OrderEvent {
+    fn from(event: Filled) -> Self {
+        Self::Filled(event)
+    }
+}
+
+/// A transition that the event `E` makes from this typestate. The write
+/// side and replay share it, so the two cannot disagree.
+pub trait Apply<E> {
+    type Next;
+
+    fn apply(self, event: &E) -> Self::Next;
+}
+
+/// Typestate: an order not submitted yet.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Draft;
+
+/// Typestate: a submitted order with a quantity still to fill.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Working {
+    remaining: NonZeroU64,
+}
+
+impl Working {
+    #[must_use]
+    pub const fn with(remaining: NonZeroU64) -> Self {
+        Self { remaining }
     }
 
     #[must_use]
-    pub const fn order(&self) -> &IncomingOrder {
-        &self.order
+    pub const fn remaining(self) -> NonZeroU64 {
+        self.remaining
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-pub enum ValidationError {
-    #[error("order quantity must be non-zero")]
-    ZeroQuantity,
-}
-
+/// Where a fill leaves a working order: a runtime outcome, so an enum.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum OrderState {
-    Draft,
-    Working { remaining: NonZeroU64 },
+pub enum AfterFill {
+    Working(Working),
     Filled,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum OrderEvent {
-    Submitted { quantity: NonZeroU64 },
-    Filled { quantity: NonZeroU64 },
+/// A fill above the quantity that remains.
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+#[error("fill exceeds the remaining quantity")]
+pub struct OverFill;
+
+impl Apply<Submitted> for Draft {
+    type Next = Working;
+
+    fn apply(self, event: &Submitted) -> Working {
+        Working::with(event.quantity)
+    }
 }
 
+impl Apply<Filled> for Working {
+    type Next = Result<AfterFill, OverFill>;
+
+    fn apply(self, event: &Filled) -> Self::Next {
+        let left = self
+            .remaining
+            .get()
+            .checked_sub(event.quantity.get())
+            .ok_or(OverFill)?;
+        Ok(NonZeroU64::new(left).map_or(AfterFill::Filled, |remaining| {
+            AfterFill::Working(Self::with(remaining))
+        }))
+    }
+}
+
+impl Draft {
+    /// Submits the order: the new state and the event to store.
+    #[must_use]
+    pub fn submit(self, quantity: NonZeroU64) -> (Working, Submitted) {
+        let event = Submitted { quantity };
+        (self.apply(&event), event)
+    }
+}
+
+impl Working {
+    /// Fills part of the order: the new state and the event to store.
+    ///
+    /// # Errors
+    ///
+    /// [`OverFill`] when `quantity` is above what remains.
+    pub fn fill(
+        self,
+        quantity: NonZeroU64,
+    ) -> Result<(AfterFill, Filled), OverFill> {
+        let event = Filled { quantity };
+        Ok((self.apply(&event)?, event))
+    }
+}
+
+/// The current state of an order rebuilt from stored events. Stored data is
+/// not trusted, so the state is a runtime enum.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OrderState {
+    Draft(Draft),
+    Working(Working),
+    Filled,
+}
+
+impl From<AfterFill> for OrderState {
+    fn from(state: AfterFill) -> Self {
+        match state {
+            AfterFill::Working(working) => Self::Working(working),
+            AfterFill::Filled => Self::Filled,
+        }
+    }
+}
+
+/// A stored history that the order cannot have.
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum ReplayError {
     #[error("event does not apply to the order state")]
@@ -143,32 +378,32 @@ pub enum ReplayError {
     QuantityExceedsRemainder,
 }
 
-/// Applies one stored event to a runtime state.
+impl From<OverFill> for ReplayError {
+    fn from(_: OverFill) -> Self {
+        Self::QuantityExceedsRemainder
+    }
+}
+
+/// Applies one stored event. Every pair of state and event is listed, so a
+/// new event or state does not compile until replay handles it; an allowed
+/// pair delegates to the same [`Apply`] as the write side.
 ///
 /// # Errors
 ///
-/// Returns [`ReplayError`] when the event is not valid for the supplied state
-/// or fills more than the remaining quantity.
-pub const fn replay(
+/// [`ReplayError`] when the history is one the order cannot have.
+pub fn replay(
     state: OrderState,
     event: OrderEvent,
 ) -> Result<OrderState, ReplayError> {
     match (state, event) {
-        (OrderState::Draft, OrderEvent::Submitted { quantity }) => {
-            Ok(OrderState::Working {
-                remaining: quantity,
-            })
+        (OrderState::Draft(draft), OrderEvent::Submitted(event)) => {
+            Ok(OrderState::Working(draft.apply(&event)))
         }
-        (
-            OrderState::Working { remaining },
-            OrderEvent::Filled { quantity },
-        ) => match remaining.get().checked_sub(quantity.get()) {
-            None => Err(ReplayError::QuantityExceedsRemainder),
-            Some(left) => match NonZeroU64::new(left) {
-                Some(remaining) => Ok(OrderState::Working { remaining }),
-                None => Ok(OrderState::Filled),
-            },
-        },
-        _ => Err(ReplayError::InvalidTransition),
+        (OrderState::Working(working), OrderEvent::Filled(event)) => {
+            Ok(working.apply(&event)?.into())
+        }
+        (OrderState::Draft(_), OrderEvent::Filled(_))
+        | (OrderState::Working(_), OrderEvent::Submitted(_))
+        | (OrderState::Filled, _) => Err(ReplayError::InvalidTransition),
     }
 }

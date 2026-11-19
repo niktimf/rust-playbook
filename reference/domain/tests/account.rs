@@ -8,7 +8,7 @@ use rust_playbook_reference_domain::value_types::{UserId, Username};
 #[test]
 fn active_account_can_be_blocked_with_a_reason_and_timestamp() {
     let user_id = UserId::try_from(42).expect("fixture user id is non-zero");
-    let username = Username::try_new("nikita".to_owned())
+    let username = Username::try_from("nikita".to_owned())
         .expect("fixture name is not blank");
     let mut sut = Account::new(user_id, username, Role::User);
     let blocked_at = SystemTime::UNIX_EPOCH;
@@ -36,7 +36,7 @@ fn active_account_can_be_blocked_with_a_reason_and_timestamp() {
 #[test]
 fn blocked_account_cannot_be_blocked_again() {
     let user_id = UserId::try_from(42).expect("fixture user id is non-zero");
-    let username = Username::try_new("nikita".to_owned())
+    let username = Username::try_from("nikita".to_owned())
         .expect("fixture name is not blank");
     let mut sut = Account::new(user_id, username, Role::User);
     sut.block(BlockReason::new("first".to_owned()), SystemTime::UNIX_EPOCH)

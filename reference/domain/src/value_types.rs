@@ -48,21 +48,28 @@ impl FromStr for UserId {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Username(String);
 
-impl Username {
-    /// Creates a username without changing the supplied text.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`UsernameError::Blank`] when the text contains only
-    /// whitespace.
-    pub fn try_new(value: String) -> Result<Self, UsernameError> {
+/// Keeps the text unchanged; text of whitespace only is refused.
+impl TryFrom<String> for Username {
+    type Error = UsernameError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
         if value.trim().is_empty() {
             return Err(UsernameError::Blank);
         }
 
         Ok(Self(value))
     }
+}
 
+impl FromStr for Username {
+    type Err = UsernameError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Self::try_from(value.to_owned())
+    }
+}
+
+impl Username {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
@@ -99,18 +106,18 @@ pub enum ListenPort {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Percentage(u8);
 
-impl Percentage {
-    /// Creates a percentage in the inclusive range `0..=100`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`PercentageError::OutOfRange`] for a value above `100`.
-    pub fn try_new(value: u8) -> Result<Self, PercentageError> {
+/// A percentage in the inclusive range `0..=100`.
+impl TryFrom<u8> for Percentage {
+    type Error = PercentageError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
         (value <= 100)
             .then_some(Self(value))
             .ok_or(PercentageError::OutOfRange(value))
     }
+}
 
+impl Percentage {
     /// Adds two percentages while preserving the valid range.
     ///
     /// # Errors
@@ -121,7 +128,7 @@ impl Percentage {
         self.0
             .checked_add(other.0)
             .ok_or(PercentageError::Overflow)
-            .and_then(Self::try_new)
+            .and_then(Self::try_from)
     }
 }
 
@@ -152,13 +159,12 @@ impl From<PathBuf> for ConfigPath {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UniqueTags(BTreeSet<String>);
 
-impl UniqueTags {
-    /// Creates an ordered collection containing no duplicate tags.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`DuplicateTag`] with the first repeated tag.
-    pub fn try_new(tags: Vec<String>) -> Result<Self, DuplicateTag> {
+/// An ordered collection without duplicates; the error names the first
+/// repeated tag.
+impl TryFrom<Vec<String>> for UniqueTags {
+    type Error = DuplicateTag;
+
+    fn try_from(tags: Vec<String>) -> Result<Self, Self::Error> {
         tags.into_iter()
             .try_fold(BTreeSet::new(), |mut unique, tag| {
                 if unique.contains(&tag) {
@@ -169,7 +175,9 @@ impl UniqueTags {
             })
             .map(Self)
     }
+}
 
+impl UniqueTags {
     pub fn iter(&self) -> impl Iterator<Item = &str> {
         self.into_iter()
     }

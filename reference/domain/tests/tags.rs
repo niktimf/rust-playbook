@@ -13,14 +13,14 @@ fn tags(values: &[&str]) -> Vec<String> {
 fn first_repeated_tag_is_reported() {
     let sut = tags(&["b", "a", "b", "a"]);
 
-    let result = UniqueTags::try_new(sut);
+    let result = UniqueTags::try_from(sut);
 
     assert_eq!(result, Err(DuplicateTag("b".to_owned())));
 }
 
 #[test]
 fn tags_are_visited_in_sorted_order() {
-    let sut = UniqueTags::try_new(tags(&["b", "a"]))
+    let sut = UniqueTags::try_from(tags(&["b", "a"]))
         .expect("fixture tags are unique");
 
     let visited: Vec<&str> = IntoIterator::into_iter(&sut).collect();

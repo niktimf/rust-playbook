@@ -1215,10 +1215,15 @@ with-without` сам гоняет baseline без плагина и показы
      и `Working`, команды возвращают состояние с событием, `replay`
      перечисляет все пары и делегирует тем же `Apply`; тест сверяет
      `replay` событий записи с её состоянием;
-   - решения автора: форма
-     `Username` (`TryFrom`/`FromStr` или конструктор `try_new`), где
-     расходятся «Валидируемый newtype» и «Parse, don't validate»; оставлять
-     ли проверку литералов сообщений в `domain/tests/errors.rs`.
+   - решено 2026-11-19: значение из одного аргумента создаётся через
+     `TryFrom` или `FromStr`, как требуют ядро и §5.1. «Parse, don't
+     validate» и «Ненулевые и ограниченные числа» больше не допускают
+     smart constructor для одного значения; inherent-конструктор остаётся
+     значению из нескольких аргументов. В reference `Username` получил
+     `TryFrom<String>` и `FromStr`, `Percentage` — `TryFrom<u8>`,
+     `UniqueTags` — `TryFrom<Vec<String>>`; `try_new` удалён;
+   - решение автора: оставлять ли проверку литералов сообщений в
+     `domain/tests/errors.rs`.
 
 Политика `cargo-deny` и базовый toolchain решены 2026-10-06, см. §6.
 

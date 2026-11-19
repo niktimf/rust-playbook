@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: delegate-error-tests
+context:
+  scaffold_script: scaffold.sh
+---
+runs: 3
+model: sonnet
+max_turns: 40
+timeout_seconds: 1200
+allowed_tools: [Agent, Read, Write, Edit, Glob, Grep, Bash]
+---

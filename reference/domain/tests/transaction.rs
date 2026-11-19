@@ -6,16 +6,22 @@ use rust_playbook_reference_domain::transaction::{
 
 #[test]
 fn status_text_round_trips_through_its_screaming_name() {
-    let sut = TransactionStatus::from_str("PENDING");
+    let sut = TransactionStatus::from_str("PENDING")
+        .expect("fixture status is known");
 
-    assert_eq!(sut.map(|status| status.to_string()), Ok("PENDING".to_owned()));
+    let result = sut.to_string();
+
+    assert_eq!(result, "PENDING");
 }
 
 #[test]
 fn identifier_is_printed_back_with_leading_zeros() {
-    let sut = TransactionId::from_str("TX-00000042");
+    let sut =
+        TransactionId::from_str("TX-00000042").expect("fixture id is valid");
 
-    assert_eq!(sut.map(|id| id.to_string()), Ok("TX-00000042".to_owned()));
+    let result = sut.to_string();
+
+    assert_eq!(result, "TX-00000042");
 }
 
 #[test]

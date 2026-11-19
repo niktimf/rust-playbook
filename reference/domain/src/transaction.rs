@@ -65,9 +65,9 @@ impl Display for TransactionId {
 
 #[derive(Debug, Eq, Error, PartialEq)]
 pub enum TransactionIdError {
-    #[error("expected the TX- prefix")]
+    #[error("expected the {prefix} prefix", prefix = TransactionId::PREFIX)]
     MissingPrefix,
-    #[error("expected eight digits")]
+    #[error("expected {digits} digits", digits = TransactionId::DIGITS)]
     WrongLength,
     #[error("expected only digits after the prefix")]
     NotDigits,

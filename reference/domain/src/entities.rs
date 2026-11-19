@@ -61,11 +61,6 @@ impl Account {
     }
 
     /// Tells in advance whether the account can be blocked.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`BlockAccountError::AlreadyBlocked`] if the account is already
-    /// blocked.
     pub const fn can_block(&self) -> Result<(), BlockAccountError> {
         match self.state {
             AccountState::Active => Ok(()),

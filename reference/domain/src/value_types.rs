@@ -111,13 +111,15 @@ impl TryFrom<u8> for Percentage {
     type Error = PercentageError;
 
     fn try_from(value: u8) -> Result<Self, Self::Error> {
-        (value <= 100)
+        (value <= Self::MAX)
             .then_some(Self(value))
             .ok_or(PercentageError::OutOfRange(value))
     }
 }
 
 impl Percentage {
+    const MAX: u8 = 100;
+
     /// Adds two percentages while preserving the valid range.
     ///
     /// # Errors
@@ -134,7 +136,7 @@ impl Percentage {
 
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum PercentageError {
-    #[error("percentage {0} is above 100")]
+    #[error("percentage {0} is above {max}", max = Percentage::MAX)]
     OutOfRange(u8),
     #[error("percentage addition overflowed")]
     Overflow,

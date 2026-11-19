@@ -99,9 +99,6 @@ pub enum Rejection {
 
 /// One check that an order may have to pass.
 pub trait Check {
-    /// # Errors
-    ///
-    /// The reason the check refuses `order`.
     fn check(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection>;
 }
 
@@ -338,10 +335,6 @@ impl Draft {
 
 impl Working {
     /// Fills part of the order: the new state and the event to store.
-    ///
-    /// # Errors
-    ///
-    /// [`OverFill`] when `quantity` is above what remains.
     pub fn fill(
         self,
         quantity: NonZeroU64,
@@ -387,10 +380,6 @@ impl From<OverFill> for ReplayError {
 /// Applies one stored event. Every pair of state and event is listed, so a
 /// new event or state does not compile until replay handles it; an allowed
 /// pair delegates to the same [`Apply`] as the write side.
-///
-/// # Errors
-///
-/// [`ReplayError`] when the history is one the order cannot have.
 pub fn replay(
     state: OrderState,
     event: OrderEvent,

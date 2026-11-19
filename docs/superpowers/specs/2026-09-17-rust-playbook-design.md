@@ -1222,8 +1222,13 @@ with-without` сам гоняет baseline без плагина и показы
      значению из нескольких аргументов. В reference `Username` получил
      `TryFrom<String>` и `FromStr`, `Percentage` — `TryFrom<u8>`,
      `UniqueTags` — `TryFrom<Vec<String>>`; `try_new` удалён;
-   - решение автора: оставлять ли проверку литералов сообщений в
-     `domain/tests/errors.rs`.
+   - решено 2026-11-19: `domain/tests/errors.rs` сверяет только
+     сообщения с подставленным полем (5 случаев) и `ParseIntError` как
+     source. Случаи, где expected дословно повторяет `#[error("...")]`
+     без полей, и проверка пустого source у ошибок без `#[source]`
+     удалены: это поведение `thiserror`, под исключение карточки «Цель и
+     выбор теста». Правило в карточку не добавлено; нужно ли оно, покажет
+     baseline-прогон кейса `delegate-error-tests`.
 
 Политика `cargo-deny` и базовый toolchain решены 2026-10-06, см. §6.
 

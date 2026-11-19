@@ -1,7 +1,6 @@
 //! One run: read the ledger, decide, store the new balance, report.
 
 use std::io::{self, Write as _};
-use std::process::ExitCode;
 
 use anyhow::Context as _;
 use rust_playbook_reference_domain::credits::{Decision, decide};
@@ -17,20 +16,6 @@ pub enum Outcome {
     Granted,
     /// The balance does not cover the request; the ledger is unchanged.
     Rejected,
-}
-
-impl Outcome {
-    /// Exit code of a rejected request; a failed run exits with 2.
-    const REJECTED_CODE: u8 = 1;
-}
-
-impl From<Outcome> for ExitCode {
-    fn from(outcome: Outcome) -> Self {
-        match outcome {
-            Outcome::Granted => Self::SUCCESS,
-            Outcome::Rejected => Self::from(Outcome::REJECTED_CODE),
-        }
-    }
 }
 
 /// Decides one request against the ledger and stores a granted balance.

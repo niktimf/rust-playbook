@@ -69,10 +69,6 @@ impl Ledger {
     }
 
     /// Writes the ledger to `path`, rows ordered by user.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`LedgerError`] when the file cannot be written.
     pub fn write(&self, path: &Path) -> Result<(), LedgerError> {
         let rows: Vec<Row> = self
             .0

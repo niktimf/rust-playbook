@@ -12,6 +12,8 @@ use tracing_subscriber::EnvFilter;
 use tracing_subscriber::filter::LevelFilter;
 
 fn main() -> ExitCode {
+    /// Exit code of a rejected request: the ledger is unchanged.
+    const REJECTED: u8 = 1;
     /// Exit code of a run that failed before reaching a decision.
     const FAILED: u8 = 2;
 
@@ -25,8 +27,10 @@ fn main() -> ExitCode {
         .with_writer(io::stderr)
         .init();
 
+    // Every exit code of the binary is chosen here.
     match app::run(&cli::Args::parse()) {
-        Ok(outcome) => outcome.into(),
+        Ok(app::Outcome::Granted) => ExitCode::SUCCESS,
+        Ok(app::Outcome::Rejected) => ExitCode::from(REJECTED),
         Err(error) => {
             tracing::error!(error = %format_args!("{error:#}"), "credits failed");
             ExitCode::from(FAILED)

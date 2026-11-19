@@ -15,13 +15,6 @@ use std::path::{Path, PathBuf};
 use syn::visit::{self, Visit};
 use syn::{Abi, Block, Expr, ImplItemFn, ItemFn, ItemMod, Signature, Stmt};
 
-/// The module of the wrappers. A wrapper is recognized by its module, not
-/// by its name alone: another module may have a function of the same name.
-const GUARD: &str = "guard";
-
-/// ABIs whose functions C or C++ can call; `extern` alone means "C".
-const C_ABIS: &[&str] = &["C", "C-unwind", "system", "system-unwind"];
-
 /// The functions with a C ABI in `source` whose body is not one call of a
 /// wrapper. Test modules are skipped: their callbacks never reach C.
 fn unguarded(source: &str) -> Vec<String> {
@@ -69,6 +62,9 @@ impl<'ast> Visit<'ast> for CAbiFunctions {
 }
 
 fn has_c_abi(abi: &Abi) -> bool {
+    /// ABIs whose functions C or C++ can call; `extern` alone means "C".
+    const C_ABIS: &[&str] = &["C", "C-unwind", "system", "system-unwind"];
+
     abi.name
         .as_ref()
         .is_none_or(|name| C_ABIS.contains(&name.value().as_str()))
@@ -96,6 +92,11 @@ fn binds_a_closure(statement: &Stmt) -> bool {
 }
 
 fn is_wrapper_call(statement: &Stmt) -> bool {
+    /// The module of the wrappers. A wrapper is recognized by its module,
+    /// not by its name alone: another module may have a function of the
+    /// same name.
+    const GUARD: &str = "guard";
+
     let Stmt::Expr(expression, _) = statement else {
         return false;
     };

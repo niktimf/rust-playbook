@@ -31,6 +31,8 @@
 
 #define ENGINE_ERR_TOO_SMALL 8
 
+#define ENGINE_ERR_TOO_LARGE 9
+
 /*
  Handle that the host owns between `engine_new` and `engine_free`.
  */

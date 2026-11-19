@@ -123,8 +123,10 @@ pub unsafe fn in_out<'a>(
             return Err(EngineError::TooSmall);
         }
         let output = checked(output, "output")?;
-        // SAFETY: non-null; `len` readable and writable bytes that nothing
-        // else accesses, as the caller guarantees.
+        fits_a_slice(len, "input")?;
+        // SAFETY: non-null, at most isize::MAX bytes; `len` readable and
+        // writable bytes that nothing else accesses, as the caller
+        // guarantees.
         return Ok(InOut::InPlace(unsafe {
             slice::from_raw_parts_mut(output.as_ptr(), len)
         }));
@@ -148,6 +150,19 @@ pub unsafe fn in_out<'a>(
     })
 }
 
+/// Refuses a length that no slice can cover: a slice spans at most
+/// `isize::MAX` bytes, and a host on a 32-bit target can allocate more.
+const fn fits_a_slice(
+    len: usize,
+    name: &'static str,
+) -> Result<(), EngineError> {
+    if len > isize::MAX.unsigned_abs() {
+        Err(EngineError::TooLarge(name))
+    } else {
+        Ok(())
+    }
+}
+
 /// A C input buffer as a slice.
 ///
 /// # Safety
@@ -163,9 +178,7 @@ unsafe fn input<'a>(
         return Ok(&[]);
     }
     let data = checked(data.cast_mut(), name)?;
-    if len > isize::MAX.unsigned_abs() {
-        return Err(EngineError::TooSmall);
-    }
+    fits_a_slice(len, name)?;
     // SAFETY: non-null, at most isize::MAX bytes, readable and unchanged
     // during `'a`, as the caller guarantees.
     Ok(unsafe { slice::from_raw_parts(data.as_ptr(), len) })
@@ -186,9 +199,7 @@ unsafe fn output_buffer<'a>(
         return Ok(&mut []);
     }
     let data = checked(data, name)?;
-    if capacity > isize::MAX.unsigned_abs() {
-        return Err(EngineError::TooSmall);
-    }
+    fits_a_slice(capacity, name)?;
     // SAFETY: non-null, at most isize::MAX bytes, writable and unaliased
     // during `'a`, as the caller guarantees.
     Ok(unsafe {
@@ -222,5 +233,30 @@ mod tests {
         let result = unsafe { output(misaligned, "matched") };
 
         assert!(matches!(result, Err(EngineError::Misaligned("matched"))));
+    }
+
+    #[test]
+    fn input_longer_than_a_slice_is_refused_as_too_large() {
+        let byte = 0_u8;
+
+        // SAFETY: the length check fails before a slice is created, so no
+        // byte past `byte` is read.
+        let result = unsafe { input(&raw const byte, usize::MAX, "input") };
+
+        assert!(matches!(result, Err(EngineError::TooLarge("input"))));
+    }
+
+    #[test]
+    fn in_place_buffer_longer_than_a_slice_is_refused() {
+        let mut byte = 0_u8;
+        let buffer = &raw mut byte;
+
+        // SAFETY: the length check fails before a slice is created, so no
+        // byte past `byte` is touched.
+        let result = unsafe {
+            in_out(buffer.cast_const(), usize::MAX, buffer, usize::MAX)
+        };
+
+        assert!(matches!(result, Err(EngineError::TooLarge("input"))));
     }
 }

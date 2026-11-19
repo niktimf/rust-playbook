@@ -93,11 +93,12 @@ mod tests {
     use super::*;
 
     fn rules(suffixes: &[&CStr]) -> Rules {
-        let mut rules = Rules::default();
-        for suffix in suffixes {
-            rules.add(suffix).unwrap();
-        }
-        rules
+        suffixes
+            .iter()
+            .try_fold(Rules::default(), |mut rules, suffix| {
+                rules.add(suffix).map(|()| rules)
+            })
+            .unwrap()
     }
 
     #[test]

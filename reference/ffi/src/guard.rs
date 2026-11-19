@@ -83,16 +83,18 @@ pub unsafe fn visit<'r>(
         // Nowhere to report: the host passed back a context it did not get.
         return;
     };
-    let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
+    // The failure is recorded inside `catch_unwind` too: dropping an error
+    // that the visit already holds may panic.
+    let caught = panic::catch_unwind(AssertUnwindSafe(|| {
         // SAFETY: null or NUL-terminated during the call, as the caller
         // guarantees.
-        let name = unsafe { raw::c_str(name, "entry name") }?;
-        body(&mut *visit, name);
-        Ok(())
-    }))
-    .unwrap_or(Err(EngineError::CallbackPanicked));
-    if let Err(error) = outcome {
-        visit.fail(error);
+        match unsafe { raw::c_str(name, "entry name") } {
+            Ok(name) => body(&mut *visit, name),
+            Err(error) => visit.fail(error),
+        }
+    }));
+    if caught.is_err() {
+        visit.fail(EngineError::CallbackPanicked);
     }
 }
 
@@ -112,21 +114,53 @@ mod tests {
     use super::*;
     use crate::status::{ENGINE_ERR_NULL, ENGINE_ERR_POISONED};
 
+    /// A handle whose mutex a panicking call has poisoned.
+    fn poisoned_engine() -> *mut Engine {
+        let engine = create(Engine::default);
+        // SAFETY: a live handle from `create`.
+        unsafe { call(engine, |_| panic!("bug in a call")) };
+        engine
+    }
+
     #[test]
-    fn panic_in_a_call_poisons_the_handle_but_not_its_release() {
+    fn panic_in_a_call_returns_the_panic_code() {
         let engine = create(Engine::default);
 
         // SAFETY: a live handle from `create`.
-        let panicked = unsafe { call(engine, |_| panic!("bug in a call")) };
-        // SAFETY: as above.
-        let after = unsafe { call(engine, |_| Ok(())) };
-        // SAFETY: from `create`, freed once after its last call.
-        let freed = unsafe { free(engine) };
+        let code = unsafe { call(engine, |_| panic!("bug in a call")) };
 
-        assert_eq!(
-            (panicked, after, freed),
-            (ENGINE_ERR_PANIC, ENGINE_ERR_POISONED, ENGINE_OK)
-        );
+        assert_eq!(code, ENGINE_ERR_PANIC);
+        // SAFETY: from `create`, freed once after its last call.
+        unsafe { free(engine) };
+    }
+
+    #[test]
+    fn call_after_a_panic_gets_the_poisoned_code() {
+        let engine = poisoned_engine();
+
+        // SAFETY: a live handle from `create`.
+        let code = unsafe { call(engine, |_| Ok(())) };
+
+        assert_eq!(code, ENGINE_ERR_POISONED);
+        // SAFETY: from `create`, freed once after its last call.
+        unsafe { free(engine) };
+    }
+
+    #[test]
+    fn poisoned_handle_is_still_released() {
+        let engine = poisoned_engine();
+
+        // SAFETY: from `create`, freed once after its last call.
+        let code = unsafe { free(engine) };
+
+        assert_eq!(code, ENGINE_OK);
+    }
+
+    #[test]
+    fn panic_in_an_export_without_a_handle_returns_the_panic_code() {
+        let code = run(|| panic!("bug in an export"));
+
+        assert_eq!(code, ENGINE_ERR_PANIC);
     }
 
     #[test]

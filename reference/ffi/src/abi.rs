@@ -195,9 +195,6 @@ mod tests {
     /// The entries of the test host.
     const ENTRIES: [&CStr; 3] = [c"/bin/sh", c"/usr/bin/top", c"/opt/a.exe"];
 
-    /// A host error code that the engine does not know.
-    const HOST_FAILURE: c_int = 7;
-
     unsafe extern "C" fn list_entries(
         _host: *mut c_void,
         visit: EntryVisitor,
@@ -216,6 +213,9 @@ mod tests {
         _visit: EntryVisitor,
         _ctx: *mut c_void,
     ) -> c_int {
+        /// A host error code that the engine does not know.
+        const HOST_FAILURE: c_int = 7;
+
         HOST_FAILURE
     }
 

@@ -338,7 +338,7 @@ mod tests {
         let (code, written) =
             fold(name.as_ptr(), name.len(), output.as_mut_ptr(), output.len());
 
-        assert_eq!((code, written), (ENGINE_OK, name.len()));
+        assert_eq!((code, written), (ENGINE_OK, 12));
         assert_eq!(&output[..written], b"c:/tmp/a.exe");
     }
 

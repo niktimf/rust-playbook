@@ -13,24 +13,56 @@
  */
 #define HOST_OK 0
 
+/*
+ The call succeeded.
+ */
 #define ENGINE_OK 0
 
+/*
+ A pointer argument is null.
+ */
 #define ENGINE_ERR_NULL 1
 
+/*
+ A pointer argument is not aligned for its type.
+ */
 #define ENGINE_ERR_MISALIGNED 2
 
+/*
+ The rule is empty or not UTF-8.
+ */
 #define ENGINE_ERR_INVALID_RULE 3
 
+/*
+ The host enumeration returned a code other than `HOST_OK`.
+ */
 #define ENGINE_ERR_HOST 4
 
+/*
+ An earlier call panicked while it held the engine. Every later call on
+ this engine returns this code; only `engine_free` still works.
+ */
 #define ENGINE_ERR_POISONED 5
 
+/*
+ A callback panicked; the panic did not cross the C ABI.
+ */
 #define ENGINE_ERR_PANIC 6
 
+/*
+ The input and output buffers overlap without being the same buffer.
+ */
 #define ENGINE_ERR_OVERLAP 7
 
+/*
+ The output buffer is smaller than the result.
+ */
 #define ENGINE_ERR_TOO_SMALL 8
 
+/*
+ A buffer is longer than a slice can cover, or more names matched than
+ `size_t` can count.
+ */
 #define ENGINE_ERR_TOO_LARGE 9
 
 /*

@@ -51,7 +51,10 @@ impl<'r> Visit<'r> {
 
     pub fn record(&mut self, name: &CStr) {
         if self.rules.matches(name.to_bytes()) {
-            self.matched += 1;
+            match self.matched.checked_add(1) {
+                Some(matched) => self.matched = matched,
+                None => self.fail(EngineError::TooManyMatches),
+            }
         }
     }
 
@@ -91,6 +94,18 @@ pub fn fold_case(buffers: InOut<'_>) -> Result<usize, EngineError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn match_count_overflow_fails_the_scan_with_its_own_error() {
+        let mut rules = Rules::default();
+        rules.add(c".exe").expect("the rule is valid");
+        let mut sut = Visit::new(&rules);
+        sut.matched = usize::MAX;
+
+        sut.record(c"/opt/a.exe");
+
+        assert!(matches!(sut.finish(), Err(EngineError::TooManyMatches)));
+    }
 
     fn rules(suffixes: &[&CStr]) -> Rules {
         suffixes

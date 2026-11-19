@@ -1193,10 +1193,16 @@ with-without` сам гоняет baseline без плагина и показы
    `block()`, коды выхода `cli` в одном месте, проверка длины в ветке
    работы на месте `in_out` с кодом `ENGINE_ERR_TOO_LARGE`, перевод ошибки
    внутри `catch_unwind` в `guard::visit`, тесты обёрток. Открыто:
-   - мелочи: константы вместо литералов в сообщениях ошибок, шаблонные
-     `# Errors`, `DuplicateUser` без id, фабрики и форма act в тестах
-     `domain` и `ffi`, `checked_add` в `Visit::record`, описания кодов в
-     `status.rs`, вычисления в литерале `ffi` (`raw.rs`);
+   - мелочи сделаны 2026-11-19, по коммиту на крейт: `Percentage::MAX` и
+     константы `TransactionId` в сообщениях, шаблонные `# Errors` удалены,
+     `DuplicateUser(UserId)` из `try_fold` с black-box тестом, фабрика в
+     `account.rs`, один act в `transaction.rs`, `checked_add` в
+     `Visit::record` с `TooManyMatches` на коде `ENGINE_ERR_TOO_LARGE`,
+     описания кодов в `status.rs` и `engine.h`, `let` вместо `unsafe` в
+     литерале `raw.rs`, expected `12` в тесте `fold_case`. Открыто: тесты
+     перебора в `abi.rs` берут записи из общей `ENTRIES`, и `2` в
+     `assert_eq!(matched, 2)` не видно из теста; правка — передавать
+     записи через `host`;
    - решено 2026-11-19: перебор хоста больше не идёт под замком `Engine`.
      Состояние лежит в `Mutex<Arc<Rules>>`, `engine_scan` берёт снимок под
      замком и вызывает хоста без него (новая обёртка `guard::read`),

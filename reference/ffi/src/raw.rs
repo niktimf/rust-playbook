@@ -127,9 +127,8 @@ pub unsafe fn in_out<'a>(
         // SAFETY: non-null, at most isize::MAX bytes; `len` readable and
         // writable bytes that nothing else accesses, as the caller
         // guarantees.
-        return Ok(InOut::InPlace(unsafe {
-            slice::from_raw_parts_mut(output.as_ptr(), len)
-        }));
+        let output = unsafe { slice::from_raw_parts_mut(output.as_ptr(), len) };
+        return Ok(InOut::InPlace(output));
     }
     let overlap = len > 0
         && capacity > 0

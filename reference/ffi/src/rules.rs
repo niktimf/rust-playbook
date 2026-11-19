@@ -7,7 +7,7 @@ use crate::raw::InOut;
 use crate::status::EngineError;
 
 /// The rules of an engine.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Rules {
     suffixes: Vec<Vec<u8>>,
 }

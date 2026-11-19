@@ -99,11 +99,19 @@ handle.
 Освобождение идёт через свою обёртку (`guard::free`) без этой проверки:
 отравленный handle тоже освобождается.
 
+Код хоста (перебор с callback-ами) вызывается без замка. Состояние лежит в
+`Mutex<Arc<_>>`: чтение берёт под замком снимок `Arc::clone` и отпускает
+замок, изменение идёт через `Arc::make_mut` и копирует состояние, только
+пока снимок у кого-то есть. Тогда callback хоста может вызвать функцию с тем
+же handle, а другие потоки не ждут перебора.
+
 ```rust
 pub struct Engine {
-    /// A std `Mutex` on purpose: a panic under the lock poisons it, and
-    /// later calls refuse rules that may be half-changed.
-    rules: Mutex<Rules>,
+    /// The lock guards which version of the rules is current; a scan runs
+    /// the host with a snapshot, without the lock. A std `Mutex` on purpose:
+    /// a panic in a change poisons it, and later calls refuse rules that may
+    /// be half-changed.
+    rules: Mutex<Arc<Rules>>,
 }
 ```
 
@@ -115,9 +123,9 @@ pub struct Engine {
 не даёт работать с наполовину изменённым состоянием.
 
 **Эталон:** [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs)
-(`Engine`),
+(`Engine`, `engine_scan`),
 [`reference/ffi/src/guard.rs`](../../../reference/ffi/src/guard.rs) (`call`,
-`free`).
+`read`, `free`).
 
 ## Обёртка с сырым указателем — `unsafe fn`
 

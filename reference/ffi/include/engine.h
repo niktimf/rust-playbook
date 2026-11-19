@@ -98,7 +98,9 @@ int engine_clear_rules(struct Engine *engine);
  `engine` is null or a live handle from `engine_new`. `matched` is null or
  valid for writing one value. `for_each_entry` is null or calls `visit`
  only before it returns, with `ctx` and a name that is null or
- NUL-terminated; it does not unwind and does not call this engine.
+ NUL-terminated; it does not unwind and does not free this engine. It may
+ call this engine otherwise: the scan uses the rules it started with, and
+ rules added or cleared meanwhile apply from the next scan.
  */
 int engine_scan(struct Engine *engine, ForEachEntry for_each_entry, void *host, size_t *matched);
 

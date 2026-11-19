@@ -3,7 +3,7 @@
 //! `guard`.
 
 use std::ffi::{c_char, c_int, c_void};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::guard;
 use crate::raw;
@@ -13,13 +13,20 @@ use crate::status::EngineError;
 /// Handle that the host owns between `engine_new` and `engine_free`.
 #[derive(Debug, Default)]
 pub struct Engine {
-    /// A std `Mutex` on purpose: a panic under the lock poisons it, and
-    /// later calls refuse rules that may be half-changed.
-    rules: Mutex<Rules>,
+    /// The lock guards which version of the rules is current, not the rules
+    /// themselves. A scan clones the `Arc` and runs the host without the
+    /// lock, so the host may call the engine from its callback and other
+    /// threads do not wait for its enumeration; a change copies the rules
+    /// only while a scan holds them. A std `Mutex` on purpose: a panic in a
+    /// change poisons it, and later calls refuse rules that may be
+    /// half-changed.
+    rules: Mutex<Arc<Rules>>,
 }
 
 impl Engine {
-    pub(crate) fn lock(&self) -> Result<MutexGuard<'_, Rules>, EngineError> {
+    pub(crate) fn lock(
+        &self,
+    ) -> Result<MutexGuard<'_, Arc<Rules>>, EngineError> {
         #[expect(
             clippy::map_err_ignore,
             reason = "PoisonError carries only the guard; the variant names the cause"
@@ -114,7 +121,9 @@ pub unsafe extern "C" fn engine_clear_rules(engine: *mut Engine) -> c_int {
 /// `engine` is null or a live handle from `engine_new`. `matched` is null or
 /// valid for writing one value. `for_each_entry` is null or calls `visit`
 /// only before it returns, with `ctx` and a name that is null or
-/// NUL-terminated; it does not unwind and does not call this engine.
+/// NUL-terminated; it does not unwind and does not free this engine. It may
+/// call this engine otherwise: the scan uses the rules it started with, and
+/// rules added or cleared meanwhile apply from the next scan.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_scan(
     engine: *mut Engine,
@@ -122,7 +131,7 @@ pub unsafe extern "C" fn engine_scan(
     host: *mut c_void,
     matched: *mut usize,
 ) -> c_int {
-    let scan = |rules: &mut Rules| {
+    let scan = |rules: &Rules| {
         // SAFETY: `matched` is null or writable, as the caller guarantees.
         let matched = unsafe { raw::output(matched, "matched") }?;
         let for_each_entry =
@@ -140,7 +149,7 @@ pub unsafe extern "C" fn engine_scan(
         Ok(())
     };
     // SAFETY: `engine` is null or live, as the caller guarantees.
-    unsafe { guard::call(engine, scan) }
+    unsafe { guard::read(engine, scan) }
 }
 
 /// Writes `name` with its ASCII letters lowercased to `output` and its
@@ -228,6 +237,39 @@ mod tests {
         // allowed.
         unsafe { visit(ctx, ptr::null()) };
         HOST_OK
+    }
+
+    /// A host that adds the rule `.exe` to the engine from inside its
+    /// enumeration and then lists [`ENTRIES`]. `host` is the engine itself.
+    unsafe extern "C" fn add_rule_then_list(
+        host: *mut c_void,
+        visit: EntryVisitor,
+        ctx: *mut c_void,
+    ) -> c_int {
+        // SAFETY: `host` is the live engine that the test passed to
+        // `engine_scan`; the rule is NUL-terminated.
+        let code = unsafe { engine_add_rule(host.cast(), c".exe".as_ptr()) };
+        if code != ENGINE_OK {
+            return code;
+        }
+        // SAFETY: `visit` and `ctx` come from `engine_scan`.
+        unsafe { list_entries(host, visit, ctx) }
+    }
+
+    /// Scans with [`add_rule_then_list`], which calls the engine back.
+    fn scan_adding_a_rule(engine: *mut Engine) -> (c_int, usize) {
+        let mut matched = 0;
+        // SAFETY: live handle, passed as `host` too; writable output; the
+        // host keeps the contract of `engine_scan`.
+        let code = unsafe {
+            engine_scan(
+                engine,
+                Some(add_rule_then_list),
+                engine.cast(),
+                &raw mut matched,
+            )
+        };
+        (code, matched)
     }
 
     fn engine_with(rules: &[&CStr]) -> *mut Engine {
@@ -359,6 +401,27 @@ mod tests {
     #[test]
     fn scan_counts_the_entries_that_match_a_rule() {
         let engine = engine_with(&[c"/sh", c".exe"]);
+
+        let matched = scan_matched(engine);
+
+        assert_eq!(matched, 2);
+        free(engine);
+    }
+
+    #[test]
+    fn host_may_add_a_rule_while_it_enumerates() {
+        let engine = engine_with(&[c"/sh"]);
+
+        let outcome = scan_adding_a_rule(engine);
+
+        assert_eq!(outcome, (ENGINE_OK, 1));
+        free(engine);
+    }
+
+    #[test]
+    fn rule_added_during_a_scan_applies_from_the_next_scan() {
+        let engine = engine_with(&[c"/sh"]);
+        scan_adding_a_rule(engine);
 
         let matched = scan_matched(engine);
 

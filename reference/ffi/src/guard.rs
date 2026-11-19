@@ -9,6 +9,7 @@
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::panic::{self, AssertUnwindSafe};
 use std::ptr;
+use std::sync::Arc;
 
 use crate::abi::Engine;
 use crate::raw;
@@ -21,8 +22,8 @@ pub fn create<T>(new: impl FnOnce() -> T) -> *mut T {
         .unwrap_or(ptr::null_mut())
 }
 
-/// Runs an exported call on the rules of a handle. A panic under the lock
-/// poisons the mutex, and later calls get `ENGINE_ERR_POISONED`.
+/// Runs an exported call that changes the rules of a handle. A panic under
+/// the lock poisons the mutex, and later calls get `ENGINE_ERR_POISONED`.
 ///
 /// # Safety
 ///
@@ -34,9 +35,28 @@ pub unsafe fn call(
     run(|| {
         // SAFETY: null, misaligned or live, as the caller guarantees. The
         // handle is only shared: the host may call from several threads,
-        // and the mutex serializes the rules.
+        // and the mutex serializes the changes.
         let engine = unsafe { raw::shared(engine, "engine") }?;
-        body(&mut *engine.lock()?)
+        body(Arc::make_mut(&mut *engine.lock()?))
+    })
+}
+
+/// Runs an exported call that only reads the rules of a handle. It takes a
+/// snapshot under the lock and runs `body` without it: `body` may call the
+/// host, and the host may call the engine back.
+///
+/// # Safety
+///
+/// `engine` is null, misaligned, or a live handle from `engine_new`.
+pub unsafe fn read(
+    engine: *mut Engine,
+    body: impl FnOnce(&Rules) -> Result<(), EngineError>,
+) -> c_int {
+    run(|| {
+        // SAFETY: null, misaligned or live, as the caller guarantees.
+        let engine = unsafe { raw::shared(engine, "engine") }?;
+        let snapshot = Arc::clone(&*engine.lock()?);
+        body(&snapshot)
     })
 }
 

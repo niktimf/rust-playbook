@@ -42,7 +42,15 @@ fn blocked_account_cannot_be_blocked_again() {
     sut.block(BlockReason::new("first".to_owned()), SystemTime::UNIX_EPOCH)
         .expect("an active account can be blocked");
 
-    let result = sut.can_block();
+    let result = sut
+        .block(BlockReason::new("second".to_owned()), SystemTime::UNIX_EPOCH);
 
     assert_eq!(result, Err(BlockAccountError::AlreadyBlocked));
+    assert_eq!(
+        sut.state(),
+        &AccountState::Blocked {
+            reason: BlockReason::new("first".to_owned()),
+            blocked_at: SystemTime::UNIX_EPOCH,
+        }
+    );
 }

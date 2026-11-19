@@ -3,6 +3,7 @@ use std::num::{NonZeroU16, NonZeroU64, NonZeroUsize, ParseIntError};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
+use rust_decimal::Decimal;
 use secrecy::{ExposeSecret, SecretString};
 use thiserror::Error;
 
@@ -158,18 +159,30 @@ impl UniqueTags {
     ///
     /// Returns [`DuplicateTag`] with the first repeated tag.
     pub fn try_new(tags: Vec<String>) -> Result<Self, DuplicateTag> {
-        let mut unique = BTreeSet::new();
-
-        for tag in tags {
-            if !unique.insert(tag.clone()) {
-                return Err(DuplicateTag(tag));
-            }
-        }
-
-        Ok(Self(unique))
+        tags.into_iter()
+            .try_fold(BTreeSet::new(), |mut unique, tag| {
+                if unique.contains(&tag) {
+                    return Err(DuplicateTag(tag));
+                }
+                unique.insert(tag);
+                Ok(unique)
+            })
+            .map(Self)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &str> {
+        self.into_iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a UniqueTags {
+    type Item = &'a str;
+    type IntoIter = std::iter::Map<
+        std::collections::btree_set::Iter<'a, String>,
+        fn(&'a String) -> &'a str,
+    >;
+
+    fn into_iter(self) -> Self::IntoIter {
         self.0.iter().map(String::as_str)
     }
 }
@@ -177,6 +190,35 @@ impl UniqueTags {
 #[derive(Clone, Debug, Eq, Error, PartialEq)]
 #[error("duplicate tag: {0}")]
 pub struct DuplicateTag(pub String);
+
+/// Price of one unit: an exact decimal amount above zero.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Price(Decimal);
+
+impl Price {
+    #[must_use]
+    pub const fn get(self) -> Decimal {
+        self.0
+    }
+}
+
+impl TryFrom<Decimal> for Price {
+    type Error = PriceError;
+
+    fn try_from(amount: Decimal) -> Result<Self, Self::Error> {
+        if amount > Decimal::ZERO {
+            Ok(Self(amount))
+        } else {
+            Err(PriceError::NotPositive(amount))
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum PriceError {
+    #[error("price {0} is not positive")]
+    NotPositive(Decimal),
+}
 
 /// API token. `SecretString` prints `[REDACTED]` in `Debug`, has no
 /// `Display`, and wipes the value from memory on drop, so the newtype only

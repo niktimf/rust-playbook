@@ -45,11 +45,11 @@ impl Stock {
     fn availability<'a>(
         &self,
         line: &'a OrderLine,
-    ) -> Result<Availability<'a>, UnknownSku> {
+    ) -> Result<Availability<'a>, CheckError> {
         self.0
             .get(&line.sku)
             .map(|&available| Availability { line, available })
-            .ok_or_else(|| UnknownSku(line.sku.clone()))
+            .ok_or_else(|| CheckError::UnknownSku(line.sku.clone()))
     }
 }
 
@@ -84,14 +84,18 @@ impl Order {
     ///
     /// # Errors
     ///
-    /// Returns [`UnknownSku`] for the first SKU that the stock does not list.
-    pub fn check(&self, stock: &Stock) -> Result<Summary, UnknownSku> {
+    /// Returns [`CheckError::UnknownSku`] for the first SKU that the stock
+    /// does not list.
+    pub fn check(&self, stock: &Stock) -> Result<Summary, CheckError> {
         let lines = self
             .0
             .iter()
             .map(|line| stock.availability(line))
             .collect::<Result<Vec<_>, _>>()?;
-        let total = lines.iter().map(|a| a.line.quantity).sum();
+        let total = lines
+            .iter()
+            .try_fold(0_u64, |total, a| total.checked_add(a.line.quantity))
+            .ok_or(CheckError::TotalOverflow)?;
         let short = lines
             .iter()
             .filter(|a| a.is_short())
@@ -101,6 +105,11 @@ impl Order {
     }
 }
 
+/// The order cannot be checked against the stock.
 #[derive(Debug, Eq, Error, PartialEq)]
-#[error("unknown SKU {0}")]
-pub struct UnknownSku(pub Sku);
+pub enum CheckError {
+    #[error("unknown SKU {0}")]
+    UnknownSku(Sku),
+    #[error("order total is too large")]
+    TotalOverflow,
+}

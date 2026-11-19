@@ -19,6 +19,13 @@ fn identifier_is_printed_back_with_leading_zeros() {
 }
 
 #[test]
+fn identifier_with_a_sign_before_the_digits_is_rejected() {
+    let sut = TransactionId::from_str("TX-+1234567");
+
+    assert_eq!(sut, Err(TransactionIdError::NotDigits));
+}
+
+#[test]
 fn identifier_of_zeros_is_rejected() {
     let sut = TransactionId::from_str("TX-00000000");
 

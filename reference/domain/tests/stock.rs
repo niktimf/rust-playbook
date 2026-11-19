@@ -1,5 +1,5 @@
 use rust_playbook_reference_domain::stock::{
-    Order, OrderLine, Sku, Stock, Summary, UnknownSku,
+    CheckError, Order, OrderLine, Sku, Stock, Summary,
 };
 
 /// Stock with the given level of each SKU. A test names every level its
@@ -42,5 +42,20 @@ fn order_with_an_sku_missing_from_the_stock_is_rejected() {
 
     let summary = sut.check(&stock);
 
-    assert_eq!(summary, Err(UnknownSku(Sku::from("plum"))));
+    assert_eq!(summary, Err(CheckError::UnknownSku(Sku::from("plum"))));
+}
+
+#[test]
+fn order_whose_total_does_not_fit_in_u64_is_rejected() {
+    let stock = stock_with([("apple", u64::MAX), ("pear", 1)]);
+    let sut: Order = [
+        OrderLine::new(Sku::from("apple"), u64::MAX),
+        OrderLine::new(Sku::from("pear"), 1),
+    ]
+    .into_iter()
+    .collect();
+
+    let summary = sut.check(&stock);
+
+    assert_eq!(summary, Err(CheckError::TotalOverflow));
 }

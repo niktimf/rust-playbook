@@ -7,10 +7,14 @@ use std::error::Error;
 use std::num::ParseIntError;
 
 use rstest::rstest;
-use rust_playbook_reference_domain::stock::{Sku, UnknownSku};
+use rust_decimal::Decimal;
+use rust_playbook_reference_domain::advanced::{ReplayError, ValidationError};
+use rust_playbook_reference_domain::entities::BlockAccountError;
+use rust_playbook_reference_domain::stock::{CheckError, Sku};
 use rust_playbook_reference_domain::transaction::TransactionIdError;
 use rust_playbook_reference_domain::value_types::{
-    DuplicateTag, PercentageError, UserIdError, UsernameError, ZeroWorkers,
+    DuplicateTag, PercentageError, PriceError, UserIdError, UsernameError,
+    ZeroWorkers,
 };
 
 fn parse_error() -> ParseIntError {
@@ -40,7 +44,34 @@ fn parse_error() -> ParseIntError {
     Box::new(DuplicateTag("rust".to_owned())),
     "duplicate tag: rust"
 )]
-#[case::unknown_sku(Box::new(UnknownSku(Sku::from("A-1"))), "unknown SKU A-1")]
+#[case::unknown_sku(
+    Box::new(CheckError::UnknownSku(Sku::from("A-1"))),
+    "unknown SKU A-1"
+)]
+#[case::order_total_too_large(
+    Box::new(CheckError::TotalOverflow),
+    "order total is too large"
+)]
+#[case::price_not_positive(
+    Box::new(PriceError::NotPositive(Decimal::ZERO)),
+    "price 0 is not positive"
+)]
+#[case::account_already_blocked(
+    Box::new(BlockAccountError::AlreadyBlocked),
+    "account is already blocked"
+)]
+#[case::zero_order_quantity(
+    Box::new(ValidationError::ZeroQuantity),
+    "order quantity must be non-zero"
+)]
+#[case::event_not_for_this_state(
+    Box::new(ReplayError::InvalidTransition),
+    "event does not apply to the order state"
+)]
+#[case::fill_above_the_remainder(
+    Box::new(ReplayError::QuantityExceedsRemainder),
+    "fill exceeds the remaining quantity"
+)]
 #[case::missing_transaction_prefix(
     Box::new(TransactionIdError::MissingPrefix),
     "expected the TX- prefix"
@@ -49,9 +80,9 @@ fn parse_error() -> ParseIntError {
     Box::new(TransactionIdError::WrongLength),
     "expected eight digits"
 )]
-#[case::transaction_digits_not_a_number(
-    Box::new(TransactionIdError::NotANumber(parse_error())),
-    "digits are not a number"
+#[case::transaction_id_not_digits(
+    Box::new(TransactionIdError::NotDigits),
+    "expected only digits after the prefix"
 )]
 #[case::zero_transaction_id(
     Box::new(TransactionIdError::Zero),
@@ -70,9 +101,6 @@ fn error_message_names_the_broken_rule(
 #[case::user_id_not_an_integer(Box::new(UserIdError::NotAnInteger(
     parse_error()
 )))]
-#[case::transaction_digits_not_a_number(Box::new(
-    TransactionIdError::NotANumber(parse_error())
-))]
 fn number_parse_failure_keeps_the_integer_error_as_source(
     #[case] sut: Box<dyn Error>,
 ) {

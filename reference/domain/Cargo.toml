@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 secrecy = "0.10.3"
 strum = { version = "0.27", features = ["derive"] }
+rust_decimal = { version = "1.43", default-features = false, features = ["std"] }
 thiserror = "2.0"
 
 [dev-dependencies]

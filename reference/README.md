@@ -9,9 +9,11 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
     `src/contracts.rs`, `src/advanced.rs`, `src/transaction.rs`,
     `src/stock.rs`.
   - rust-testing: `tests/account.rs`, `tests/stock.rs`, `tests/credits.rs`,
-    `tests/errors.rs` (параметризованные случаи на rstest).
+    `tests/orders.rs`, `tests/tags.rs`, `tests/errors.rs` (параметризованные
+    случаи на rstest).
   - rust-dependency-selection: `src/transaction.rs` (strum), ошибки через
-    thiserror в `src/value_types.rs`, `src/stock.rs`, `src/transaction.rs`.
+    thiserror во всех модулях `src/`, `Price` над `rust_decimal::Decimal` в
+    `src/value_types.rs`.
   - rust-application-architecture: `src/credits.rs` (решение `decide`),
     `clippy.toml` и `deny.toml` (карточки «Границы крейтов» и
     «Архитектурные ограничения»).

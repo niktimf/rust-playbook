@@ -1,5 +1,9 @@
 use std::fmt;
+use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
+use std::num::NonZeroU64;
+
+use thiserror::Error;
 
 pub struct Id<Tag> {
     raw: u64,
@@ -26,6 +30,22 @@ impl<Tag> Copy for Id<Tag> {}
 impl<Tag> Clone for Id<Tag> {
     fn clone(&self) -> Self {
         *self
+    }
+}
+
+// Written by hand: a derive would demand the same trait from `Tag`, a
+// marker type that never has a value.
+impl<Tag> PartialEq for Id<Tag> {
+    fn eq(&self, other: &Self) -> bool {
+        self.raw == other.raw
+    }
+}
+
+impl<Tag> Eq for Id<Tag> {}
+
+impl<Tag> Hash for Id<Tag> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.raw.hash(state);
     }
 }
 
@@ -96,27 +116,30 @@ impl Valid<(Parsed, RiskChecked)> {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum ValidationError {
+    #[error("order quantity must be non-zero")]
     ZeroQuantity,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OrderState {
     Draft,
-    Working { remaining: u64 },
+    Working { remaining: NonZeroU64 },
     Filled,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OrderEvent {
-    Submitted { quantity: u64 },
-    Filled { quantity: u64 },
+    Submitted { quantity: NonZeroU64 },
+    Filled { quantity: NonZeroU64 },
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum ReplayError {
+    #[error("event does not apply to the order state")]
     InvalidTransition,
+    #[error("fill exceeds the remaining quantity")]
     QuantityExceedsRemainder,
 }
 
@@ -131,9 +154,7 @@ pub const fn replay(
     event: OrderEvent,
 ) -> Result<OrderState, ReplayError> {
     match (state, event) {
-        (OrderState::Draft, OrderEvent::Submitted { quantity })
-            if quantity > 0 =>
-        {
+        (OrderState::Draft, OrderEvent::Submitted { quantity }) => {
             Ok(OrderState::Working {
                 remaining: quantity,
             })
@@ -141,16 +162,13 @@ pub const fn replay(
         (
             OrderState::Working { remaining },
             OrderEvent::Filled { quantity },
-        ) if quantity < remaining => Ok(OrderState::Working {
-            remaining: remaining - quantity,
-        }),
-        (
-            OrderState::Working { remaining },
-            OrderEvent::Filled { quantity },
-        ) if quantity == remaining => Ok(OrderState::Filled),
-        (OrderState::Working { .. }, OrderEvent::Filled { .. }) => {
-            Err(ReplayError::QuantityExceedsRemainder)
-        }
+        ) => match remaining.get().checked_sub(quantity.get()) {
+            None => Err(ReplayError::QuantityExceedsRemainder),
+            Some(left) => match NonZeroU64::new(left) {
+                Some(remaining) => Ok(OrderState::Working { remaining }),
+                None => Ok(OrderState::Filled),
+            },
+        },
         _ => Err(ReplayError::InvalidTransition),
     }
 }

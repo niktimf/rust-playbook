@@ -1,7 +1,10 @@
 use std::convert::Infallible;
+use std::num::NonZeroU64;
 use std::time::SystemTime;
 
-use crate::value_types::{UserId, Username};
+use thiserror::Error;
+
+use crate::value_types::{Price, UserId, Username};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Role {
@@ -116,21 +119,17 @@ impl Account {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum BlockAccountError {
+    #[error("account is already blocked")]
     AlreadyBlocked,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OrderKind {
     Market,
-    Limit {
-        price_in_cents: u64,
-    },
-    StopLimit {
-        stop_in_cents: u64,
-        limit_in_cents: u64,
-    },
+    Limit { price: Price },
+    StopLimit { stop: Price, limit: Price },
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -163,12 +162,12 @@ impl std::str::FromStr for RawLabel {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DraftOrder {
-    quantity: u64,
+    quantity: NonZeroU64,
 }
 
 impl DraftOrder {
     #[must_use]
-    pub const fn new(quantity: u64) -> Self {
+    pub const fn new(quantity: NonZeroU64) -> Self {
         Self { quantity }
     }
 
@@ -182,12 +181,12 @@ impl DraftOrder {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SubmittedOrder {
-    quantity: u64,
+    quantity: NonZeroU64,
 }
 
 impl SubmittedOrder {
     #[must_use]
-    pub const fn quantity(&self) -> u64 {
+    pub const fn quantity(&self) -> NonZeroU64 {
         self.quantity
     }
 }

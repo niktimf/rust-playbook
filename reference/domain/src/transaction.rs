@@ -2,7 +2,7 @@
 //! with a meaning are named constants next to the code that uses them.
 
 use std::fmt::{self, Display, Formatter};
-use std::num::{NonZeroU32, ParseIntError};
+use std::num::NonZeroU32;
 use std::str::FromStr;
 
 use strum::{Display, EnumString};
@@ -29,15 +29,22 @@ impl FromStr for TransactionId {
     type Err = TransactionIdError;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
+        const RADIX: u32 = 10;
+
         let digits = text
             .strip_prefix(Self::PREFIX)
             .ok_or(TransactionIdError::MissingPrefix)?;
         if digits.len() != Self::DIGITS {
             return Err(TransactionIdError::WrongLength);
         }
+        // `str::parse` would accept a leading `+`. Eight decimal digits stay
+        // below `u32::MAX`, so the fold cannot overflow.
         let number = digits
-            .parse::<u32>()
-            .map_err(TransactionIdError::NotANumber)?;
+            .chars()
+            .try_fold(0_u32, |number, digit| {
+                digit.to_digit(RADIX).map(|value| number * RADIX + value)
+            })
+            .ok_or(TransactionIdError::NotDigits)?;
         NonZeroU32::new(number)
             .map(Self)
             .ok_or(TransactionIdError::Zero)
@@ -62,8 +69,8 @@ pub enum TransactionIdError {
     MissingPrefix,
     #[error("expected eight digits")]
     WrongLength,
-    #[error("digits are not a number")]
-    NotANumber(#[source] ParseIntError),
+    #[error("expected only digits after the prefix")]
+    NotDigits,
     #[error("transaction id must be non-zero")]
     Zero,
 }

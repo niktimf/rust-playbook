@@ -32,28 +32,23 @@ pub enum LedgerError {
     #[error("the ledger has an invalid user id")]
     UserId(#[from] UserIdError),
     /// Two rows have the same user.
-    #[error("the ledger lists a user more than once")]
-    DuplicateUser,
+    #[error("the ledger lists user {} more than once", .0.get())]
+    DuplicateUser(UserId),
 }
 
 impl Ledger {
     /// Reads the ledger from `path`.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`LedgerError`] when the file cannot be read, is not a JSON
-    /// list of rows, or has an invalid or repeated user.
     pub fn read(path: &Path) -> Result<Self, LedgerError> {
         let rows: Vec<Row> = serde_json::from_str(&fs::read_to_string(path)?)?;
-        let balances = rows
-            .iter()
-            .map(|row| Ok((UserId::try_from(row.user)?, row.credits)))
-            .collect::<Result<BTreeMap<_, _>, LedgerError>>()?;
-        if balances.len() == rows.len() {
-            Ok(Self(balances))
-        } else {
-            Err(LedgerError::DuplicateUser)
-        }
+        rows.iter()
+            .try_fold(BTreeMap::new(), |mut balances, row| {
+                let user = UserId::try_from(row.user)?;
+                if balances.insert(user, row.credits).is_some() {
+                    return Err(LedgerError::DuplicateUser(user));
+                }
+                Ok(balances)
+            })
+            .map(Self)
     }
 
     /// Credits of `user`, or `None` when the ledger has no row for the user.

@@ -17,9 +17,11 @@ struct Ledger {
 }
 
 impl Ledger {
+    const FILE: &str = "ledger.json";
+
     fn with(content: &str) -> Self {
         let dir = TempDir::new().expect("a temporary directory is created");
-        fs::write(dir.path().join("ledger.json"), content)
+        fs::write(dir.path().join(Self::FILE), content)
             .expect("the ledger is written");
         Self { dir }
     }
@@ -35,7 +37,7 @@ impl Ledger {
     }
 
     fn path(&self) -> PathBuf {
-        self.dir.path().join("ledger.json")
+        self.dir.path().join(Self::FILE)
     }
 
     fn content(&self) -> Value {
@@ -99,6 +101,24 @@ fn malformed_ledger_exits_with_code_2() {
     let ledger = Ledger::with("{ not json");
 
     ledger.credits("42", "1").assert().code(2);
+}
+
+#[test]
+fn ledger_with_a_repeated_user_names_that_user() {
+    let ledger = Ledger::with(
+        &json!([
+            { "user": 7, "credits": 5 },
+            { "user": 42, "credits": 50 },
+            { "user": 7, "credits": 1 }
+        ])
+        .to_string(),
+    );
+
+    ledger
+        .credits("42", "1")
+        .assert()
+        .code(2)
+        .stderr(contains("user 7 more than once"));
 }
 
 #[test]

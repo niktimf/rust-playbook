@@ -1199,10 +1199,9 @@ with-without` сам гоняет baseline без плагина и показы
      `account.rs`, один act в `transaction.rs`, `checked_add` в
      `Visit::record` с `TooManyMatches` на коде `ENGINE_ERR_TOO_LARGE`,
      описания кодов в `status.rs` и `engine.h`, `let` вместо `unsafe` в
-     литерале `raw.rs`, expected `12` в тесте `fold_case`. Открыто: тесты
-     перебора в `abi.rs` берут записи из общей `ENTRIES`, и `2` в
-     `assert_eq!(matched, 2)` не видно из теста; правка — передавать
-     записи через `host`;
+     литерале `raw.rs`, expected `12` в тесте `fold_case`. 2026-11-20:
+     тесты перебора в `abi.rs` передают записи через `host` и называют их
+     сами, общей `ENTRIES` больше нет;
    - решено 2026-11-19: перебор хоста больше не идёт под замком `Engine`.
      Состояние лежит в `Mutex<Arc<Rules>>`, `engine_scan` берёт снимок под
      замком и вызывает хоста без него (новая обёртка `guard::read`),

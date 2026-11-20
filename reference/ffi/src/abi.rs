@@ -201,19 +201,33 @@ mod tests {
         ENGINE_ERR_OVERLAP, ENGINE_ERR_TOO_SMALL, ENGINE_OK,
     };
 
-    /// The entries of the test host.
-    const ENTRIES: [&CStr; 3] = [c"/bin/sh", c"/usr/bin/top", c"/opt/a.exe"];
+    /// Visits each of `entries`.
+    ///
+    /// # Safety
+    ///
+    /// `visit` and `ctx` come from `engine_scan`.
+    unsafe fn visit_each(
+        entries: &[&CStr],
+        visit: EntryVisitor,
+        ctx: *mut c_void,
+    ) {
+        for name in entries {
+            // SAFETY: `visit` and `ctx` come from `engine_scan`, as the
+            // caller guarantees; the name is NUL-terminated.
+            unsafe { visit(ctx, name.as_ptr()) };
+        }
+    }
 
+    /// A host that lists the entries `host` points to, a `&[&CStr]`.
     unsafe extern "C" fn list_entries(
-        _host: *mut c_void,
+        host: *mut c_void,
         visit: EntryVisitor,
         ctx: *mut c_void,
     ) -> c_int {
-        for name in ENTRIES {
-            // SAFETY: `visit` and `ctx` come from `engine_scan`; the name
-            // is NUL-terminated.
-            unsafe { visit(ctx, name.as_ptr()) };
-        }
+        // SAFETY: the tests pass a pointer to a live `&[&CStr]` as `host`.
+        let entries = unsafe { *host.cast::<&[&CStr]>() };
+        // SAFETY: `visit` and `ctx` come from `engine_scan`.
+        unsafe { visit_each(entries, visit, ctx) };
         HOST_OK
     }
 
@@ -239,33 +253,47 @@ mod tests {
         HOST_OK
     }
 
-    /// A host that adds the rule `.exe` to the engine from inside its
-    /// enumeration and then lists [`ENTRIES`]. `host` is the engine itself.
+    /// What [`add_rule_then_list`] gets as `host`.
+    struct AddingHost<'e> {
+        engine: *mut Engine,
+        entries: &'e [&'e CStr],
+    }
+
+    /// A host that adds the rule `.exe` to its engine from inside the
+    /// enumeration and then lists its entries.
     unsafe extern "C" fn add_rule_then_list(
         host: *mut c_void,
         visit: EntryVisitor,
         ctx: *mut c_void,
     ) -> c_int {
-        // SAFETY: `host` is the live engine that the test passed to
+        // SAFETY: the tests pass a pointer to a live `AddingHost` as `host`.
+        let host = unsafe { &*host.cast::<AddingHost<'_>>() };
+        // SAFETY: `host.engine` is the live engine that the test passed to
         // `engine_scan`; the rule is NUL-terminated.
-        let code = unsafe { engine_add_rule(host.cast(), c".exe".as_ptr()) };
+        let code = unsafe { engine_add_rule(host.engine, c".exe".as_ptr()) };
         if code != ENGINE_OK {
             return code;
         }
         // SAFETY: `visit` and `ctx` come from `engine_scan`.
-        unsafe { list_entries(host, visit, ctx) }
+        unsafe { visit_each(host.entries, visit, ctx) };
+        HOST_OK
     }
 
-    /// Scans with [`add_rule_then_list`], which calls the engine back.
-    fn scan_adding_a_rule(engine: *mut Engine) -> (c_int, usize) {
+    /// Scans `entries` with [`add_rule_then_list`], which calls the engine
+    /// back.
+    fn scan_adding_a_rule(
+        engine: *mut Engine,
+        entries: &[&CStr],
+    ) -> (c_int, usize) {
+        let host = AddingHost { engine, entries };
         let mut matched = 0;
-        // SAFETY: live handle, passed as `host` too; writable output; the
-        // host keeps the contract of `engine_scan`.
+        // SAFETY: live handle; `host` lives until the call returns;
+        // writable output; the host keeps the contract of `engine_scan`.
         let code = unsafe {
             engine_scan(
                 engine,
                 Some(add_rule_then_list),
-                engine.cast(),
+                (&raw const host).cast_mut().cast(),
                 &raw mut matched,
             )
         };
@@ -296,14 +324,15 @@ mod tests {
         }
     }
 
-    fn scan_matched(engine: *mut Engine) -> usize {
+    fn scan_matched(engine: *mut Engine, entries: &[&CStr]) -> usize {
         let mut matched = 0;
-        // SAFETY: as in `scan`.
+        // SAFETY: as in `scan`; `host` points to `entries`, which live
+        // until the call returns.
         let code = unsafe {
             engine_scan(
                 engine,
                 Some(list_entries),
-                ptr::null_mut(),
+                (&raw const entries).cast_mut().cast(),
                 &raw mut matched,
             )
         };
@@ -401,8 +430,9 @@ mod tests {
     #[test]
     fn scan_counts_the_entries_that_match_a_rule() {
         let engine = engine_with(&[c"/sh", c".exe"]);
+        let entries = [c"/bin/sh", c"/usr/bin/top", c"/opt/a.exe"];
 
-        let matched = scan_matched(engine);
+        let matched = scan_matched(engine, &entries);
 
         assert_eq!(matched, 2);
         free(engine);
@@ -411,8 +441,9 @@ mod tests {
     #[test]
     fn host_may_add_a_rule_while_it_enumerates() {
         let engine = engine_with(&[c"/sh"]);
+        let entries = [c"/bin/sh", c"/opt/a.exe"];
 
-        let outcome = scan_adding_a_rule(engine);
+        let outcome = scan_adding_a_rule(engine, &entries);
 
         assert_eq!(outcome, (ENGINE_OK, 1));
         free(engine);
@@ -421,9 +452,9 @@ mod tests {
     #[test]
     fn rule_added_during_a_scan_applies_from_the_next_scan() {
         let engine = engine_with(&[c"/sh"]);
-        scan_adding_a_rule(engine);
+        scan_adding_a_rule(engine, &[]);
 
-        let matched = scan_matched(engine);
+        let matched = scan_matched(engine, &[c"/bin/sh", c"/opt/a.exe"]);
 
         assert_eq!(matched, 2);
         free(engine);
@@ -436,7 +467,7 @@ mod tests {
         // SAFETY: live handle.
         let code = unsafe { engine_clear_rules(engine) };
 
-        assert_eq!((code, scan_matched(engine)), (ENGINE_OK, 0));
+        assert_eq!((code, scan_matched(engine, &[c"/bin/sh"])), (ENGINE_OK, 0));
         free(engine);
     }
 
@@ -477,12 +508,7 @@ mod tests {
 
         // SAFETY: live handle; a null output is allowed.
         let code = unsafe {
-            engine_scan(
-                engine,
-                Some(list_entries),
-                ptr::null_mut(),
-                ptr::null_mut(),
-            )
+            engine_scan(engine, Some(fail), ptr::null_mut(), ptr::null_mut())
         };
 
         assert_eq!(code, ENGINE_ERR_NULL);

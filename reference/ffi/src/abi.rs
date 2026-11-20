@@ -2,8 +2,9 @@
 //! passes to the host. The body of each is one call of a wrapper from
 //! `guard`.
 
-use std::ffi::{c_char, c_int, c_void};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::ffi::{CStr, c_char, c_int, c_void};
+use std::mem;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::guard;
 use crate::raw;
@@ -21,6 +22,10 @@ pub struct Engine {
     /// change poisons it, and later calls refuse rules that may be
     /// half-changed.
     rules: Mutex<Arc<Rules>>,
+    /// The log handler of the host. A call of the handler clones the `Arc`
+    /// under the lock and runs the handler without it, so the handler may
+    /// call the engine back; the last clone to drop calls `destroy`.
+    log: Mutex<Option<Arc<LogSink>>>,
 }
 
 impl Engine {
@@ -32,6 +37,89 @@ impl Engine {
             reason = "PoisonError carries only the guard; the variant names the cause"
         )]
         self.rules.lock().map_err(|_| EngineError::Poisoned)
+    }
+
+    /// Changes the rules under the lock. A panic in `change` poisons the
+    /// mutex, and later calls get `ENGINE_ERR_POISONED`. A scan that holds
+    /// the old rules keeps them: `Arc::make_mut` copies them first.
+    pub(crate) fn change_rules(
+        &self,
+        change: impl FnOnce(&mut Rules) -> Result<(), EngineError>,
+    ) -> Result<(), EngineError> {
+        change(Arc::make_mut(&mut *self.lock()?))
+    }
+
+    /// The slot of the log handler. Its poison is ignored: a panic cannot
+    /// leave an `Option` half-replaced.
+    fn log_slot(&self) -> MutexGuard<'_, Option<Arc<LogSink>>> {
+        self.log.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Replaces the log handler. The old one is dropped after the lock is
+    /// released, so other threads do not wait for its `destroy`.
+    fn set_log(&self, sink: Option<LogSink>) {
+        let old = mem::replace(&mut *self.log_slot(), sink.map(Arc::new));
+        drop(old);
+    }
+
+    /// Passes `rule` to the log handler, if one is set, without the lock.
+    fn log(&self, rule: &CStr) {
+        let sink = self.log_slot().clone();
+        if let Some(sink) = sink {
+            sink.log(rule);
+        }
+    }
+}
+
+/// A log handler that `engine_set_log_handler` stored. Each call of the
+/// handler holds a clone of its `Arc`, so `destroy` runs only after the last
+/// call returns: when the handler is replaced or removed, or in
+/// `engine_free`.
+#[derive(Debug)]
+struct LogSink {
+    handler: unsafe extern "C" fn(*mut c_void, *const c_char),
+    user_data: *mut c_void,
+    destroy: DestroyUserData,
+}
+
+// SAFETY: the host promises in `engine_set_log_handler` that `handler`,
+// `destroy` and `user_data` work on any thread, also at once.
+unsafe impl Send for LogSink {}
+// SAFETY: as for `Send`.
+unsafe impl Sync for LogSink {}
+
+impl LogSink {
+    /// # Safety
+    ///
+    /// The contract of `engine_set_log_handler`: `handler` and `destroy` run
+    /// on any thread, also at once, and do not unwind; `user_data` stays
+    /// valid for them until `destroy` gets it.
+    const unsafe fn new(
+        handler: unsafe extern "C" fn(*mut c_void, *const c_char),
+        user_data: *mut c_void,
+        destroy: DestroyUserData,
+    ) -> Self {
+        Self {
+            handler,
+            user_data,
+            destroy,
+        }
+    }
+
+    fn log(&self, rule: &CStr) {
+        // SAFETY: `user_data` is valid until `destroy`, which waits for this
+        // call; the rule lives during the call; see `LogSink::new`.
+        unsafe { (self.handler)(self.user_data, rule.as_ptr()) };
+    }
+}
+
+impl Drop for LogSink {
+    fn drop(&mut self) {
+        if let Some(destroy) = self.destroy {
+            // SAFETY: the last use of `user_data`: no call of the handler
+            // holds this sink any more; see `LogSink::new`.
+            unsafe { destroy(self.user_data) };
+        }
     }
 }
 
@@ -57,6 +145,17 @@ pub type EntryVisitor =
 /// What [`ForEachEntry`] returns when it visited every entry.
 pub const HOST_OK: c_int = 0;
 
+/// The log handler of the host, or null.
+///
+/// It gets the `user_data` stored with it and the rule that
+/// `engine_add_rule` has just added; the rule is valid only during the call.
+pub type LogHandler =
+    Option<unsafe extern "C" fn(user_data: *mut c_void, rule: *const c_char)>;
+
+/// Releases the `user_data` of a log handler, or null when it needs no
+/// release.
+pub type DestroyUserData = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
+
 /// Creates an engine without rules; null when that fails.
 #[unsafe(no_mangle)]
 pub extern "C" fn engine_new() -> *mut Engine {
@@ -75,7 +174,8 @@ pub unsafe extern "C" fn engine_free(engine: *mut Engine) -> c_int {
     unsafe { guard::free(engine) }
 }
 
-/// Adds a rule: an entry matches when its name ends with `rule`.
+/// Adds a rule: an entry matches when its name ends with `rule`. Then
+/// passes the rule to the log handler, see `engine_set_log_handler`.
 ///
 /// # Safety
 ///
@@ -88,10 +188,13 @@ pub unsafe extern "C" fn engine_add_rule(
 ) -> c_int {
     // Bound before the call: inside the `unsafe` block below its own unsafe
     // operation would merge with the call of the wrapper.
-    let add = |rules: &mut Rules| {
+    let add = |engine: &Engine| {
         // SAFETY: `rule` is null or NUL-terminated and stays unchanged during
         // the call, as the caller guarantees.
-        rules.add(unsafe { raw::c_str(rule, "rule") }?)
+        let rule = unsafe { raw::c_str(rule, "rule") }?;
+        engine.change_rules(|rules| rules.add(rule))?;
+        engine.log(rule);
+        Ok(())
     };
     // SAFETY: `engine` is null or live, as the caller guarantees.
     unsafe { guard::call(engine, add) }
@@ -106,11 +209,54 @@ pub unsafe extern "C" fn engine_add_rule(
 pub unsafe extern "C" fn engine_clear_rules(engine: *mut Engine) -> c_int {
     // SAFETY: `engine` is null or live, as the caller guarantees.
     unsafe {
-        guard::call(engine, |rules| {
-            rules.clear();
-            Ok(())
+        guard::call(engine, |engine| {
+            engine.change_rules(|rules| {
+                rules.clear();
+                Ok(())
+            })
         })
     }
+}
+
+/// Sets or replaces the log handler; a null `handler` removes it, and
+/// `user_data` and `destroy` are then ignored.
+///
+/// After each rule it adds, `engine_add_rule` calls `handler(user_data,
+/// rule)` on its own thread without a lock: the handler runs on several
+/// threads at once when they add rules, and it may call this engine, except
+/// `engine_free`.
+///
+/// A replaced or removed handler may still run on another thread after this
+/// call returns. The engine calls `destroy(user_data)` once, after the last
+/// call of that handler has returned, or in `engine_free`; from then on it
+/// does not use `user_data`. With a null `destroy` the engine gives no such
+/// signal, and `user_data` stays valid until `engine_free` returns. On an
+/// error code the engine keeps nothing and calls neither function.
+///
+/// # Safety
+///
+/// `engine` is null or a live handle from `engine_new`. `handler` and
+/// `destroy` are null or run on any thread, also at once, and do not unwind;
+/// `destroy` does not call this engine. `user_data` stays valid for them
+/// until `destroy` gets it.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn engine_set_log_handler(
+    engine: *mut Engine,
+    handler: LogHandler,
+    user_data: *mut c_void,
+    destroy: DestroyUserData,
+) -> c_int {
+    let set = |engine: &Engine| {
+        let sink = handler.map(|handler| {
+            // SAFETY: the contract of this function is that of
+            // `LogSink::new`.
+            unsafe { LogSink::new(handler, user_data, destroy) }
+        });
+        engine.set_log(sink);
+        Ok(())
+    };
+    // SAFETY: `engine` is null or live, as the caller guarantees.
+    unsafe { guard::call(engine, set) }
 }
 
 /// Asks the host for every entry and writes to `matched` how many names
@@ -194,6 +340,7 @@ unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
 mod tests {
     use std::ffi::CStr;
     use std::ptr;
+    use std::sync::PoisonError;
 
     use super::*;
     use crate::status::{
@@ -298,6 +445,93 @@ mod tests {
             )
         };
         (code, matched)
+    }
+
+    /// The `user_data` of the test log handlers: what they saw, and the
+    /// engine that [`remove_handler_then_record`] calls back.
+    struct LogBook {
+        engine: *mut Engine,
+        events: Mutex<Vec<String>>,
+    }
+
+    impl LogBook {
+        const fn new(engine: *mut Engine) -> Self {
+            Self {
+                engine,
+                events: Mutex::new(Vec::new()),
+            }
+        }
+
+        fn push(&self, event: String) {
+            self.events
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(event);
+        }
+
+        fn events(&self) -> Vec<String> {
+            self.events
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        }
+    }
+
+    /// Records the rule it gets.
+    unsafe extern "C" fn record_rule(
+        user_data: *mut c_void,
+        rule: *const c_char,
+    ) {
+        // SAFETY: the tests pass a `LogBook` that outlives the engine.
+        let book = unsafe { &*user_data.cast::<LogBook>() };
+        // SAFETY: NUL-terminated during the call, as the engine promises.
+        let rule = unsafe { CStr::from_ptr(rule) };
+        book.push(format!("logged {}", rule.to_string_lossy()));
+    }
+
+    /// Removes the handler from inside its own call, then records that it
+    /// still runs.
+    unsafe extern "C" fn remove_handler_then_record(
+        user_data: *mut c_void,
+        _rule: *const c_char,
+    ) {
+        // SAFETY: the tests pass a `LogBook` that outlives the engine.
+        let book = unsafe { &*user_data.cast::<LogBook>() };
+        // SAFETY: the engine of the book is live during the call.
+        let code = unsafe {
+            engine_set_log_handler(book.engine, None, ptr::null_mut(), None)
+        };
+        book.push(format!("removed with code {code}"));
+    }
+
+    /// Records that the engine released the book.
+    unsafe extern "C" fn record_destroy(user_data: *mut c_void) {
+        // SAFETY: the tests pass a `LogBook` that outlives the engine.
+        let book = unsafe { &*user_data.cast::<LogBook>() };
+        book.push("destroyed".to_owned());
+    }
+
+    fn set_handler(
+        engine: *mut Engine,
+        handler: LogHandler,
+        book: &LogBook,
+    ) -> c_int {
+        // SAFETY: null or live handle; the handlers of the tests take a
+        // `LogBook` that outlives the engine, run on any thread and do not
+        // unwind.
+        unsafe {
+            engine_set_log_handler(
+                engine,
+                handler,
+                (&raw const *book).cast_mut().cast(),
+                Some(record_destroy),
+            )
+        }
+    }
+
+    fn add_rule(engine: *mut Engine, rule: &CStr) -> c_int {
+        // SAFETY: live handle, NUL-terminated rule.
+        unsafe { engine_add_rule(engine, rule.as_ptr()) }
     }
 
     fn engine_with(rules: &[&CStr]) -> *mut Engine {
@@ -489,6 +723,66 @@ mod tests {
 
         assert_eq!(code, ENGINE_ERR_NULL);
         free(engine);
+    }
+
+    #[test]
+    fn log_handler_gets_each_added_rule() {
+        let engine = engine_with(&[]);
+        let book = LogBook::new(engine);
+        set_handler(engine, Some(record_rule), &book);
+
+        let code = add_rule(engine, c".exe");
+
+        assert_eq!(
+            (code, book.events()),
+            (ENGINE_OK, vec!["logged .exe".to_owned()])
+        );
+        free(engine);
+    }
+
+    #[test]
+    fn handler_removed_during_its_call_is_destroyed_after_it_returns() {
+        let engine = engine_with(&[]);
+        let book = LogBook::new(engine);
+        set_handler(engine, Some(remove_handler_then_record), &book);
+
+        add_rule(engine, c".exe");
+
+        assert_eq!(book.events(), ["removed with code 0", "destroyed"]);
+        free(engine);
+    }
+
+    #[test]
+    fn replaced_idle_handler_is_destroyed_once() {
+        let engine = engine_with(&[]);
+        let old = LogBook::new(engine);
+        let new = LogBook::new(engine);
+        set_handler(engine, Some(record_rule), &old);
+
+        set_handler(engine, Some(record_rule), &new);
+
+        assert_eq!(old.events(), ["destroyed"]);
+        free(engine);
+    }
+
+    #[test]
+    fn engine_free_destroys_the_current_handler() {
+        let engine = engine_with(&[]);
+        let book = LogBook::new(engine);
+        set_handler(engine, Some(record_rule), &book);
+
+        free(engine);
+
+        assert_eq!(book.events(), ["destroyed"]);
+    }
+
+    #[test]
+    fn refused_registration_keeps_nothing() {
+        let book = LogBook::new(ptr::null_mut());
+
+        let code = set_handler(ptr::null_mut(), Some(record_rule), &book);
+
+        assert_eq!((code, book.events()), (ENGINE_ERR_NULL, vec![]));
     }
 
     #[test]

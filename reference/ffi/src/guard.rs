@@ -22,22 +22,24 @@ pub fn create<T>(new: impl FnOnce() -> T) -> *mut T {
         .unwrap_or(ptr::null_mut())
 }
 
-/// Runs an exported call that changes the rules of a handle. A panic under
-/// the lock poisons the mutex, and later calls get `ENGINE_ERR_POISONED`.
+/// Runs an exported call with a handle. A poisoned handle refuses it with
+/// `ENGINE_ERR_POISONED`: an earlier panic may have left its rules
+/// half-changed.
 ///
 /// # Safety
 ///
 /// `engine` is null, misaligned, or a live handle from `engine_new`.
 pub unsafe fn call(
     engine: *mut Engine,
-    body: impl FnOnce(&mut Rules) -> Result<(), EngineError>,
+    body: impl FnOnce(&Engine) -> Result<(), EngineError>,
 ) -> c_int {
     run(|| {
         // SAFETY: null, misaligned or live, as the caller guarantees. The
         // handle is only shared: the host may call from several threads,
-        // and the mutex serializes the changes.
+        // and the mutexes inside serialize the changes.
         let engine = unsafe { raw::shared(engine, "engine") }?;
-        body(Arc::make_mut(&mut *engine.lock()?))
+        drop(engine.lock()?);
+        body(engine)
     })
 }
 
@@ -138,7 +140,11 @@ mod tests {
     fn poisoned_engine() -> *mut Engine {
         let engine = create(Engine::default);
         // SAFETY: a live handle from `create`.
-        unsafe { call(engine, |_| panic!("bug in a call")) };
+        unsafe {
+            call(engine, |engine| {
+                engine.change_rules(|_| panic!("bug in a change"))
+            })
+        };
         engine
     }
 

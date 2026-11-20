@@ -71,6 +71,23 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
 
 - Rustonomicon, FFI and unwinding: https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding
 
+## rust-unsafe/references/c-host-callbacks.md
+
+- GLib, Memory management of sources: destroy-notify «is called when the
+  source is finalized», и это «guaranteed to be after it is invoked for the
+  final time»:
+  https://docs.gtk.org/glib/main-loop.html#memory-management-of-sources
+- GLib, `g_idle_add_full`, параметр `notify`: «Function to call when the
+  idle is removed»: https://docs.gtk.org/glib/func.idle_add_full.html
+- SQLite, повторная регистрация hook заменяет прежний: «Any callback set by
+  a previous call to this function for the same database connection is
+  overridden»: https://www.sqlite.org/c3ref/update_hook.html
+- OpenSSL, повторный вызов «will clear whatever was set by the previous
+  call»: https://docs.openssl.org/3.0/man3/OSSL_trace_set_channel/
+- Остальные источники и baseline — в
+  [rust-unsafe-host-callbacks.md](rust-unsafe-host-callbacks.md) и §8
+  спеки, пункт 2.
+
 ## rust-unsafe/references/c-buffers.md
 
 - Rust Reference, Behavior considered undefined: https://doc.rust-lang.org/reference/behavior-considered-undefined.html

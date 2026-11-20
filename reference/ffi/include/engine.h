@@ -71,6 +71,20 @@
 typedef struct Engine Engine;
 
 /*
+ The log handler of the host, or null.
+
+ It gets the `user_data` stored with it and the rule that
+ `engine_add_rule` has just added; the rule is valid only during the call.
+ */
+typedef void (*LogHandler)(void *user_data, const char *rule);
+
+/*
+ Releases the `user_data` of a log handler, or null when it needs no
+ release.
+ */
+typedef void (*DestroyUserData)(void *user_data);
+
+/*
  The callback that `engine_scan` passes to [`ForEachEntry`].
  */
 typedef void (*EntryVisitor)(void *ctx, const char *name);
@@ -103,7 +117,8 @@ struct Engine *engine_new(void);
 int engine_free(struct Engine *engine);
 
 /*
- Adds a rule: an entry matches when its name ends with `rule`.
+ Adds a rule: an entry matches when its name ends with `rule`. Then
+ passes the rule to the log handler, see `engine_set_log_handler`.
 
  # Safety
 
@@ -120,6 +135,34 @@ int engine_add_rule(struct Engine *engine, const char *rule);
  `engine` is null or a live handle from `engine_new`.
  */
 int engine_clear_rules(struct Engine *engine);
+
+/*
+ Sets or replaces the log handler; a null `handler` removes it, and
+ `user_data` and `destroy` are then ignored.
+
+ After each rule it adds, `engine_add_rule` calls `handler(user_data,
+ rule)` on its own thread without a lock: the handler runs on several
+ threads at once when they add rules, and it may call this engine, except
+ `engine_free`.
+
+ A replaced or removed handler may still run on another thread after this
+ call returns. The engine calls `destroy(user_data)` once, after the last
+ call of that handler has returned, or in `engine_free`; from then on it
+ does not use `user_data`. With a null `destroy` the engine gives no such
+ signal, and `user_data` stays valid until `engine_free` returns. On an
+ error code the engine keeps nothing and calls neither function.
+
+ # Safety
+
+ `engine` is null or a live handle from `engine_new`. `handler` and
+ `destroy` are null or run on any thread, also at once, and do not unwind;
+ `destroy` does not call this engine. `user_data` stays valid for them
+ until `destroy` gets it.
+ */
+int engine_set_log_handler(struct Engine *engine,
+                           LogHandler handler,
+                           void *user_data,
+                           DestroyUserData destroy);
 
 /*
  Asks the host for every entry and writes to `matched` how many names

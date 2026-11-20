@@ -145,10 +145,13 @@ pub unsafe extern "C" fn engine_add_rule(
 ) -> c_int {
     // Bound before the call: inside the `unsafe` block below its own unsafe
     // operation would merge with the call of the wrapper.
-    let add = |rules: &mut Rules| {
+    let add = |engine: &Engine| {
         // SAFETY: `rule` is null or NUL-terminated and stays unchanged during
         // the call, as the caller guarantees.
-        rules.add(unsafe { raw::c_str(rule, "rule") }?)
+        let rule = unsafe { raw::c_str(rule, "rule") }?;
+        engine.change_rules(|rules| rules.add(rule))?;
+        engine.log(rule);
+        Ok(())
     };
     // SAFETY: `engine` is null or live, as the caller guarantees.
     unsafe { guard::call(engine, add) }

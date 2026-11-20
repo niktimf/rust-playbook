@@ -1269,6 +1269,16 @@ with-without` сам гоняет baseline без плагина и показы
      `ParseIntError` проверяется `source().is_some()`. Правило в карточку
      не добавлено.
 
+   - строки из Rust в C (кандидат из `notes/rust-unsafe-host-callbacks.md`,
+     начат 2026-11-21): источники собраны (`CString::new` -> `NulError`,
+     `into_raw` нельзя освобождать `free()`, `floor_char_boundary` стабилен
+     с 1.91, `snprintf` возвращает нужную длину); висячий указатель от
+     временного `CString` ловит lint `dangling_pointers_from_temporaries`,
+     в карточку не идёт. Кейс `delegate-ffi-string-out` (`b48ad2e`),
+     baseline запущен, результаты — `evals/results/baseline-string-out/`.
+     Дальше: сверить оценки судьи с кодом из трейсов, карточка только по
+     провалам.
+
 8. Полный разбор конспектов в `notes/materials/` (задача автора
    2026-11-21). Конспекты 15 материалов, очередь и статусы — в
    `notes/materials/README.md`. Часть уже использована: кандидаты 1–9

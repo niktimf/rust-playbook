@@ -86,3 +86,9 @@ undocumented_unsafe_blocks = "warn"
 multiple_unsafe_ops_per_block = "warn"
 unnecessary_safety_comment = "warn"
 unnecessary_safety_doc = "warn"
+
+[lints.cargo]
+# A dependency that no target uses only slows the build. Cargo checks
+# `[dependencies]` and `[build-dependencies]`; cargo-machete in CI also
+# covers `[dev-dependencies]`.
+unused_dependencies = "deny"

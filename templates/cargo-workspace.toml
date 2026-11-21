@@ -10,8 +10,8 @@
 #
 # A crate that needs unsafe code (FFI, a `*-sys` wrapper) cannot relax a
 # single workspace lint: Cargo rejects partial overrides of `workspace.lints`,
-# and `forbid` rejects a local `allow`. Such a crate copies both lint tables
-# into its own `[lints.rust]` and `[lints.clippy]`, sets
+# and `forbid` rejects a local `allow`. Such a crate copies the lint tables
+# into its own `[lints.rust]`, `[lints.clippy]` and `[lints.cargo]`, sets
 # `unsafe_code = "deny"`, allows unsafe code only in the module that needs it
 # with `#[allow(unsafe_code, reason = "...")]`, and runs its tests under Miri.
 
@@ -90,6 +90,12 @@ undocumented_unsafe_blocks = "warn"
 multiple_unsafe_ops_per_block = "warn"
 unnecessary_safety_comment = "warn"
 unnecessary_safety_doc = "warn"
+
+[workspace.lints.cargo]
+# A dependency that no target uses only slows the build. Cargo checks
+# `[dependencies]` and `[build-dependencies]`; cargo-machete in CI also
+# covers `[dev-dependencies]`.
+unused_dependencies = "deny"
 
 [profile.release]
 # Integer overflow behaves the same in debug and release builds.

@@ -1,5 +1,5 @@
 # Copy to the workspace root. A compiler update is a separate change: bump
 # the version, fix the new warnings, and commit nothing else with it.
 [toolchain]
-channel = "1.99.0"
+channel = "1.100.0"
 components = ["rust-analyzer", "rustfmt", "clippy"]

@@ -287,7 +287,7 @@ with-without` сам гоняет baseline без плагина и показы
   в CI.
 - `rustfmt.toml` взят из проектов автора: `max_width = 80`,
   `fn_call_width = 80`.
-- `rust-toolchain.toml` фиксирует `1.99.0`, обновление идёт отдельным
+- `rust-toolchain.toml` фиксирует `1.100.0`, обновление идёт отдельным
   изменением. Edition и MSRV выбирает проект.
 - `deny.toml`:
   - advisories: уязвимости, unmaintained, unsound и yanked;
@@ -1599,6 +1599,47 @@ with-without` сам гоняет baseline без плагина и показы
      автора (тема 7). Ошибки книги, найденные по пути: знаковое сравнение
      в §10.6, `vec![0; n]` как антипаттерн NUMA, описание `numastat`,
      «owned Strings» для JSON с `borrow`, четыре аккумулятора на `u64`.
+   - `cargo-book.md`, 9 тем (2026-11-22). Покрыты или не относятся к
+     приложениям: workspace и наследование (1), lockfile и `--locked`
+     (2), resolver 3 и MSRV — для библиотек (3), профили и
+     `.cargo/config.toml` (5), `cargo check` и тесты — их гоняет hook
+     (7), публикация и SemVer — для библиотек (9). Объединение features
+     (4): проверено на Cargo 1.99, `default-features = false` у члена
+     workspace без того же в `[workspace.dependencies]` при edition 2021
+     игнорируется с warning, при edition 2024 работает (`cargo tree -e
+     features -i` показывает только запрошенную feature); карточка
+     «отключи тяжёлые default features» верна. Сделано без прогона:
+     путь cargo-deny для домена в `templates/ci/check.sh` исправлен с
+     `crates/core/` на `domain/`, в шапку `core-deny.toml` и в
+     `reference/domain/deny.toml` добавлен `--locked`
+     (`check-templates.sh` требует совпадения файлов).
+     Встроенный lint `cargo::unused_dependencies` (тема 8): в Cargo 1.99
+     его нет, в Cargo 1.100 он `warn` по умолчанию, `[lints.cargo]
+     unused_dependencies = "deny"` на стабильной 1.100 даёт ошибку
+     сборки. По документации Cargo он проверяет только `[dependencies]` и
+     `[build-dependencies]` выбранных пакетов, `[dev-dependencies]` не
+     проверяет. На `reference/` с Cargo 1.100 (`check --workspace
+     --all-targets`) предупреждений нет. `clippy -- -D warnings` warning
+     Cargo в ошибку не превращает. Решение автора 2026-11-22: шаблон
+     переходит на 1.100.0 отдельным изменением (`reference/` на 1.100
+     проходит fmt, clippy с `-D warnings` и тесты без правок);
+     `[workspace.lints.cargo]` получает `unused_dependencies = "deny"`,
+     член workspace наследует его через `[lints] workspace = true`
+     (проверено: неиспользуемая зависимость роняет `cargo check`);
+     `cargo-machete` остаётся ради `[dev-dependencies]`. Крейт с `unsafe`
+     копирует и `[lints.cargo]`: шапка шаблона, `reference/ffi` и шаг 1
+     в rust-unsafe обновлены. Кейс `delegate-airport-table` (тема 6,
+     неоднозначность карточки «Справочные данные»: «скриптом или
+     `build.rs`» без требования закоммитить снимок): baseline (sonnet,
+     плагин без карточки, 3 прогона, $2.11,
+     `evals/results/2026-11-22-airports/`) — прогоны 0 и 1 прошли все
+     грейдеры, у прогона 2 грейдеры не записаны (кончился лимит), его
+     `build.rs` сверен вручную и тоже проходит. Во всех трёх `build.rs`
+     читает CSV из репозитория (`data/airports.sample.csv` или путь из
+     переменной окружения), объявляет `rerun-if-changed`, пишет в
+     `OUT_DIR`, HTTP-клиентов в `[build-dependencies]` нет; загрузку
+     снимка два ответа вынесли в `scripts/`. Карточка не нужна,
+     неоднозначность «Справочных данных» модель не подвела.
 
 9. Карточки, которые предписывают один вариант там, где выбор зависит от
    контекста (задача автора 2026-11-21). Пример — повторная регистрация

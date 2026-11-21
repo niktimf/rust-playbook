@@ -18,7 +18,8 @@ references из раздела «Что читать». Список читае�
 не ослабляет. Когда без `unsafe` не обойтись, выдели отдельный крейт (`ffi`,
 `*-sys`):
 
-1. Скопируй в его `[lints.rust]` и `[lints.clippy]` обе таблицы workspace:
+1. Скопируй в его `[lints.rust]`, `[lints.clippy]` и `[lints.cargo]` все
+   таблицы workspace:
    Cargo не позволяет переопределить отдельный lint из `workspace.lints`.
 2. Поставь `unsafe_code = "deny"` и разреши `unsafe` только в нужном модуле
    через `#[allow(unsafe_code, reason = "...")]`.

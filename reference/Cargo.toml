@@ -87,6 +87,12 @@ multiple_unsafe_ops_per_block = "warn"
 unnecessary_safety_comment = "warn"
 unnecessary_safety_doc = "warn"
 
+[workspace.lints.cargo]
+# A dependency that no target uses only slows the build. Cargo checks
+# `[dependencies]` and `[build-dependencies]`; cargo-machete in CI also
+# covers `[dev-dependencies]`.
+unused_dependencies = "deny"
+
 [profile.release]
 # Integer overflow behaves the same in debug and release builds.
 overflow-checks = true

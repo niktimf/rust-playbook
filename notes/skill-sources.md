@@ -86,6 +86,25 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
 - `perf c2c`: https://github.com/torvalds/linux/blob/master/tools/perf/Documentation/perf-c2c.txt
 - Замер для «Почему» и baseline — §8 спеки, пункт 8.
 
+Карточка «Данные потока на многосокетном сервере» (2026-11-21):
+
+- Linux, NUMA Memory Policy: политика по умолчанию — local allocation,
+  «the node containing the cpu where the allocation takes place»:
+  https://docs.kernel.org/admin-guide/mm/numa_memory_policy.html
+- Linux, numastat: счётчики считают выделения страниц, а не обращения:
+  https://docs.kernel.org/admin-guide/numastat.html
+- Linux, sysctl `numa_balancing`: переносит страницы к потоку, который к ним
+  обращается; «If the target workload is already bound to NUMA nodes then
+  this feature should be disabled»:
+  https://docs.kernel.org/admin-guide/sysctl/kernel.html#numa-balancing
+- `core_affinity`: https://crates.io/crates/core_affinity
+- Happy CPU for Rustaceans, глава 7: first touch, привязка потоков,
+  `numactl --interleave` и процесс на узел. Пример книги с
+  `vec![0u64; n]` неверен: нулевой буфер не получает страниц до первой
+  записи (замер RSS в §8 спеки, пункт 8), а её «параллельная
+  инициализация» идёт в главном потоке. Описание `numastat` в книге
+  расходится с документацией ядра.
+
 ## rust-unsafe/references/c-abi-panics.md
 
 - Rustonomicon, FFI and unwinding: https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding

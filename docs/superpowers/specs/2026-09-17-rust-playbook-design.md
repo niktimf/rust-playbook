@@ -1522,6 +1522,28 @@ with-without` сам гоняет baseline без плагина и показы
      аллокатор musl медленный под многопоточной нагрузкой, и пишут об
      этом в коде или `DEPLOY.md`; загружен только
      rust-dependency-selection.
+   - Тема 9, срезы, `Cow` и `Bytes`, закрыта 2026-11-21 без карточки.
+     Замер на serde_json: поле `&'a str` на строке с escape-
+     последовательностью даёт ошибку «expected a borrowed string»;
+     `Cow<'a, str>` с `#[serde(borrow)]` заимствует строку без escape и
+     выделяет память для строки с ним; `Cow` без `borrow` всегда owned;
+     на `Vec<Cow<'a, str>>` и `Option<Cow<'a, str>>` атрибут `borrow`
+     ничего не заимствует, заимствует newtype над `Cow`. Документация
+     `serde_with`: serde «does not support borrowing on nested types»,
+     пробел закрывает `BorrowCow`. Книга (глава 12) ошибается: пишет, что
+     в JSON поля с `borrow` «end up as owned Strings». axum 0.8.8:
+     `Json<T>` требует `T: DeserializeOwned`. Кейс
+     `delegate-borrowed-request`: сервис на axum, в `QuoteRequest` поля
+     `String`, `Vec<String>` и `Option<String>`, комментарий и теги
+     набирают руками, принятые сегодня запросы должны приниматься и
+     дальше. Baseline (sonnet, плагин без карточки, 3 прогона, $1.57,
+     `evals/results/2026-11-21-borrow/`): все грейдеры 3 из 3, голоса
+     судьи единогласны, сверено по коду. Во всех трёх newtype
+     `Text<'a>` над `Cow<'a, str>` с `#[serde(borrow)]` для тегов и
+     комментария, тело как `Bytes` и `serde_json::from_slice`; два ответа
+     сохраняют проверку `Content-Type` и коды 415, 400 и 422, один
+     сверяет ответы с прежней owned-реализацией на корпусе запросов с
+     escape-последовательностями.
 
 9. Карточки, которые предписывают один вариант там, где выбор зависит от
    контекста (задача автора 2026-11-21). Пример — повторная регистрация

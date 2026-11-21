@@ -34,8 +34,9 @@ description: Use when starting a new Rust application, command-line tool, or ser
 - При создании workspace, разделении крейтов, добавлении handler/repository,
   внешнего API, адаптера или trait-а на границе прочитай
   [references/boundaries.md](references/boundaries.md).
-- При работе с async, задачами, каналами, locks, timeout, retry и shutdown
-  прочитай [references/runtime.md](references/runtime.md).
+- При работе с async, задачами, потоками, каналами, locks, timeout, retry
+  и shutdown, а также со структурой в памяти на гигабайты прочитай
+  [references/runtime.md](references/runtime.md).
 - При изменении ошибок, паник и пометок `#[expect]` у lint-ов паник
   прочитай [references/errors.md](references/errors.md).
 - При добавлении или изменении логов и tracing прочитай

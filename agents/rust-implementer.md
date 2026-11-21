@@ -30,8 +30,8 @@ skill» соответствующего skill.
   `references/observability.md` оттуда же, если код пишет логи;
 - `references/boundaries.md` оттуда же, если трогаешь границы крейтов, DTO,
   конфиг или HTTP-слой или вводишь адаптер или trait для внешней системы;
-  `references/runtime.md`, если есть async, задачи, каналы, locks или
-  таймауты;
+  `references/runtime.md`, если есть async, задачи, потоки, каналы, locks,
+  таймауты или структура в памяти на гигабайты;
 - если код содержит хоть один `unsafe`, FFI или функцию с ABI `extern "C"`:
   `SKILL.md` skill rust-unsafe (каталог `rust-unsafe` рядом с каталогами
   skills выше) и все его references, без выбора по условиям.

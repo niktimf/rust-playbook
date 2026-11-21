@@ -105,6 +105,22 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
   инициализация» идёт в главном потоке. Описание `numastat` в книге
   расходится с документацией ядра.
 
+Карточка «Таблица на гигабайты в памяти» (2026-11-21):
+
+- Linux, Transparent Hugepage Support: режимы `always`, `madvise`,
+  `never`; приложениям, которым huge pages выгодны, советует
+  `madvise(MADV_HUGEPAGE)` на критичных областях:
+  https://docs.kernel.org/admin-guide/mm/transhuge.html
+- glibc, Memory Allocation Tunables, `glibc.malloc.hugetlb`: `1` включает
+  `madvise` с `MADV_HUGEPAGE` после выделения через `mmap`, `2` —
+  `MAP_HUGETLB`; tunables не входят в стабильный ABI:
+  https://sourceware.org/glibc/manual/latest/html_node/Memory-Allocation-Tunables.html
+- memmap2, `MmapMut::map_anon` и `Advice::HugePage`:
+  https://docs.rs/memmap2/latest/memmap2/enum.Advice.html
+- Happy CPU for Rustaceans, глава 6: huge pages, режимы THP, прогрев
+  страниц. Оценки «больше ~6 МБ активной памяти уже упирается в TLB» и
+  промахи TLB на каждой странице последовательного скана не взяты.
+
 ## rust-unsafe/references/c-abi-panics.md
 
 - Rustonomicon, FFI and unwinding: https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding

@@ -67,6 +67,25 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
 источники экспериментов: их workload, ограничения и цифры ускорения на проект
 не переносятся.
 
+## rust-application-architecture/references/runtime.md
+
+Карточка «Шарды и счётчики потоков на разных кеш-линиях» (2026-11-21):
+
+- crossbeam-utils, `CachePadded`: 128 байт на x86_64, aarch64 и powerpc64,
+  32, 16, 256 или 64 на других target; комментарий объясняет 128 тем, что
+  пространственный префетчер Intel со времён Sandy Bridge тянет линии
+  парами: https://github.com/crossbeam-rs/crossbeam/blob/master/crossbeam-utils/src/cache_padded.rs
+- tokio, своя копия того же типа с тем же выбором:
+  https://github.com/tokio-rs/tokio/blob/master/tokio/src/util/cacheline.rs
+- dashmap хранит шарды как `Box<[CachePadded<RwLock<HashMap<K, V>>>]>`:
+  https://github.com/xacrimon/dashmap/blob/master/src/lib.rs
+- Happy CPU for Rustaceans, глава 5: пример `Vec<AtomicU64>` по счётчику на
+  поток, true sharing, цена padding по памяти, поиск через `perf c2c`.
+  Книга выравнивает на 64 байта; на i5-11300H разницы между 64 и 128 в
+  замере нет. Конспект — [materials/happy-cpu-book.md](materials/happy-cpu-book.md).
+- `perf c2c`: https://github.com/torvalds/linux/blob/master/tools/perf/Documentation/perf-c2c.txt
+- Замер для «Почему» и baseline — §8 спеки, пункт 8.
+
 ## rust-unsafe/references/c-abi-panics.md
 
 - Rustonomicon, FFI and unwinding: https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding

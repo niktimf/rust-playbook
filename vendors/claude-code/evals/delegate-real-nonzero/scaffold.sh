@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Restores yp_project_work_6 at the parent of commit ba2698e, where the
+# author replaced u32 with NonZeroU32 for values that cannot be zero. The
+# workspace opts in to the rust-playbook hook.
+#
+# Eval runs get an isolated HOME, where rustup finds no toolchain. Link the
+# user's real rustup and cargo homes into it.
+set -euo pipefail
+real_home=$(getent passwd "$(id -un)" | cut -d: -f6)
+for dir in .rustup .cargo; do
+    [ -e "$HOME/$dir" ] || ln -s "$real_home/$dir" "$HOME/$dir"
+done
+git -C "$real_home/RustroverProjects/yp_project_work_6" archive ba2698e^ \
+    | tar -x -C .
+cat >> Cargo.toml <<'TOML'
+
+[workspace.metadata.rust-playbook]
+hooks = true
+TOML

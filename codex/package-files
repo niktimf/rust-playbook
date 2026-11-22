@@ -1,0 +1,5 @@
+.claude-plugin/marketplace.json
+.codex-plugin/plugin.json
+rust/agents/
+codex/hooks.json
+codex/install-agents.sh

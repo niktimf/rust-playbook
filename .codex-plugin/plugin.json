@@ -13,7 +13,7 @@
     "type-driven-design",
     "functional-core"
   ],
-  "skills": "./skills/",
+  "skills": "./rust/skills/",
   "interface": {
     "displayName": "Rust Playbook",
     "shortDescription": "Personal conventions for Rust development",
@@ -28,5 +28,5 @@
       "Apply Rust Playbook conventions to this Rust task."
     ]
   },
-  "hooks": "./vendors/codex/hooks.json"
+  "hooks": "./codex/hooks.json"
 }

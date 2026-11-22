@@ -3,7 +3,7 @@
 Это проверенные Rust-практики и личные конвенции автора, упакованные как общий
 плагин Claude Code и Codex. Полный контекст решений, дорожная карта и открытые
 вопросы — в
-`docs/superpowers/specs/2026-09-17-rust-playbook-design.md`. Прочитай спеку
+`rust/docs/superpowers/specs/2026-09-17-rust-playbook-design.md`. Прочитай спеку
 перед любой содержательной работой.
 
 ## Главное
@@ -16,13 +16,13 @@
   ограничения; не выдавай внешнюю рекомендацию за личное решение автора и не
   выдумывай гарантии или пороги. Неизвестное личное предпочтение уточняй.
   `chIP` как источник конвенций не использовать: он ещё сырой.
-- **Skill самодостаточен.** Текст в `skills/`, `rules/` и `agents/` читается
+- **Skill самодостаточен.** Текст в `rust/skills/`, `rust/rules/` и `rust/agents/` читается
   без сети и не содержит URL и указаний на приватные репозитории. В карточке
   остаётся вывод и нужный фрагмент кода, адрес источника записывается в
-  `notes/skill-sources.md`. Статьи в `references/articles/` — копии
+  `rust/notes/skill-sources.md`. Статьи в `references/articles/` — копии
   опубликованных текстов, их ссылки остаются.
 - **Проверяемое машиной — не прозой.** Если правило может проверить линтер или
-  тест, оно идёт в `templates/`, а не в rules/skills.
+  тест, оно идёт в `rust/templates/`, а не в rules/skills.
 - **Сначала baseline, потом правило.** Перед новым правилом или skill — прогон
   без него (`superpowers:writing-skills`, `claude plugin eval --ablation
   with-without`). Модель и так соблюдает проверяемое решение — правило не
@@ -30,30 +30,33 @@
 
 ## Что куда
 
-- `templates/` — эталонные конфиги тулчейна: lints, `clippy.toml`, `deny.toml`,
+- `rust/templates/` — эталонные конфиги тулчейна: lints, `clippy.toml`, `deny.toml`,
   CI.
-- `rules/rust.md` — always-on ядро, только отклонения от дефолта. Hook
+- `rust/rules/rust.md` — always-on ядро, только отклонения от дефолта. Hook
   отдаёт его целиком, пока текст не длиннее 10 000 символов (Claude Code) и
   16 000 байт (Codex, `additionalContextLimit = 4000`); это проверяет
-  `scripts/check-hooks.sh`.
-- `skills/<имя>/` — общий для Claude Code и Codex `SKILL.md` с карточками;
+  `rust/scripts/check-hooks.sh`.
+- `rust/skills/<имя>/` — общий для Claude Code и Codex `SKILL.md` с карточками;
   статьи целиком — в `references/`.
-- `reference/` — эталонный Cargo-workspace; обязан собираться и проходить
+- `rust/reference/` — эталонный Cargo-workspace; обязан собираться и проходить
   тесты. Крейт на роль: `domain/`, `cli/`, `ffi/`; `performance/` —
-  пример замера. `reference/ffi` — единственный крейт с `unsafe`, его тесты
-  идут ещё и под Miri. Какой skill что читает — `reference/README.md`.
-- `tests/templates/` — фикстура для `scripts/check-templates.sh`: каждая
+  пример замера. `rust/reference/ffi` — единственный крейт с `unsafe`, его тесты
+  идут ещё и под Miri. Какой skill что читает — `rust/reference/README.md`.
+- `rust/tests/templates/` — фикстура для `rust/scripts/check-templates.sh`: каждая
   ожидаемая диагностика clippy помечена в исходнике.
-- `agents/`, `hooks/` — общие декларации ролей и общий hook. Каждый `.md`
-  в `agents/` считается определением роли, README туда не класть.
-- `vendors/` — конфигурации hooks, инструменты eval и списки файлов для сборки
-  пакетов по клиентам. `examples/` — standalone-примеры для карточек.
-- `notes/` — заметки для человека; в контекст не грузятся.
+- `rust/agents/`, `rust/hooks/` — общие декларации ролей и общий hook. Каждый `.md`
+  в `rust/agents/` считается определением роли, README туда не класть.
+- `claude-code/` и `codex/` — конфигурации hooks, интеграция агентов,
+  инструменты eval и списки файлов для сборки пакетов.
+- `rust/examples/` — автономные примеры для карточек.
+- `rust/evals/` — общие кейсы в `shared/` и локальные результаты в `results/`.
+- `rust/notes/` — общие исследования, источники карточек и конспекты.
+  Отчёты о прогонах лежат в `reports/` соответствующего клиента.
 
 ## Формат карточки
 
 `Когда` (наблюдаемый триггер) -> `Делай` -> `Не делай, когда` (обязателен) ->
-`Почему` (1–2 предложения) -> `Эталон` (файл в `reference/`). Пример — §5.2
+`Почему` (1–2 предложения) -> `Эталон` (файл в `rust/reference/`). Пример — §5.2
 спеки.
 
 - Исключение — отдельное условие с наблюдаемым признаком. Никаких «если не
@@ -78,32 +81,32 @@ Conventional Commits.
 claude plugin validate .
 claude plugin validate .claude-plugin/plugin.json
 
-# после правок templates/ или reference/
-bash scripts/check-templates.sh
-# после правок reference/ffi: заголовок совпадает с исходниками; при
+# после правок rust/templates/ или rust/reference/
+bash rust/scripts/check-templates.sh
+# после правок rust/reference/ffi: заголовок совпадает с исходниками; при
 # расхождении перегенерировать с --output ffi/include/engine.h
-(cd reference && h=$(mktemp) && cbindgen --config ffi/cbindgen.toml \
+(cd rust/reference && h=$(mktemp) && cbindgen --config ffi/cbindgen.toml \
     --crate rust-playbook-reference-ffi --output "$h" \
     && diff -u ffi/include/engine.h "$h")
-# после правок hooks/ или rules/
-bash scripts/check-hooks.sh
-# после правок skills/, rules/ или agents/: в тексте нет URL и указаний на
+# после правок rust/hooks/ или rust/rules/
+bash rust/scripts/check-hooks.sh
+# после правок rust/skills/, rust/rules/ или rust/agents/: в тексте нет URL и указаний на
 # приватные репозитории
-bash scripts/check-skills.sh
-# после правок agents/ обнови файлы, которые загружает Claude Code
-bash vendors/claude-code/render-agents.sh
+bash rust/scripts/check-skills.sh
+# после правок rust/agents/ обнови файлы, которые загружает Claude Code
+bash claude-code/render-agents.sh
 
 # манифест, hooks и skills со стороны Codex
-bash scripts/check-codex.sh
+bash codex/check-plugin.sh
 
 claude --plugin-dir .   # локальный запуск; после правок — /reload-plugins
 ```
 
-Eval Claude Code (кейсы в `vendors/claude-code/evals/` и `evals/shared/`,
+Eval Claude Code (кейсы в `claude-code/evals/` и `rust/evals/shared/`,
 около $5 за полный прогон):
 
 ```sh
-bash vendors/claude-code/eval.sh --runs 3 --ablation with-without --scaffold --no-publish \
+bash claude-code/eval.sh --runs 3 --ablation with-without --scaffold --no-publish \
   --trust-plugin --allow-tools Bash Write Edit --judge-model sonnet
 ```
 
@@ -117,7 +120,7 @@ bash vendors/claude-code/eval.sh --runs 3 --ablation with-without --scaffold --n
 запуска недоступен.
 
 Скрипт собирает временный пакет, добавляет в него оба набора кейсов и
-пишет отчёты в `evals/results/`. Передай `--output-dir`, чтобы выбрать другой
+пишет отчёты в `rust/evals/results/`. Передай `--output-dir`, чтобы выбрать другой
 каталог. Файлы сборки из `target/` в этот пакет не входят.
 
 Ответы кейса со скрытыми пробами (`probes/` рядом с промптом) проверяются под
@@ -125,7 +128,7 @@ Miri; eval для этого запускается ещё с `--keep-temp --out
 --json <dir>/result.json`:
 
 ```sh
-bash scripts/check-eval-probes.sh <case> <dir>
+bash claude-code/check-eval-probes.sh <case> <dir>
 ```
 
 Судья по умолчанию (haiku) проваливает верные русские ответы ревьюера, поэтому
@@ -139,24 +142,24 @@ bash scripts/check-eval-probes.sh <case> <dir>
 Для unsafe-кейсов есть отдельный запуск на Codex:
 
 ```sh
-python3 scripts/eval-codex-unsafe.py --arm baseline
+python3 codex/eval-unsafe.py --arm baseline
 # Repair seeded defects in Drain, native callbacks, and a guarded byte buffer.
-python3 scripts/eval-codex-unsafe.py --arm baseline --suite review
+python3 codex/eval-unsafe.py --arm baseline --suite review
 # After adding a rule, rerun with an explicit rust-unsafe snapshot.
-python3 scripts/eval-codex-unsafe.py --arm skill
+python3 codex/eval-unsafe.py --arm skill
 # Check saved answers in temporary copies, including probes not shown to models.
-python3 scripts/check-codex-unsafe-results.py <results-dir> --miri
+python3 codex/check-unsafe-results.py <results-dir> --miri
 ```
 
 По умолчанию — пять повторов, `gpt-6.1-sol`, reasoning `medium`; параметры можно
 задать флагами. Это проверка реализации в свежих сессиях без плагина, а не
 делегирования или автоматического выбора skill. Ветка `skill` добавляет снимок
 каталога `rust-unsafe/` (`SKILL.md` и references), а не весь плагин. Код,
-промпты, команды и логи сохраняются в `evals/results/`; оценка по критериям
+промпты, команды и логи сохраняются в `rust/evals/results/`; оценка по критериям
 выполняется отдельно. По умолчанию запускается набор `implementation`; для
 повторного прогона с правилом укажи тот же `--suite` или `--case`, что в
-baseline. Результаты: `notes/codex-unsafe-baseline.md` и
-`notes/codex-unsafe-review-baseline.md`. Проверка callbacks через Miri
+baseline. Отчёты лежат в `codex/reports/unsafe-baseline.md` и
+`codex/reports/unsafe-review-baseline.md`. Проверка callbacks через Miri
 использует Rust-дубль C-протокола, а не настоящую C-библиотеку.
 
 Два предупреждения валидатора ожидаемы: «No version specified» (версия — SHA

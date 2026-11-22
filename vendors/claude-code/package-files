@@ -1,5 +1,0 @@
-.claude-plugin/plugin.json
-.claude-plugin/marketplace.json
-hooks/rust-hook.sh
-vendors/claude-code/agents/
-vendors/claude-code/hooks.json

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: reference
+        working-directory: rust/reference
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.99.0
@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: reference
+        working-directory: rust/reference
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
@@ -59,10 +59,10 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-deny
-      - run: bash scripts/check-templates.sh
-      - run: bash scripts/check-hooks.sh
-      - run: bash scripts/check-codex.sh
-      - run: bash scripts/check-skills.sh
+      - run: bash rust/scripts/check-templates.sh
+      - run: bash rust/scripts/check-hooks.sh
+      - run: bash codex/check-plugin.sh
+      - run: bash rust/scripts/check-skills.sh
 
   plugin:
     name: plugin manifests
@@ -73,18 +73,24 @@ jobs:
         with:
           node-version: 22
       - run: npm install --global @anthropic-ai/claude-code
-      - run: bash vendors/claude-code/render-agents.sh --check
+      - run: bash claude-code/render-agents.sh --check
       - run: claude plugin validate .
       - run: claude plugin validate .claude-plugin/plugin.json
       - name: build and validate the standalone plugins
         run: |
           claude_package="$RUNNER_TEMP/rust-playbook-claude-code"
           codex_package="$RUNNER_TEMP/rust-playbook-codex"
-          bash scripts/package-plugin.sh claude-code "$claude_package"
-          bash scripts/package-plugin.sh codex "$codex_package"
+          bash rust/scripts/package-plugin.sh claude-code "$claude_package"
+          bash rust/scripts/package-plugin.sh codex "$codex_package"
           claude plugin validate "$claude_package/.claude-plugin/plugin.json"
-          bash scripts/check-codex.sh "$codex_package"
+          bash codex/check-plugin.sh "$codex_package"
           for package in "$claude_package" "$codex_package"; do
-            test ! -e "$package/evals"
-            test -f "$package/examples/inline-storage/Cargo.toml"
+            test ! -e "$package/rust/evals"
+            test -f "$package/rust/examples/inline-storage/Cargo.toml"
           done
+          test ! -e "$claude_package/codex"
+          test ! -e "$codex_package/claude-code"
+          test ! -e "$claude_package/claude-code/evals"
+          test ! -e "$claude_package/claude-code/reports"
+          test ! -e "$codex_package/codex/evals"
+          test ! -e "$codex_package/codex/reports"

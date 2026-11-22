@@ -2,45 +2,42 @@
 
 Личные Rust-конвенции для Claude Code и Codex: моделирование через типы(type driven development),
 functional core / imperative shell, ФП-стиль, фиксированный стек тестирования.
-Оба клиента используют общие `skills/`, `rules/`, `templates/` и `reference/`.
-Их интеграции лежат в `vendors/`. Из репозитория можно установить плагин
-через marketplace или собрать самостоятельный пакет для выбранного клиента.
+Общие материалы лежат в `rust/`, интеграции — в `claude-code/` и `codex/`.
+Из репозитория можно установить плагин через marketplace или собрать
+самостоятельный пакет для выбранного клиента.
 
 Статус: упаковка подключается в Claude Code и Codex; добавлены семь skills
 и черновик `rust-performance`,
 always-on правила, toolchain templates с самопроверкой, hooks с проверками
 перед завершением работы агента и компилируемый reference-крейт.
-Агенты `rust-implementer` и `rust-reviewer` и eval-наборы в `vendors/`
+Агенты `rust-implementer` и `rust-reviewer` и eval-наборы обоих клиентов
 проверяют, что правила доходят до субагентов. Дизайн,
 дорожная карта и открытые вопросы — в
-[спеке](docs/superpowers/specs/2026-09-17-rust-playbook-design.md).
+[спеке](rust/docs/superpowers/specs/2026-09-17-rust-playbook-design.md).
 
 ## Структура
 
 ```
-.claude-plugin/   манифесты Claude Code и общий marketplace
-.codex-plugin/    манифест Codex: skills, hooks, метаданные интерфейса
-AGENTS.md          общие инструкции репозитория для Claude Code и Codex
-CLAUDE.md          импорт AGENTS.md для Claude Code
-templates/        эталонные конфиги тулчейна: lints, clippy, rustfmt,
-                  toolchain, cargo-deny, CI
-rules/            always-on ядро, его отдаёт hook
-skills/           общие skills; статьи целиком — в references/ внутри skill
-reference/        эталонный Cargo-workspace с каноническими примерами,
-                  крейт на роль: domain/, application/, ffi/ (C ABI и
-                  unsafe); performance/ — пример замера
-examples/         автономные примеры с собственным Cargo.toml
-agents/           общие декларации ролей субагентов
-hooks/            общая реализация проверок и загрузки правил
-vendors/          hooks, упаковка, инструменты и eval-наборы по клиентам
-evals/            общие кейсы в shared/ и локальные результаты в results/
-notes/            заметки для человека
-scripts/          установка интеграций, самопроверка шаблонов и hooks
-tests/templates/  фикстура самопроверки шаблонов
+rust/
+├── skills/          общие skills с карточками и ссылками на эталоны
+├── rules/           always-on ядро
+├── templates/       конфиги тулчейна и CI
+├── reference/       эталонный Cargo-workspace
+├── examples/        автономные примеры
+├── agents/          общие декларации ролей
+├── hooks/           загрузка правил и проверки Cargo
+├── evals/           общие кейсы в shared/ и локальные результаты в results/
+├── notes/           исследования, источники и конспекты
+├── docs/            дизайн и планы
+├── scripts/         общие проверки и упаковка
+└── tests/           фикстуры самопроверки шаблонов
+claude-code/         hooks, агенты, eval-кейсы и отчёты Claude Code
+codex/               hooks, установщик агентов, eval-кейсы и отчёты Codex
 ```
 
-Очередь материалов и готовые конспекты — в
-[notes/materials/](notes/materials/README.md).
+Корневые `.claude-plugin/` и `.codex-plugin/` содержат манифесты клиентов,
+а `.github/` — CI репозитория. Очередь материалов и готовые конспекты лежат
+в [rust/notes/materials/](rust/notes/materials/README.md).
 
 Содержательные точки входа:
 
@@ -52,7 +49,7 @@ tests/templates/  фикстура самопроверки шаблонов
 - `rust-project-tooling` — lints, форматирование, политика зависимостей и
   CI.
 - `rust-unsafe` — `unsafe`, FFI и библиотека под C ABI.
-- [rust-performance](skills/rust-performance/SKILL.md) — черновик: исходная
+- [rust-performance](rust/skills/rust-performance/SKILL.md) — черновик: исходная
   реализация в сравнении, стоимость операций выбранного типа и справочник
   оптимизаций; сравнительный прогон с этим skill ещё не выполнен.
 
@@ -87,11 +84,11 @@ codex plugin add rust-playbook@niktimf
 
 Hooks плагина Codex запускает только после доверия: один раз открой `/hooks`
 и подтверди их. Доверие привязано к хешу определения hook-а, поэтому после
-изменения `vendors/codex/hooks.json` его нужно подтвердить заново.
+изменения `codex/hooks.json` его нужно подтвердить заново.
 
-Skills из общего каталога `skills/` автоматически доступны обоим клиентам.
+Skills из общего каталога `rust/skills/` автоматически доступны обоим клиентам.
 
-Always-on ядро `rules/rust.md` оба клиента получают через hook
+Always-on ядро `rust/rules/rust.md` оба клиента получают через hook
 `SessionStart`/`SubagentStart` в любом Cargo-проекте: и главная сессия, и
 каждый субагент. Симлинк `~/.claude/rules/rust-playbook.md` из прошлых версий
 больше не нужен: правило с `paths` грузится только при Read подходящего
@@ -99,12 +96,14 @@ Always-on ядро `rules/rust.md` оба клиента получают чер
 сессии может попасть в контекст дважды, поэтому его лучше удалить:
 `rm ~/.claude/rules/rust-playbook.md`.
 
-Декларации `rust-implementer` и `rust-reviewer` находятся в `agents/`.
+Декларации `rust-implementer` и `rust-reviewer` находятся в `rust/agents/`.
 После изменения деклараций обнови формы агентов Claude Code и роли Codex.
+Перегенерируй роли Codex также при переносе каталога skills: в ролях записаны
+абсолютные пути.
 
 ```sh
-bash vendors/claude-code/render-agents.sh
-bash scripts/install-codex-agents.sh
+bash claude-code/render-agents.sh
+bash codex/install-agents.sh
 ```
 
 ## Hooks
@@ -122,28 +121,28 @@ bash scripts/install-codex-agents.sh
 hooks = true
 ```
 
-Шаблон `templates/cargo-workspace.toml` уже содержит эту таблицу.
+Шаблон `rust/templates/cargo-workspace.toml` уже содержит эту таблицу.
 
 ## Разработка
 
-Самостоятельные пакеты собираются из `vendors/common-files` и списка файлов
+Самостоятельные пакеты собираются из `rust/package-files` и списка файлов
 выбранной интеграции. Для сборки нужны Bash, `rsync` и GNU `mv`.
-Eval-наборы лежат рядом с драйверами в `vendors/<имя>/evals/`. Кейсы из
-`evals/shared/` использует оба клиента. Полный набор Claude Code запускается
-через `bash vendors/claude-code/eval.sh` с флагами `claude plugin eval`.
+Eval-наборы лежат в `evals/` каждого клиента, отчёты — в его `reports/`. Кейсы из
+`rust/evals/shared/` использует оба клиента. Полный набор Claude Code запускается
+через `bash claude-code/eval.sh` с флагами `claude plugin eval`.
 Скрипт собирает временный пакет для прогона, результаты сохраняются в
-`evals/results/`. Установочные пакеты включают автономный пример измерений,
+`rust/evals/results/`. Установочные пакеты включают автономный пример измерений,
 на который ссылается карточка `rust-performance`.
 
 ```sh
 packages=$(mktemp -d)
-bash scripts/package-plugin.sh claude-code "$packages/claude-code"
-bash scripts/package-plugin.sh codex "$packages/codex"
+bash rust/scripts/package-plugin.sh claude-code "$packages/claude-code"
+bash rust/scripts/package-plugin.sh codex "$packages/codex"
 ```
 
-Для нового клиента добавь `vendors/<имя>/package-files` со списком его файлов
-от корня репозитория и проверку собранного пакета. Ссылки из skills на
-`reference/` и `templates/` работают в обоих пакетах.
+Для нового клиента добавь каталог в корне, `package-files` со списком его
+файлов от корня репозитория и проверку собранного пакета. Ссылки из skills на
+`rust/reference/` и `rust/templates/` работают в обоих пакетах.
 
 ```sh
 # манифест marketplace
@@ -151,17 +150,17 @@ claude plugin validate .
 # манифест и содержимое плагина
 claude plugin validate .claude-plugin/plugin.json
 # манифест, hooks и skills со стороны Codex
-bash scripts/check-codex.sh
-# шаблоны тулчейна и их синхронизация с reference/
-bash scripts/check-templates.sh
+bash codex/check-plugin.sh
+# шаблоны тулчейна и их синхронизация с rust/reference/
+bash rust/scripts/check-templates.sh
 # hook на полезных нагрузках Claude Code и Codex
-bash scripts/check-hooks.sh
+bash rust/scripts/check-hooks.sh
 # эталонный workspace; крейт с unsafe ещё и под Miri
-cargo clippy --manifest-path reference/Cargo.toml --workspace --all-targets --all-features -- -D warnings
-cargo test --manifest-path reference/Cargo.toml --workspace
-cargo +nightly miri test --manifest-path reference/Cargo.toml --package rust-playbook-reference-ffi
-# C-заголовок reference/ffi совпадает с исходниками (нужен cbindgen 0.29.4)
-(cd reference && h=$(mktemp) && cbindgen --config ffi/cbindgen.toml \
+cargo clippy --manifest-path rust/reference/Cargo.toml --workspace --all-targets --all-features -- -D warnings
+cargo test --manifest-path rust/reference/Cargo.toml --workspace
+cargo +nightly miri test --manifest-path rust/reference/Cargo.toml --package rust-playbook-reference-ffi
+# C-заголовок rust/reference/ffi совпадает с исходниками (нужен cbindgen 0.29.4)
+(cd rust/reference && h=$(mktemp) && cbindgen --config ffi/cbindgen.toml \
     --crate rust-playbook-reference-ffi --output "$h" \
     && diff -u ffi/include/engine.h "$h")
 # запуск с локальной копией; после правок — /reload-plugins

@@ -6,9 +6,10 @@
   },
   "repository": "https://github.com/niktimf/rust-playbook",
   "keywords": ["rust", "conventions", "type-driven-design", "functional-core"],
-  "hooks": "./vendors/claude-code/hooks.json",
+  "skills": "./rust/skills/",
+  "hooks": "./claude-code/hooks.json",
   "agents": [
-    "./vendors/claude-code/agents/rust-implementer.md",
-    "./vendors/claude-code/agents/rust-reviewer.md"
+    "./claude-code/agents/rust-implementer.md",
+    "./claude-code/agents/rust-reviewer.md"
   ]
 }

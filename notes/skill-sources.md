@@ -121,6 +121,101 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
   страниц. Оценки «больше ~6 МБ активной памяти уже упирается в TLB» и
   промахи TLB на каждой странице последовательного скана не взяты.
 
+## rust-testing/references/tooling.md
+
+Сверка `insta` 1.49.0 от 2026-11-22.
+
+- Практикум Luca Palmieri о хранении снимков. Короткий inline-снимок виден
+  рядом с проверкой, длинный выносят в `.snap` для читаемости теста.
+  https://rust-exercises.com/advanced-testing/02_snapshots/02_storage_location.html
+- Руководство Insta. Для снимков `serde::Serialize` feature `redactions`
+  заменяет значения по селектору, в том числе позволяет проверить поле
+  в `dynamic_redaction` до замены. `sorted_redaction` сортирует коллекцию,
+  поэтому годится для результата без гарантии порядка.
+  https://insta.rs/docs/redactions/
+- Руководство Insta. Feature `filters` применяет регулярные выражения к
+  текстовому снимку. Широкая замена может скрыть значимые части вывода.
+  https://insta.rs/docs/filters/
+- Руководство Insta. `cargo insta review` показывает diff до принятия.
+  В CI `INSTA_UPDATE=no` запускает сравнение без записи снимков.
+  https://insta.rs/docs/quickstart/
+
+Сверка `tempfile` 3.27.0 от 2026-11-22.
+
+- Практикум Луки Пальмиери. `NamedTempFile` даёт путь к одному файлу,
+  `TempDir` позволяет собрать несколько файлов с нужными относительными
+  путями. Код библиотеки может принимать корневой путь явно. Разбор через
+  `BufRead` проверяется в памяти, ошибки открытия — на файловой границе.
+  https://rust-exercises.com/advanced-testing/05_filesystem_isolation/02_tempfile.html
+  https://rust-exercises.com/advanced-testing/05_filesystem_isolation/03_tempdir.html
+- Документация `tempfile`. Объект владеет очисткой через `Drop`. При передаче
+  `TempDir` по значению в `Command::current_dir` guard может уничтожиться до
+  запуска процесса. Передавай `dir.path()` и храни `dir` до завершения команды.
+  https://docs.rs/tempfile/3.27.0/tempfile/#early-drop-pitfall
+- Документация Rust. `Command::current_dir` задаёт каталог дочерней команде.
+  `std::env::set_current_dir` меняет общий рабочий каталог тестового процесса.
+  https://doc.rust-lang.org/stable/std/process/struct.Command.html#method.current_dir
+  https://doc.rust-lang.org/stable/std/env/fn.set_current_dir.html
+
+Сверка `wiremock` 0.6.5 от 2026-11-22.
+
+- Практикум Луки Пальмиери направляет настоящий HTTP-адаптер в локальный
+  сервер. Контракт реального внешнего API остаётся источником ожидаемых
+  запросов и ответов, их соответствие надо поддерживать.
+  https://rust-exercises.com/advanced-testing/07_http_mocking/00_intro.html
+- `expect(n)` считает совпадения с конкретной подменой. `up_to_n_times`
+  ограничивает число ответов подмены. При проверке общего числа запросов
+  `received_requests()` возвращает весь журнал, включая запросы, которым
+  сервер ответил `404` из-за отсутствия подходящей подмены.
+  https://docs.rs/wiremock/0.6.5/wiremock/struct.Mock.html#method.expect
+  https://docs.rs/wiremock/0.6.5/wiremock/struct.Mock.html#method.up_to_n_times
+  https://docs.rs/wiremock/0.6.5/wiremock/struct.MockServer.html#method.received_requests
+- При разборе запроса с URI без authority Wiremock добавляет
+  `http://localhost` для построения `Request::url`. Сравнивай путь через
+  `path(...)` или `url.path()`, query отдельно. Фактический адрес слушателя
+  доступен через `MockServer::uri()`.
+  https://docs.rs/wiremock/0.6.5/src/wiremock/request.rs.html#51-58
+  https://docs.rs/wiremock/0.6.5/wiremock/struct.MockServer.html#method.uri
+- `MockServer::start()` выделяет свободный порт. При `mount_as_scoped` или
+  `register_as_scoped` подмена действует до уничтожения `MockGuard`. Это
+  подходит для временной подмены внутри отдельного этапа теста.
+  https://docs.rs/wiremock/0.6.5/wiremock/struct.MockServer.html#method.start
+  https://rust-exercises.com/advanced-testing/07_http_mocking/03_checkpoints.html
+
+## rust-testing/references/test-doubles.md
+
+Сверка главы о моках от 2026-11-22.
+
+- Практикум Луки Пальмиери использует `mockall` для генерации реализации
+  trait и ограничивает ожидания о числе вызовов случаями, где они сами
+  выражают проверяемое поведение, например политику повторов.
+  https://rust-exercises.com/advanced-testing/03_mocks/02_mockall.html
+- Документация `mockall` 0.15.0. `times` задаёт число вызовов,
+  `Sequence` связывает ожидания в порядке вызовов. `checkpoint()` сразу
+  проверяет ожидания и очищает их. Это позволяет отделить подготовку от
+  действия, когда обе части используют одну подмену.
+  https://docs.rs/mockall/0.15.0/mockall/#user-guide
+  https://rust-exercises.com/advanced-testing/03_mocks/04_checkpoints.html
+
+## rust-testing/references/integration-tests.md
+
+Сверка изоляции PostgreSQL-тестов от 2026-11-22.
+
+- Практикум Луки Пальмиери рекомендует отдельную логическую базу на тест
+  на одном сервере. Rollback-обёртка привязывает операции к одному соединению
+  и меняет поведение внутренних транзакций.
+  https://rust-exercises.com/advanced-testing/06_database_isolation/00_intro.html
+- Документация SQLx 0.8.6. `#[sqlx::test]` с параметром `PgPool` создаёт базу,
+  применяет `migrations/` из корня крейта и передаёт пул. База успешного
+  теста удаляется, база упавшего остаётся для диагностики.
+  https://docs.rs/sqlx/0.8.6/sqlx/attr.test.html
+- Код SQLx создаёт `_sqlx_test` в базе из `DATABASE_URL` и ведёт в ней
+  список тестовых баз. PostgreSQL различает атрибут роли `CREATEDB` и
+  привилегию `CREATE` на базе, разрешающую создать схему.
+  https://github.com/transact-rs/sqlx/blob/v0.8.6/sqlx-postgres/src/testing/mod.rs
+  https://www.postgresql.org/docs/18/sql-createdatabase.html
+  https://www.postgresql.org/docs/18/sql-createschema.html
+
 ## rust-unsafe/references/c-abi-panics.md
 
 - Rustonomicon, FFI and unwinding: https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding

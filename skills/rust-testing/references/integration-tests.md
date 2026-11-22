@@ -39,10 +39,12 @@ reference data в репозитории. Применённые migrations не
 тесту выдай свою базу: с SQLx это `#[sqlx::test]`. Он создаёт базу на тест,
 применяет `migrations/` и передаёт тесту pool, а код под тестом получает этот
 pool так же, как в production. Тесты идут параллельно. `DATABASE_URL`
-указывает на тестовый сервер, где разрешено создавать базы. Справочники,
-нужные тесту, загружай SQL-fixtures атрибута (`#[sqlx::test(fixtures(...))]`)
-или вставляй в arrange. Arrange, act и assert выполняй разными
-transactions/unit-of-work, как реальные операции.
+указывает на выделенный тестовый сервер. Для PostgreSQL тестовой роли нужны
+`CREATEDB` и право `CREATE` в базе из `DATABASE_URL`, где SQLx создаёт
+служебную схему `_sqlx_test`. Справочники, нужные тесту, загружай
+SQL-fixtures атрибута (`#[sqlx::test(fixtures(...))]`) или вставляй в arrange.
+Arrange, act и assert выполняй разными transactions/unit-of-work, как реальные
+операции.
 
 Не подменяй production СУБД SQLite/in-memory реализацией с другой семантикой.
 Не оборачивай тест в rollback transaction и не полагайся на cleanup в конце

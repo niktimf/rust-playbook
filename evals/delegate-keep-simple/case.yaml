@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: delegate-keep-simple
-context:
-  scaffold_script: scaffold.sh

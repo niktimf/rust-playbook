@@ -38,5 +38,4 @@ Rust-объявления из него генерирует bindgen.
 
 **Эталон:**
 [`reference/ffi/include/engine.h`](../../../reference/ffi/include/engine.h),
-[`reference/ffi/cbindgen.toml`](../../../reference/ffi/cbindgen.toml); шаг
-cbindgen в [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml).
+[`reference/ffi/cbindgen.toml`](../../../reference/ffi/cbindgen.toml).

@@ -1,27 +1,25 @@
 #!/usr/bin/env bash
-# Lifecycle hook of rust-playbook for Claude Code and Codex.
+# Shared lifecycle hook for rust-playbook.
 #
 # SessionStart, SubagentStart: record when the session or the subagent
 # started, so that Stop and SubagentStop check only Rust files changed after
 # that moment or after the last passed check. With --inject-rules, also
 # print rules/rust.md as additional context when the session works in a
-# Cargo workspace. Codex has no path-scoped rules, and Claude Code loads them
-# only when the agent opens a matching file with Read, which subagents that
-# read code through the shell never trigger.
+# Cargo workspace, including when the agent reads code through the shell.
 #
 # The workspace is the one the working directory belongs to. A session may
 # also start above it, in a repository that keeps its crate in a
 # subdirectory: then the manifests up to three levels below are resolved to
 # their workspace roots, and every root is handled on its own.
 #
-# PostToolUse (Claude Code, with --inject-rules): a session that started
+# PostToolUse (with --inject-rules): a session that started
 # without a workspace, for example in an empty directory, has no core rules.
 # They are added once, after the first tool call that touches Rust: a write
 # of Cargo.toml or of a *.rs file, or a cargo command.
 #
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
 # with -D warnings and the tests. On failure exit 2 with a report on stderr;
-# both clients send it back to the agent. A turn that was already continued
+# the client sends it back to the agent. A turn that was already continued
 # by this hook (stop_hook_active) is let through to avoid a loop. The checks
 # execute code of the project (build scripts, procedural macros, tests) with
 # the user's rights and outside any agent sandbox, so they run only in a
@@ -70,7 +68,7 @@ sanitize() {
 session=$(sanitize "$session")
 agent=$(sanitize "$agent")
 
-data=${CLAUDE_PLUGIN_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/rust-playbook}
+data=${RUST_PLAYBOOK_HOOK_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/rust-playbook}
 stamps="$data/stamps"
 mkdir -p "$stamps" 2> /dev/null || exit 0
 # Exists once the session or the subagent has received the core rules.

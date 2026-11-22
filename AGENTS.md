@@ -44,8 +44,10 @@
   идут ещё и под Miri. Какой skill что читает — `reference/README.md`.
 - `tests/templates/` — фикстура для `scripts/check-templates.sh`: каждая
   ожидаемая диагностика clippy помечена в исходнике.
-- `agents/`, `hooks/` — ревьюер и hooks. Каждый `.md` в `agents/` считается
-  определением агента, README туда не класть.
+- `agents/`, `hooks/` — общие декларации ролей и общий hook. Каждый `.md`
+  в `agents/` считается определением роли, README туда не класть.
+- `vendors/` — конфигурации hooks, инструменты eval и списки файлов для сборки
+  пакетов по клиентам. `examples/` — standalone-примеры для карточек.
 - `notes/` — заметки для человека; в контекст не грузятся.
 
 ## Формат карточки
@@ -88,6 +90,8 @@ bash scripts/check-hooks.sh
 # после правок skills/, rules/ или agents/: в тексте нет URL и указаний на
 # приватные репозитории
 bash scripts/check-skills.sh
+# после правок agents/ обнови файлы, которые загружает Claude Code
+bash vendors/claude-code/render-agents.sh
 
 # манифест, hooks и skills со стороны Codex
 bash scripts/check-codex.sh
@@ -95,11 +99,11 @@ bash scripts/check-codex.sh
 claude --plugin-dir .   # локальный запуск; после правок — /reload-plugins
 ```
 
-Eval (`evals/`, около $5 за полный прогон):
+Eval Claude Code (кейсы в `vendors/claude-code/evals/` и `evals/shared/`,
+около $5 за полный прогон):
 
 ```sh
-rm -rf reference/target   # жёсткие ссылки cargo eval отвергает
-claude plugin eval . --runs 3 --ablation with-without --scaffold --no-publish \
+bash vendors/claude-code/eval.sh --runs 3 --ablation with-without --scaffold --no-publish \
   --trust-plugin --allow-tools Bash Write Edit --judge-model sonnet
 ```
 
@@ -112,20 +116,11 @@ claude plugin eval . --runs 3 --ablation with-without --scaffold --no-publish \
 инструменты из `allowed_tools` кейса, включая `Skill`; `git` в песочнице
 запуска недоступен.
 
-Если на репозитории открыта IDE, rust-analyzer пересобирает
-`reference/target` во время прогона, и eval останавливает прогоны с ошибкой
-«a file in the plugin has more than one name (a hard link)». Тогда eval
-запускается из копии плагина без `target/`, а результаты пишутся в
-репозиторий через `--output-dir`:
+Скрипт собирает временный пакет, добавляет в него оба набора кейсов и
+пишет отчёты в `evals/results/`. Передай `--output-dir`, чтобы выбрать другой
+каталог. Файлы сборки из `target/` в этот пакет не входят.
 
-```sh
-copy=$(mktemp -d)
-rsync -a --exclude=/reference/target --exclude=/.git \
-  --exclude=/evals/results ./ "$copy/"
-claude plugin eval "$copy" --output-dir "$PWD/evals/results/<серия>" ...
-```
-
-Ответы кейса со скрытыми пробами (`evals/<case>/probes/`) проверяются под
+Ответы кейса со скрытыми пробами (`probes/` рядом с промптом) проверяются под
 Miri; eval для этого запускается ещё с `--keep-temp --output-dir <dir>
 --json <dir>/result.json`:
 

@@ -2,14 +2,15 @@
 
 Личные Rust-конвенции для Claude Code и Codex: моделирование через типы(type driven development),
 functional core / imperative shell, ФП-стиль, фиксированный стек тестирования.
-Один каталог `skills/` поставляется обоим клиентам; репозиторий одновременно
-плагин и marketplace.
+Оба клиента используют общие `skills/`, `rules/`, `templates/` и `reference/`.
+Их интеграции лежат в `vendors/`. Из репозитория можно установить плагин
+через marketplace или собрать самостоятельный пакет для выбранного клиента.
 
 Статус: упаковка подключается в Claude Code и Codex; добавлены семь skills
 и черновик `rust-performance`,
 always-on правила, toolchain templates с самопроверкой, hooks с проверками
 перед завершением работы агента и компилируемый reference-крейт.
-Агенты `rust-implementer` и `rust-reviewer` и eval-набор в `evals/`
+Агенты `rust-implementer` и `rust-reviewer` и eval-наборы в `vendors/`
 проверяют, что правила доходят до субагентов. Дизайн,
 дорожная карта и открытые вопросы — в
 [спеке](docs/superpowers/specs/2026-09-17-rust-playbook-design.md).
@@ -28,8 +29,11 @@ skills/           общие skills; статьи целиком — в referenc
 reference/        эталонный Cargo-workspace с каноническими примерами,
                   крейт на роль: domain/, application/, ffi/ (C ABI и
                   unsafe); performance/ — пример замера
-agents/           субагенты
-hooks/            проверки перед завершением работы агента (оба клиента)
+examples/         автономные примеры с собственным Cargo.toml
+agents/           общие декларации ролей субагентов
+hooks/            общая реализация проверок и загрузки правил
+vendors/          hooks, упаковка, инструменты и eval-наборы по клиентам
+evals/            общие кейсы в shared/ и локальные результаты в results/
 notes/            заметки для человека
 scripts/          установка интеграций, самопроверка шаблонов и hooks
 tests/templates/  фикстура самопроверки шаблонов
@@ -83,7 +87,7 @@ codex plugin add rust-playbook@niktimf
 
 Hooks плагина Codex запускает только после доверия: один раз открой `/hooks`
 и подтверди их. Доверие привязано к хешу определения hook-а, поэтому после
-изменения `hooks/codex-hooks.json` его нужно подтвердить заново.
+изменения `vendors/codex/hooks.json` его нужно подтвердить заново.
 
 Skills из общего каталога `skills/` автоматически доступны обоим клиентам.
 
@@ -95,11 +99,11 @@ Always-on ядро `rules/rust.md` оба клиента получают чер
 сессии может попасть в контекст дважды, поэтому его лучше удалить:
 `rm ~/.claude/rules/rust-playbook.md`.
 
-Субагенты `rust-implementer` и `rust-reviewer` Claude Code получает из плагина.
-Codex читает роли только из своего конфига, поэтому их ставит скрипт; он
-повторяется после правок `agents/`:
+Декларации `rust-implementer` и `rust-reviewer` находятся в `agents/`.
+После изменения деклараций обнови формы агентов Claude Code и роли Codex.
 
 ```sh
+bash vendors/claude-code/render-agents.sh
 bash scripts/install-codex-agents.sh
 ```
 
@@ -121,6 +125,25 @@ hooks = true
 Шаблон `templates/cargo-workspace.toml` уже содержит эту таблицу.
 
 ## Разработка
+
+Самостоятельные пакеты собираются из `vendors/common-files` и списка файлов
+выбранной интеграции. Для сборки нужны Bash, `rsync` и GNU `mv`.
+Eval-наборы лежат рядом с драйверами в `vendors/<имя>/evals/`. Кейсы из
+`evals/shared/` использует оба клиента. Полный набор Claude Code запускается
+через `bash vendors/claude-code/eval.sh` с флагами `claude plugin eval`.
+Скрипт собирает временный пакет для прогона, результаты сохраняются в
+`evals/results/`. Установочные пакеты включают автономный пример измерений,
+на который ссылается карточка `rust-performance`.
+
+```sh
+packages=$(mktemp -d)
+bash scripts/package-plugin.sh claude-code "$packages/claude-code"
+bash scripts/package-plugin.sh codex "$packages/codex"
+```
+
+Для нового клиента добавь `vendors/<имя>/package-files` со списком его файлов
+от корня репозитория и проверку собранного пакета. Ссылки из skills на
+`reference/` и `templates/` работают в обоих пакетах.
 
 ```sh
 # манифест marketplace

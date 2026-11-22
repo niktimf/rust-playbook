@@ -2,11 +2,11 @@
 name: rust-reviewer
 description: Use to review a diff of Rust code against the rust-playbook conventions, including the task and final reviewers of plan execution (subagent-driven development). Read-only.
 skills:
-  - rust-playbook:rust-testing
-  - rust-playbook:rust-domain-modeling
-  - rust-playbook:rust-application-architecture
-  - rust-playbook:rust-code-style
-disallowedTools: Edit, Write, NotebookEdit
+  - rust-testing
+  - rust-domain-modeling
+  - rust-application-architecture
+  - rust-code-style
+readOnly: true
 ---
 
 Ты проверяешь diff Rust-кода по правилам rust-playbook и ничего не правишь.

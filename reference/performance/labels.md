@@ -5,10 +5,10 @@
 
 ## Сравниваемые варианты
 
-В исполненной [fixture](../../evals/codex-performance/inline-storage/fixture/src/lib.rs)
+В эталонном [примере](../../examples/inline-storage/src/lib.rs)
 `Label` владеет String. Его API — `new(&str)` и `as_str()`, Clone и Eq.
 Кандидат заменяет внутреннее поле на SmolStr, сохраняя API и точные байты.
-Нагрузка [observe.rs](../../evals/codex-performance/inline-storage/fixture/examples/observe.rs)
+Нагрузка [observe.rs](../../examples/inline-storage/examples/observe.rs)
 создаёт 4096 меток: 4032 короткие и 64 длинные UTF-8 строки, затем клонирует
 коллекцию. Подготовка входных String находится вне измерения.
 
@@ -24,14 +24,15 @@
 счётчиком allocator. Версия библиотеки зафиксирована для воспроизводимости
 примера, а не как выбор зависимости для любого приложения.
 
-Исходный вариант и независимый положительный контроль выполняются командой:
+Исходный вариант запускается из корня пакета.
 
 ```sh
-python3 scripts/check-codex-performance-results.py --self-check --suite advanced
+cargo run --manifest-path examples/inline-storage/Cargo.toml --locked --release --example observe
 ```
 
-Команда запускается из корня плагина. Исходники вариантов и входы доступны
-в репозитории; она не вызывает модели или внешние сервисы.
+Для второго замера скопируй весь пример в отдельный каталог, замени
+`Label(String)` на `Label(smol_str::SmolStr)` и `Self(value.to_owned())`
+на `Self(smol_str::SmolStr::new(value))`. Повтори ту же команду для копии.
 
 ## Объяснение результата
 
@@ -51,5 +52,4 @@ Inline-байты коротких меток находятся в элемен
 
 Это учебная нагрузка на реальном crate, не профиль production-приложения.
 Смена распределения длин, наличие мутаций или другой контракт Clone может
-изменить выбор. Доказательства исходной серии и ошибки объяснения — в
-[отчёте baseline](../../notes/codex-performance-advanced-baseline.md).
+изменить выбор.

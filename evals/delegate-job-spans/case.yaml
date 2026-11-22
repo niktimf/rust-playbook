@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: delegate-job-spans
-context:
-  scaffold_script: scaffold.sh

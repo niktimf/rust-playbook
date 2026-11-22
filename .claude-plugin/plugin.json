@@ -5,5 +5,10 @@
     "name": "nikita"
   },
   "repository": "https://github.com/niktimf/rust-playbook",
-  "keywords": ["rust", "conventions", "type-driven-design", "functional-core"]
+  "keywords": ["rust", "conventions", "type-driven-design", "functional-core"],
+  "hooks": "./vendors/claude-code/hooks.json",
+  "agents": [
+    "./vendors/claude-code/agents/rust-implementer.md",
+    "./vendors/claude-code/agents/rust-reviewer.md"
+  ]
 }

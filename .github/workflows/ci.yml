@@ -73,5 +73,18 @@ jobs:
         with:
           node-version: 22
       - run: npm install --global @anthropic-ai/claude-code
+      - run: bash vendors/claude-code/render-agents.sh --check
       - run: claude plugin validate .
       - run: claude plugin validate .claude-plugin/plugin.json
+      - name: build and validate the standalone plugins
+        run: |
+          claude_package="$RUNNER_TEMP/rust-playbook-claude-code"
+          codex_package="$RUNNER_TEMP/rust-playbook-codex"
+          bash scripts/package-plugin.sh claude-code "$claude_package"
+          bash scripts/package-plugin.sh codex "$codex_package"
+          claude plugin validate "$claude_package/.claude-plugin/plugin.json"
+          bash scripts/check-codex.sh "$codex_package"
+          for package in "$claude_package" "$codex_package"; do
+            test ! -e "$package/evals"
+            test -f "$package/examples/inline-storage/Cargo.toml"
+          done

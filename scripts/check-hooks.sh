@@ -10,7 +10,7 @@ hook="$repo/hooks/rust-hook.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-export CLAUDE_PLUGIN_DATA="$work/data"
+export RUST_PLAYBOOK_HOOK_DATA="$work/data"
 export CARGO_TARGET_DIR="$work/target"
 export RUST_PLAYBOOK_HOOK_DEBUG=1
 
@@ -85,13 +85,29 @@ check "SessionStart --inject-rules adds the core rules without frontmatter" \
 # additionalContextLimit with an approximate token count: bytes / 4, rounded
 # up. Either client saves a longer text to a file and shows the model only a
 # preview with the path.
-codex_limit=$(jq '[.. | .additionalContextLimit? | numbers] | min' \
-    "$repo/hooks/codex-hooks.json")
+codex_hooks=$(jq -r '.hooks' "$repo/.codex-plugin/plugin.json")
+codex_limit=$(jq '[.. | .additionalContextLimit? | numbers] | min' "$repo/$codex_hooks")
 check "the core rules fit the context limits of Claude Code and Codex" \
     bash -c 'jq -e --argjson limit "$2" ".hookSpecificOutput.additionalContext
         | length <= 10000
             and ((utf8bytelength + 3) / 4 | floor) <= \$limit" \
         <<< "$1" > /dev/null' _ "$out" "$codex_limit"
+
+check_vendor_hook() {
+    local manifest=$1 root_var=$2 data_var=$3 data="$work/$2" command result
+    local config
+    config=$(jq -er '.hooks' "$repo/$manifest") || return 1
+    command=$(jq -er '.hooks.SessionStart[0].hooks[0].command' "$repo/$config") || return 1
+    result=$(payload SessionStart "$crate" | env -u RUST_PLAYBOOK_HOOK_DATA \
+        "$root_var=$repo" "$data_var=$data" bash -c "$command") || return 1
+    jq -e '.hookSpecificOutput.additionalContext | contains("Rust playbook core")' \
+        <<< "$result" > /dev/null && [ -d "$data/stamps" ]
+}
+
+check "Claude Code passes its plugin data directory to the shared hook" \
+    check_vendor_hook .claude-plugin/plugin.json CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA
+check "Codex passes its plugin data directory to the shared hook" \
+    check_vendor_hook .codex-plugin/plugin.json PLUGIN_ROOT PLUGIN_DATA
 
 run "$(payload SessionStart "$plain")" --inject-rules
 check "--inject-rules prints nothing outside a Cargo workspace" \

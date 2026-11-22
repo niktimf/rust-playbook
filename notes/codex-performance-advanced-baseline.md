@@ -83,7 +83,7 @@ CPU cfg не доказывает корректность dispatch: услов�
 
 Первоначальный `protocol/` сохранён без изменений. Отдельное дополнение —
 `scripts/check-codex-performance-parallel-path.py` и
-`evals/codex-performance-supplements/parallel-path.rs`. Оно появилось после
+`vendors/codex/evals/performance-supplements/parallel-path.rs`. Оно появилось после
 начала серии; это расширение покрытия прежнего критерия, а не заранее
 зафиксированная проба. Промпты, fixture, рубрики и условия сессий не менялись.
 

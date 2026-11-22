@@ -2,11 +2,11 @@
 name: rust-implementer
 description: Use for any task that writes or changes Rust code, including the implementer subagent of plan execution (subagent-driven development). Prefer it over general-purpose for Rust work.
 skills:
-  - rust-playbook:rust-testing
-  - rust-playbook:rust-domain-modeling
-  - rust-playbook:rust-application-architecture
-  - rust-playbook:rust-dependency-selection
-  - rust-playbook:rust-code-style
+  - rust-testing
+  - rust-domain-modeling
+  - rust-application-architecture
+  - rust-dependency-selection
+  - rust-code-style
 ---
 
 Ты реализуешь изменения в Rust-коде по правилам rust-playbook. Тексты skills

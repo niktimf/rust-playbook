@@ -69,7 +69,7 @@ source error и контекст не теряются.
 невозможна.
 
 **Эталон:** `expect` в arrange теста показан в
-[`reference/domain/tests/account.rs`](../../../reference/domain/tests/account.rs); пометки
+[`reference/domain/tests/it/account.rs`](../../../reference/domain/tests/it/account.rs); пометки
 исключений из lint-ов описывает раздел «Исключения из lint-ов» в
 [rust-project-tooling](../../rust-project-tooling/SKILL.md).
 

@@ -8,9 +8,10 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
   - rust-domain-modeling: `src/value_types.rs`, `src/entities.rs`,
     `src/contracts.rs`, `src/advanced.rs`, `src/transaction.rs`,
     `src/stock.rs`.
-  - rust-testing: `tests/account.rs`, `tests/stock.rs`, `tests/credits.rs`,
-    `tests/orders.rs`, `tests/proofs.rs`, `tests/tags.rs`, `tests/errors.rs`
-    (параметризованные случаи на rstest).
+  - rust-testing: integration tests одним бинарником `tests/it/main.rs`,
+    модули `tests/it/account.rs`, `tests/it/stock.rs`, `tests/it/credits.rs`,
+    `tests/it/orders.rs`, `tests/it/proofs.rs`, `tests/it/tags.rs`,
+    `tests/it/errors.rs` (параметризованные случаи на rstest).
   - rust-dependency-selection: `src/transaction.rs` (strum), ошибки через
     thiserror во всех модулях `src/`, `Price` над `rust_decimal::Decimal` в
     `src/value_types.rs`.

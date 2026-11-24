@@ -81,4 +81,4 @@ event sourcing не вводится ради удобного логирова�
 **Эталон:** [`reference/domain/src/advanced.rs`](../../../reference/domain/src/advanced.rs)
 (`Apply`, `Draft::submit`, `Working::fill`, `replay`); тест
 `replay_of_written_events_reaches_the_written_state` в
-[`reference/domain/tests/orders.rs`](../../../reference/domain/tests/orders.rs).
+[`reference/domain/tests/it/orders.rs`](../../../reference/domain/tests/it/orders.rs).

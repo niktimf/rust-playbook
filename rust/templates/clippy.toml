@@ -8,8 +8,8 @@
 # Tests may fail fast, but they stay silent: `cargo test` shows output only
 # for a failing test, and assertions carry the result, so print and dbg!
 # stay forbidden in tests as well. These keys cover `#[test]` functions and
-# `#[cfg(test)]` modules only. Helper functions in `tests/*.rs` are ordinary
-# code for clippy, so such a file starts with
+# `#[cfg(test)]` modules only. Helper functions in integration tests under
+# `tests/` are ordinary code for clippy, so such a file starts with
 # `#![allow(clippy::unwrap_used, clippy::expect_used, reason = "...")]`.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
@@ -36,6 +36,11 @@ disallowed-methods = [
     { path = "futures::channel::mpsc::unbounded", reason = "unbounded queue: use futures::channel::mpsc::channel" },
     { path = "flume::unbounded", reason = "unbounded queue: use flume::bounded" },
     { path = "async_channel::unbounded", reason = "unbounded queue: use async_channel::bounded" },
+    # The working directory belongs to the whole process, and under
+    # `cargo test` the tests of one binary run as threads of one process.
+    # A program that changes it on purpose states it with
+    # `#[expect(clippy::disallowed_methods, reason = "...")]`.
+    { path = "std::env::set_current_dir", reason = "changes the working directory of the whole process: pass paths explicitly, or use std::process::Command::current_dir for a child process" },
 ]
 
 # A span guard held across `.await` attaches events of other tasks to the

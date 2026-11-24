@@ -242,6 +242,21 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
   https://www.postgresql.org/docs/18/sql-createdatabase.html
   https://www.postgresql.org/docs/18/sql-createschema.html
 
+Сверка раскладки integration tests от 2026-11-25.
+
+- Cargo Book: каждый файл в `tests/` собирается в отдельный бинарник,
+  `cargo test` запускает их по очереди. При большом числе integration tests
+  книга советует один integration test с модулями.
+  https://doc.rust-lang.org/cargo/reference/cargo-targets.html#integration-tests
+- Статья matklad «Delete Cargo Integration Tests» (2021). После объединения
+  тестов Cargo в один бинарник сборка тестов стала быстрее в 3 раза,
+  артефакты на диске меньше в 5 раз. Раскладка `tests/it/main.rs` с
+  модулями.
+  https://matklad.github.io/2021/02/27/delete-cargo-integration-tests.html
+- Практикум Луки Пальмиери: под `cargo test` тесты одного бинарника делят
+  текущий каталог процесса.
+  https://rust-exercises.com/advanced-testing/04_interlude/00_testing_infrastructure.html
+
 ## rust-unsafe/references/c-abi-panics.md
 
 - Rustonomicon, FFI and unwinding: https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding

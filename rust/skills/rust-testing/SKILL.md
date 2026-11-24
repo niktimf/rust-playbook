@@ -19,7 +19,8 @@ description: Use when writing, changing, or reviewing Rust unit tests, test doub
   [references/unit-tests.md](references/unit-tests.md).
 - Перед добавлением mock/stub, тестового trait-а или адаптера прочитай
   [references/test-doubles.md](references/test-doubles.md).
-- Для БД, HTTP, контроллеров и end-to-end сценариев прочитай
+- Для integration tests в `tests/`, БД, HTTP, контроллеров и end-to-end
+  сценариев прочитай
   [references/integration-tests.md](references/integration-tests.md).
 - Перед выбором тестовой библиотеки прочитай
   [references/tooling.md](references/tooling.md): там зафиксированы роли

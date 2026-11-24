@@ -32,6 +32,8 @@ disallowed-methods = [
     { path = "futures::channel::mpsc::unbounded", reason = "unbounded queue: use futures::channel::mpsc::channel" },
     { path = "flume::unbounded", reason = "unbounded queue: use flume::bounded" },
     { path = "async_channel::unbounded", reason = "unbounded queue: use async_channel::bounded" },
+    # Root settings: the working directory belongs to the whole process.
+    { path = "std::env::set_current_dir", reason = "changes the working directory of the whole process: pass paths explicitly, or use std::process::Command::current_dir for a child process" },
     # Core: time comes from the shell.
     { path = "std::time::SystemTime::now", reason = "core is pure: read the clock in the shell and pass the time as an argument" },
     { path = "std::time::Instant::now", reason = "core is pure: read the clock in the shell and pass the instant as an argument" },

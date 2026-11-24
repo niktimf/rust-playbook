@@ -188,6 +188,19 @@ pub fn bounded_queue() -> Receiver<u8> {
     rx
 }
 
+/// Changes the working directory of the whole process.
+pub fn enter(dir: &std::path::Path) -> std::io::Result<()> {
+    std::env::set_current_dir(dir) // expect: clippy::disallowed_methods
+}
+
+/// Runs a child command in `dir` without changing the working directory of
+/// this process.
+pub fn list(
+    dir: &std::path::Path,
+) -> std::io::Result<std::process::ExitStatus> {
+    std::process::Command::new("ls").current_dir(dir).status()
+}
+
 /// Clones a reference-counted pointer like a value.
 #[must_use]
 pub fn share(value: &Arc<u8>) -> Arc<u8> {

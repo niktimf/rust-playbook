@@ -18,7 +18,7 @@
 **Почему:** способ чтения входа и внутренняя кооперация — implementation
 details, не контракт клиента.
 
-**Эталон:** [`reference/domain/tests/credits.rs`](../../../reference/domain/tests/credits.rs) проверяет решение core без
+**Эталон:** [`reference/domain/tests/it/credits.rs`](../../../reference/domain/tests/it/credits.rs) проверяет решение core без
 interaction assertions.
 
 ## Что мокировать

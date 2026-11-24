@@ -92,13 +92,10 @@ impl PriceClient {
             .await?;
         let mut answer = String::new();
         BufReader::new(stream).read_line(&mut answer).await?;
-        answer
-            .trim()
-            .parse()
-            .map_err(|_| FetchError::BadAnswer {
-                sku: sku.clone(),
-                answer,
-            })
+        answer.trim().parse().map_err(|_| FetchError::BadAnswer {
+            sku: sku.clone(),
+            answer,
+        })
     }
 }
 RUST

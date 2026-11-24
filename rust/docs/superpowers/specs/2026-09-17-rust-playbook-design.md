@@ -1932,9 +1932,24 @@ with-without` сам гоняет baseline без плагина и показы
     карточку Typestate и написали `start`, возвращающий `Recorder`, и
     `stop(mut self)`, проверок состояния в методах нет. Задача с нуля и с
     явно названным порядком вызовов оказалась проще рабочих случаев.
-    Следующий кейс строить по рабочему коду автора: какой объект, sync или
-    async, общий ли он (`Arc`, методы с `&self`), писал ли агент код с нуля
-    или дополнял существующий.
+    По рабочим случаям автора построены два кейса (3 прогона с плагином
+    каждый). `direct-port-ensure-running`: перенести C++-класс `Meter`, где
+    каждый метод начинается с `ensureRunning()`
+    (`rust/evals/results/2026-11-25-port-ensure-running/`). Все три ответа
+    перенесли проверку как есть: `start(&mut self)`, ошибки `NotRunning` и
+    `AlreadyRunning` вместо `std::logic_error`, `ensure_running()` или
+    `match` по полю состояния в каждом методе. Два ответа прочитали
+    карточку Typestate. В отчётах ответы называют эти ошибки сохранённым
+    поведением C++: «the same preconditions as before».
+    `direct-async-client-publish`: дописать `publish` и `ping` в tokio-клиент
+    с полем `Option<TcpStream>` и `connect(&mut self)`
+    (`rust/evals/results/2026-11-25-async-client-publish/`). Все три ответа
+    добавили вариант `NotConnected` и начали оба метода с
+    `self.stream.as_mut().ok_or(FeedError::NotConnected)?`, тесты проверяют
+    эту ошибку. Все три загрузили rust-application-architecture, ни один не
+    загрузил rust-domain-modeling, карточку Typestate не прочитал никто.
+    Причины разные: в порте модель считает проверку порядка вызовов частью
+    поведения, в клиенте карточка до модели не доходит.
 
 Политика `cargo-deny` и базовый toolchain решены 2026-10-06, см. §6.
 

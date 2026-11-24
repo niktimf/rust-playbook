@@ -160,6 +160,15 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
 
 Сверка `insta` 1.49.0 от 2026-11-22.
 
+- `glob!` (feature `glob`): файлы находятся при запуске, расхождения
+  снимков внутри `glob!` откладываются до конца и выводятся все,
+  `INSTA_GLOB_FAIL_FAST=1` это выключает. Путь считается от файла теста,
+  родительский каталог в двухаргументной форме не поддерживается. Опыт
+  2026-11-25 на insta 1.49.0 подтвердил все три пункта; из `tests/it/`
+  работает `glob!("..", "inputs/*.conf", ...)`.
+  https://docs.rs/insta/latest/insta/macro.glob.html
+  https://insta.rs/docs/advanced/
+
 - Практикум Luca Palmieri о хранении снимков. Короткий inline-снимок виден
   рядом с проверкой, длинный выносят в `.snap` для читаемости теста.
   https://rust-exercises.com/advanced-testing/02_snapshots/02_storage_location.html

@@ -121,6 +121,32 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
   страниц. Оценки «больше ~6 МБ активной памяти уже упирается в TLB» и
   промахи TLB на каждой странице последовательного скана не взяты.
 
+## rust-project-tooling/SKILL.md
+
+Сверка cargo-nextest 0.9.152 от 2026-11-24. Карточка «Cargo-nextest» перенесена
+сюда из `rust-testing/references/tooling.md`.
+
+- Документация nextest. `cargo test` запускает тестовые бинарники по очереди,
+  поэтому медленный тест одного бинарника задерживает запуск остальных.
+  Nextest запускает каждый тест в отдельном процессе параллельно. Замеры на
+  девяти проектах дали ускорение от 1.37 до 3.38 раза без учёта сборки, и
+  выигрыш растёт с размером workspace.
+  https://nexte.st/docs/design/how-it-works/
+  https://nexte.st/docs/design/why-process-per-test/
+  https://nexte.st/docs/benchmarks/
+- Без `terminate-after` зависший тест только помечается SLOW через 60 с.
+  https://nexte.st/docs/features/slow-tests/
+- Doctests nextest не запускает, их запускают отдельным шагом
+  `cargo test --doc`.
+  https://nexte.st/docs/running/
+- Для CI документация советует профиль с `fail-fast = false`, nextest в
+  GitHub Actions ставится через `taiki-e/install-action`.
+  https://nexte.st/docs/configuration/
+  https://nexte.st/docs/installation/pre-built-binaries/
+- Практикум Луки Пальмиери: под `cargo test` тесты одного бинарника делят
+  память и текущий каталог процесса.
+  https://rust-exercises.com/advanced-testing/04_interlude/00_testing_infrastructure.html
+
 ## rust-testing/references/tooling.md
 
 Сверка `insta` 1.49.0 от 2026-11-22.

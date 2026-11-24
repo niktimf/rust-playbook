@@ -24,7 +24,7 @@ description: Use when writing, changing, or reviewing Rust unit tests, test doub
 - Перед выбором тестовой библиотеки прочитай
   [references/tooling.md](references/tooling.md): там зафиксированы роли
   параметризации, property/fuzz/snapshot/CLI/HTTP/infrastructure tests и
-  test runners.
+  test groups nextest.
 
 Сначала выдели единицу поведения и наблюдаемый результат. Если важная логика
 требует множества моков, перенеси решение в чистый core, а не маскируй

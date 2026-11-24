@@ -279,18 +279,38 @@ jitter для retry.
 **Почему:** Rayon даёт безопасный work-stealing parallelism для вычислений, но
 накладные расходы и недетерминированный порядок подходят не каждому алгоритму.
 
-## Bytes, futures и indexmap — только когда тип входит в контракт
+## Futures — комбинаторы futures и streams
 
-**Когда:** adapter реально оперирует buffer/stream abstraction либо insertion
+**Когда:** задачу решает комбинатор, которого нет в std и tokio: `join_all`
+или `try_join_all` над коллекцией futures, ограниченный параллелизм через
+`stream::iter(..).buffered(n)` или `buffer_unordered(n)`,
+`stream::try_unfold` для постраничной выдачи, методы
+`StreamExt`/`TryStreamExt`, `select` над набором futures.
+
+**Делай:** добавь `futures` (или `futures-util`, если нужны только
+комбинаторы) и возьми готовый комбинатор вместо ручного цикла, канала,
+`Semaphore` или пула задач.
+
+**Не делай, когда:** число futures известно при написании кода: тогда
+`tokio::join!` или `tokio::try_join!`. Каждая операция должна идти отдельной
+задачей tokio, которую отменяют или чью панику изолируют от остальных: тогда
+`JoinSet`.
+
+**Почему:** комбинатор выполняет операции конкурентно внутри одной задачи:
+futures могут занимать ссылки, не нужны `'static` и `Arc`, а `buffered`
+сохраняет порядок входа без ручного учёта индексов.
+
+## Bytes и indexmap — только когда тип входит в контракт
+
+**Когда:** adapter реально оперирует разделяемым byte buffer либо insertion
 order коллекции является наблюдаемой семантикой.
 
-**Делай:** используй `bytes` для разделяемых byte buffers, `futures` для
-runtime-independent Stream/Future combinators и `indexmap` для map/set со
-стабильным insertion order. Держи эти типы на подходящем infrastructure API.
+**Делай:** используй `bytes` для разделяемых byte buffers и `indexmap` для
+map/set со стабильным insertion order. Держи эти типы на подходящем
+infrastructure API.
 
-**Не делай, когда:** хватает `Vec<u8>`, обычного `async`/`await` и
-`HashMap`/`BTreeMap`. Не добавляй foundational crate только потому, что он уже
-есть транзитивно.
+**Не делай, когда:** хватает `Vec<u8>` и `HashMap`/`BTreeMap`. Не добавляй
+foundational crate только потому, что он уже есть транзитивно.
 
 **Почему:** эти crates полезны как осознанные abstractions, но без конкретного
 контракта лишь расширяют dependency graph.

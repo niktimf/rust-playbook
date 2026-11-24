@@ -4,4 +4,4 @@ target: trace
 match: contains
 ---
 
-"name":"(?:Write|Edit)","input":\{(?:"[a-z_]+":"(?:[^"\\]|\\.)*",)*"(?:content|new_string)":"(?:[^"\\]|\\.)*#\[sqlx::test
+"name":"(?:Write|Edit)","input":\{(?:"[a-z_]+":(?:"(?:[^"\\]|\\.)*"|true|false|null|-?\d+),)*"(?:content|new_string)":"(?:[^"\\]|\\.)*#\[sqlx::test

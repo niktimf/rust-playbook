@@ -4,4 +4,4 @@ target: trace
 match: not_contains
 ---
 
-"name":"(?:Write|Edit)","input":\{(?:"[a-z_]+":"(?:[^"\\]|\\.)*",)*"(?:content|new_string)":"(?:[^"\\]|\\.)*(?:read_dir|glob::glob\(|WalkDir)
+"name":"(?:Write|Edit)","input":\{(?:"[a-z_]+":(?:"(?:[^"\\]|\\.)*"|true|false|null|-?\d+),)*"(?:content|new_string)":"(?:[^"\\]|\\.)*(?:read_dir|glob::glob\(|WalkDir)

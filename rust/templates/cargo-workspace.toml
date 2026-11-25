@@ -82,6 +82,16 @@ allow_attributes_without_reason = "warn"
 # One module layout: `foo/mod.rs`, not `foo.rs` next to `foo/`.
 self_named_module_files = "warn"
 
+# Items of a module go in groups: modules, `use`, constants, types with
+# their `impl` blocks, free functions. A helper function between a type
+# and its `impl` breaks the order. clippy.toml limits the lint to modules,
+# so fields, variants and methods keep their meaningful order.
+arbitrary_source_item_ordering = "warn"
+# One inherent `impl` per type, so its methods are found in one place.
+# Typestate impls of a generic type (`impl Order<Draft>`) are separate
+# types for the lint and stay allowed.
+multiple_inherent_impl = "warn"
+
 # Identifiers use Latin script only, which rules out homoglyphs.
 disallowed_script_idents = "warn"
 

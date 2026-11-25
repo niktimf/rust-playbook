@@ -15,15 +15,6 @@ use std::path::{Path, PathBuf};
 use syn::visit::{self, Visit};
 use syn::{Abi, Block, Expr, ImplItemFn, ItemFn, ItemMod, Signature, Stmt};
 
-/// The functions with a C ABI in `source` whose body is not one call of a
-/// wrapper. Test modules are skipped: their callbacks never reach C.
-fn unguarded(source: &str) -> Vec<String> {
-    let file = syn::parse_file(source).expect("the source parses");
-    let mut functions = CAbiFunctions::default();
-    functions.visit_file(&file);
-    functions.unguarded
-}
-
 #[derive(Default)]
 struct CAbiFunctions {
     unguarded: Vec<String>,
@@ -59,6 +50,15 @@ impl<'ast> Visit<'ast> for CAbiFunctions {
             visit::visit_item_mod(self, module);
         }
     }
+}
+
+/// The functions with a C ABI in `source` whose body is not one call of a
+/// wrapper. Test modules are skipped: their callbacks never reach C.
+fn unguarded(source: &str) -> Vec<String> {
+    let file = syn::parse_file(source).expect("the source parses");
+    let mut functions = CAbiFunctions::default();
+    functions.visit_file(&file);
+    functions.unguarded
 }
 
 fn has_c_abi(abi: &Abi) -> bool {

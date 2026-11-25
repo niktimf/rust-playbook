@@ -11,6 +11,9 @@ use crate::raw;
 use crate::rules::{self, Rules, Visit};
 use crate::status::EngineError;
 
+/// What [`ForEachEntry`] returns when it visited every entry.
+pub const HOST_OK: c_int = 0;
+
 /// Handle that the host owns between `engine_new` and `engine_free`.
 #[derive(Debug, Default)]
 pub struct Engine {
@@ -141,9 +144,6 @@ pub type ForEachEntry = Option<
 /// The callback that `engine_scan` passes to [`ForEachEntry`].
 pub type EntryVisitor =
     unsafe extern "C" fn(ctx: *mut c_void, name: *const c_char);
-
-/// What [`ForEachEntry`] returns when it visited every entry.
-pub const HOST_OK: c_int = 0;
 
 /// The log handler of the host, or null.
 ///
@@ -348,6 +348,42 @@ mod tests {
         ENGINE_ERR_OVERLAP, ENGINE_ERR_TOO_SMALL, ENGINE_OK,
     };
 
+    /// What [`add_rule_then_list`] gets as `host`.
+    struct AddingHost<'e> {
+        engine: *mut Engine,
+        entries: &'e [&'e CStr],
+    }
+
+    /// The `user_data` of the test log handlers: what they saw, and the
+    /// engine that [`remove_handler_then_record`] calls back.
+    struct LogBook {
+        engine: *mut Engine,
+        events: Mutex<Vec<String>>,
+    }
+
+    impl LogBook {
+        const fn new(engine: *mut Engine) -> Self {
+            Self {
+                engine,
+                events: Mutex::new(Vec::new()),
+            }
+        }
+
+        fn push(&self, event: String) {
+            self.events
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(event);
+        }
+
+        fn events(&self) -> Vec<String> {
+            self.events
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
+        }
+    }
+
     /// Visits each of `entries`.
     ///
     /// # Safety
@@ -400,12 +436,6 @@ mod tests {
         HOST_OK
     }
 
-    /// What [`add_rule_then_list`] gets as `host`.
-    struct AddingHost<'e> {
-        engine: *mut Engine,
-        entries: &'e [&'e CStr],
-    }
-
     /// A host that adds the rule `.exe` to its engine from inside the
     /// enumeration and then lists its entries.
     unsafe extern "C" fn add_rule_then_list(
@@ -445,36 +475,6 @@ mod tests {
             )
         };
         (code, matched)
-    }
-
-    /// The `user_data` of the test log handlers: what they saw, and the
-    /// engine that [`remove_handler_then_record`] calls back.
-    struct LogBook {
-        engine: *mut Engine,
-        events: Mutex<Vec<String>>,
-    }
-
-    impl LogBook {
-        const fn new(engine: *mut Engine) -> Self {
-            Self {
-                engine,
-                events: Mutex::new(Vec::new()),
-            }
-        }
-
-        fn push(&self, event: String) {
-            self.events
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .push(event);
-        }
-
-        fn events(&self) -> Vec<String> {
-            self.events
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .clone()
-        }
     }
 
     /// Records the rule it gets.

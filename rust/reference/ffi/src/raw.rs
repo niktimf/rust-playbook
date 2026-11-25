@@ -10,6 +10,18 @@ use std::slice;
 
 use crate::status::EngineError;
 
+/// An input and an output buffer from C: one buffer for a call that works in
+/// place, or two that do not overlap.
+#[derive(Debug)]
+pub enum InOut<'a> {
+    /// `input == output`: the result replaces the input.
+    InPlace(&'a mut [u8]),
+    Separate {
+        input: &'a [u8],
+        output: &'a mut [MaybeUninit<u8>],
+    },
+}
+
 /// `pointer`, unless it is null or not aligned for `T`.
 fn checked<T>(
     pointer: *mut T,
@@ -87,18 +99,6 @@ pub unsafe fn c_str<'a>(
     // SAFETY: non-null; NUL-terminated and unchanged during `'a`, as the
     // caller guarantees.
     Ok(unsafe { CStr::from_ptr(pointer.as_ptr()) })
-}
-
-/// An input and an output buffer from C: one buffer for a call that works in
-/// place, or two that do not overlap.
-#[derive(Debug)]
-pub enum InOut<'a> {
-    /// `input == output`: the result replaces the input.
-    InPlace(&'a mut [u8]),
-    Separate {
-        input: &'a [u8],
-        output: &'a mut [MaybeUninit<u8>],
-    },
 }
 
 /// The buffers of a call that may work in place. Equal pointers give one

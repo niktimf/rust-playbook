@@ -10,16 +10,16 @@ use rust_playbook_reference_domain::advanced::{
     Valid, book, lots,
 };
 
+const LIMITS: Limits = Limits {
+    max_quantity: non_zero(5),
+};
+
 /// Both checks of the example, in the order they run.
 type Checks = HCons<NonZeroQuantity, HCons<RiskLimit, HNil>>;
 
 const fn non_zero(value: u64) -> NonZeroU64 {
     NonZeroU64::new(value).expect("fixture value is non-zero")
 }
-
-const LIMITS: Limits = Limits {
-    max_quantity: non_zero(5),
-};
 
 #[test]
 fn order_within_the_limit_passes_every_check() {

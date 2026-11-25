@@ -18,6 +18,11 @@ too-many-lines-threshold = 50
 too-many-arguments-threshold = 4
 excessive-nesting-threshold = 4
 
+# `arbitrary_source_item_ordering` checks only the order of items in a
+# module (see cargo-workspace.toml); the other kinds would sort fields,
+# variants and methods alphabetically.
+source-item-ordering = ["module"]
+
 # Root settings, kept identical to templates/clippy.toml.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true

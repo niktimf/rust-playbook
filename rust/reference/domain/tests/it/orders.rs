@@ -14,11 +14,11 @@ use rust_playbook_reference_domain::advanced::{
 use rust_playbook_reference_domain::entities::DraftOrder;
 use rust_playbook_reference_domain::value_types::{Price, PriceError};
 
+struct OrderTag;
+
 const fn quantity(value: u64) -> NonZeroU64 {
     NonZeroU64::new(value).expect("fixture quantity is non-zero")
 }
-
-struct OrderTag;
 
 const fn working(remaining: u64) -> OrderState {
     OrderState::Working(Working::with(quantity(remaining)))

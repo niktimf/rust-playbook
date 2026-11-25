@@ -16,6 +16,11 @@ too-many-lines-threshold = 50
 too-many-arguments-threshold = 4
 excessive-nesting-threshold = 4
 
+# `arbitrary_source_item_ordering` checks only the order of items in a
+# module (see cargo-workspace.toml); the other kinds would sort fields,
+# variants and methods alphabetically.
+source-item-ordering = ["module"]
+
 # Tests may fail fast, but they stay silent: `cargo test` shows output only
 # for a failing test, and assertions carry the result, so print and dbg!
 # stay forbidden in tests as well. These keys cover `#[test]` functions and

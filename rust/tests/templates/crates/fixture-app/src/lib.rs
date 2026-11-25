@@ -1,7 +1,9 @@
 //! Application fixture: every marked line triggers exactly the named lint and
 //! unmarked lines trigger nothing.
 
+pub mod after_tests;
 mod layout;
+pub mod ordering;
 
 use std::io::Write;
 use std::sync::Arc;
@@ -22,7 +24,9 @@ pub fn core_mode() -> u8 {
     fixture_core::mode(true)
 }
 
-/// A public type without `Debug`.
+/// A public type without `Debug`. Functions precede it, so it also
+/// breaks the item order.
+// expect-next: clippy::arbitrary_source_item_ordering
 pub struct NoDebug; // expect: missing_debug_implementations
 
 /// Two flags of a domain object.

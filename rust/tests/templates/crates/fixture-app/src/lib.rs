@@ -201,6 +201,109 @@ pub fn list(
     std::process::Command::new("ls").current_dir(dir).status()
 }
 
+/// Takes one more positional setting than the template allows.
+#[must_use]
+// expect-next: clippy::too_many_arguments
+pub const fn settings(
+    retries: u8,
+    workers: u8,
+    backlog: u8,
+    port_offset: u8,
+    timeout_secs: u8,
+) -> u16 {
+    retries as u16
+        + workers as u16
+        + backlog as u16
+        + port_offset as u16
+        + timeout_secs as u16
+}
+
+/// Takes the settings as one value.
+#[must_use]
+pub const fn settings_grouped(values: [u8; 5]) -> usize {
+    values.len()
+}
+
+/// Is longer than the template allows.
+#[must_use]
+// expect-next: clippy::too_many_lines
+pub fn long_list() -> Vec<&'static str> {
+    vec![
+        "fixture element 01",
+        "fixture element 02",
+        "fixture element 03",
+        "fixture element 04",
+        "fixture element 05",
+        "fixture element 06",
+        "fixture element 07",
+        "fixture element 08",
+        "fixture element 09",
+        "fixture element 10",
+        "fixture element 11",
+        "fixture element 12",
+        "fixture element 13",
+        "fixture element 14",
+        "fixture element 15",
+        "fixture element 16",
+        "fixture element 17",
+        "fixture element 18",
+        "fixture element 19",
+        "fixture element 20",
+        "fixture element 21",
+        "fixture element 22",
+        "fixture element 23",
+        "fixture element 24",
+        "fixture element 25",
+        "fixture element 26",
+        "fixture element 27",
+        "fixture element 28",
+        "fixture element 29",
+        "fixture element 30",
+        "fixture element 31",
+        "fixture element 32",
+        "fixture element 33",
+        "fixture element 34",
+        "fixture element 35",
+        "fixture element 36",
+        "fixture element 37",
+        "fixture element 38",
+        "fixture element 39",
+        "fixture element 40",
+        "fixture element 41",
+        "fixture element 42",
+        "fixture element 43",
+        "fixture element 44",
+        "fixture element 45",
+        "fixture element 46",
+        "fixture element 47",
+        "fixture element 48",
+        "fixture element 49",
+        "fixture element 50",
+        "fixture element 51",
+        "fixture element 52",
+    ]
+}
+
+/// Nests one block deeper than the template allows.
+#[must_use]
+pub fn deep(rows: &[Vec<Option<u8>>]) -> u32 {
+    let mut total = 0;
+    for row in rows {
+        for cell in row {
+            match cell {
+                Some(value) => {
+                    // expect-next: clippy::excessive_nesting
+                    if *value > 1 {
+                        total += u32::from(*value);
+                    }
+                }
+                None => total += 2,
+            }
+        }
+    }
+    total
+}
+
 /// Clones a reference-counted pointer like a value.
 #[must_use]
 pub fn share(value: &Arc<u8>) -> Arc<u8> {

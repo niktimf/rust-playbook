@@ -51,7 +51,8 @@ unsafe fn input<'a>(
     fits_a_slice(len, name)?;
     // SAFETY: non-null, at most isize::MAX bytes, readable and unchanged
     // during `'a`, as the caller guarantees.
-    Ok(unsafe { slice::from_raw_parts(data.as_ptr(), len) })
+    let bytes = unsafe { slice::from_raw_parts(data.as_ptr(), len) };
+    Ok(bytes)
 }
 
 /// A C output buffer as a slice of possibly uninitialized bytes.
@@ -72,12 +73,13 @@ unsafe fn output_buffer<'a>(
     fits_a_slice(capacity, name)?;
     // SAFETY: non-null, at most isize::MAX bytes, writable and unaliased
     // during `'a`, as the caller guarantees.
-    Ok(unsafe {
+    let bytes = unsafe {
         slice::from_raw_parts_mut(
             data.cast::<MaybeUninit<u8>>().as_ptr(),
             capacity,
         )
-    })
+    };
+    Ok(bytes)
 }
 
 /// The buffers of a call that may work in place. Equal pointers give one

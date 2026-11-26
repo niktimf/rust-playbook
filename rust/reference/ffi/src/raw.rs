@@ -34,7 +34,8 @@ pub(crate) unsafe fn shared<'a, T>(
     let pointer = checked(pointer.cast_mut(), name)?;
     // SAFETY: non-null and aligned; live and only shared during `'a`, as
     // the caller guarantees.
-    Ok(unsafe { pointer.as_ref() })
+    let shared = unsafe { pointer.as_ref() };
+    Ok(shared)
 }
 
 /// A unique reference to one initialized object, such as a context the
@@ -51,7 +52,8 @@ pub(crate) unsafe fn unique<'a, T>(
     let mut pointer = checked(pointer, name)?;
     // SAFETY: non-null and aligned; live and unaliased during `'a`, as the
     // caller guarantees.
-    Ok(unsafe { pointer.as_mut() })
+    let unique = unsafe { pointer.as_mut() };
+    Ok(unique)
 }
 
 /// A slot for one output value. The host may pass memory it has not
@@ -68,7 +70,8 @@ pub(crate) unsafe fn output<'a, T>(
     let pointer = checked(pointer, name)?;
     // SAFETY: non-null and aligned; writable and unaliased during `'a`, as
     // the caller guarantees.
-    Ok(unsafe { pointer.cast::<MaybeUninit<T>>().as_mut() })
+    let slot = unsafe { pointer.cast::<MaybeUninit<T>>().as_mut() };
+    Ok(slot)
 }
 
 /// A NUL-terminated C string.
@@ -85,7 +88,8 @@ pub(crate) unsafe fn c_str<'a>(
         NonNull::new(pointer.cast_mut()).ok_or(EngineError::Null(name))?;
     // SAFETY: non-null; NUL-terminated and unchanged during `'a`, as the
     // caller guarantees.
-    Ok(unsafe { CStr::from_ptr(pointer.as_ptr()) })
+    let string = unsafe { CStr::from_ptr(pointer.as_ptr()) };
+    Ok(string)
 }
 
 #[cfg(test)]

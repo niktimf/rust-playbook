@@ -68,9 +68,9 @@ impl Ledger {
         let rows: Vec<Row> = self
             .0
             .iter()
-            .map(|(user, credits)| Row {
-                user: user.get(),
-                credits: *credits,
+            .map(|(user, &credits)| {
+                let user = user.get();
+                Row { user, credits }
             })
             .collect();
         fs::write(path, serde_json::to_vec_pretty(&rows)?)?;

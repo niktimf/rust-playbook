@@ -7,6 +7,10 @@ use thiserror::Error;
 
 pub struct Id<Tag> {
     raw: u64,
+    #[expect(
+        clippy::type_complexity,
+        reason = "the fn pointer only sets the variance and auto traits of the marker"
+    )]
     marker: PhantomData<fn() -> Tag>,
 }
 
@@ -178,6 +182,10 @@ impl<C, Head, Tail, Index> Contains<C, There<Index>> for HCons<Head, Tail> where
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Valid<Checks> {
     order: IncomingOrder,
+    #[expect(
+        clippy::type_complexity,
+        reason = "the fn pointer only sets the variance and auto traits of the marker"
+    )]
     checks: PhantomData<fn() -> Checks>,
 }
 

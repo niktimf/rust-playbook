@@ -51,6 +51,17 @@
 
 ## rust-performance/references/structural-changes.md
 
+Карточка «Пороги clippy о размере значений» (2026-11-26): значения по
+умолчанию и смысл порогов взяты из `cargo clippy --explain` clippy
+0.1.100; у `large_enum_variant` сам clippy советует мерить, потому что
+lint не знает доли вариантов.
+- https://rust-lang.github.io/rust-clippy/master/index.html#result_large_err
+- https://rust-lang.github.io/rust-clippy/master/index.html#large_futures
+- https://rust-lang.github.io/rust-clippy/master/index.html#large_enum_variant
+- https://rust-lang.github.io/rust-clippy/master/index.html#large_types_passed_by_value
+- https://rust-lang.github.io/rust-clippy/master/index.html#large_stack_frames
+- https://doc.rust-lang.org/clippy/configuration.html
+
 - Type Sizes: https://nnethercote.github.io/perf-book/type-sizes.html
 - Rust Reference: https://doc.rust-lang.org/reference/type-layout.html
 - memchr: https://docs.rs/memchr/latest/memchr/

@@ -93,3 +93,18 @@ pub fn discard() {
 pub const fn copied(value: &u32) -> u32 {
     *value
 }
+
+/// Returns an unnamed tuple three levels deep (162 points).
+#[must_use]
+// expect-next: clippy::type_complexity
+pub const fn endpoint() -> Option<(&'static str, u64, Option<&'static str>)> {
+    None
+}
+
+/// Uses four one-letter names in one scope.
+#[must_use]
+// expect-next: clippy::many_single_char_names
+pub const fn area(w: u32, h: u32) -> u32 {
+    let (x, y) = (w + 1, h + 1);
+    x * y
+}

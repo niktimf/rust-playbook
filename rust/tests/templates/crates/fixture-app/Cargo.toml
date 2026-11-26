@@ -6,6 +6,8 @@ publish.workspace = true
 
 [dependencies]
 fixture-core = { path = "../fixture-core" }
+# A direct dependency, so clippy sees the disallowed `log` macros.
+log = "0.4"
 
 [lints]
 workspace = true

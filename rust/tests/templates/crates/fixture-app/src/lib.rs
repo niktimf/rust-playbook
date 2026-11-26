@@ -3,6 +3,7 @@
 
 pub mod after_tests;
 pub mod checks;
+pub mod imports;
 mod layout;
 pub mod ordering;
 

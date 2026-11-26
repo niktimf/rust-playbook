@@ -2238,6 +2238,50 @@ with-without` сам гоняет baseline без плагина и показы
     одному размеченному примеру на lint; `checked` в `lib.rs` теперь
     иногда возвращает ошибку, потому что с новым ключом `unnecessary_wraps`
     ловит и публичные функции.
+    Lint-ы rustc, выключенные по умолчанию (замер 2026-11-26, без
+    миграционных, нестабильных и уже включённых, `rust/reference/` /
+    `remnawave-healthcheck`). Решение автора: взяты `redundant_imports`
+    (2/8), `unused_qualifications` (0/4), `trivial_casts` (0/2),
+    `elided_lifetimes_in_paths` (0/0) и в обоих `clippy.toml`
+    `disallowed-macros` для макросов `log` с причиной «логируй через
+    `tracing`» (`log` в обоих проектах только транзитивный, такие пути
+    clippy пропускает). Не взяты: `unreachable_pub` (32/18) противоречит
+    `redundant_pub_crate` из `nursery`; `dead_code_pub_in_binary` (104/7)
+    срабатывает на тестовых бинарниках библиотек; `unused_results` (23/29);
+    `let_underscore_drop` (0/4), опасный случай которого ловит
+    `let_underscore_lock`; `missing_copy_implementations` (9/0). В
+    `rust/reference/` убраны два лишних импорта в тестах `abi.rs`, в
+    фикстуре новый модуль `imports.rs` и прямая зависимость `log`.
+    Пороги размера, три уровня (по умолчанию / умеренный / жёсткий),
+    срабатывания на `rust/reference/` и `remnawave-healthcheck`:
+    `type-complexity-threshold` 250/150/100 — 0/0/6 и 0/3/10, умеренный
+    уровень ловит безымянные кортежи в сигнатурах
+    (`Option<(&str, u64, Option<&str>)>`, `Vec<(String, Result<String,
+    Skip>)>`); `large-error-threshold` 128/64/32 — 0/0/0 и 0/4/5 (одна
+    ошибка `ResolveError` в четырёх функциях); `future-size-threshold`
+    16384/4096/1024 — 0/0/0 и 0/3/72; `enum-variant-size-threshold`,
+    `stack-size-threshold`, `enum-variant-name-threshold` — 0 на всех
+    уровнях кроме одного случая; `single-char-binding-names-threshold`
+    3 — 2 в одной функции; `pass-by-value-size-limit` 128 — 1 в тестовом
+    помощнике.
+    Решение автора: `type-complexity-threshold = 125` и
+    `single-char-binding-names-threshold = 3` в обоих `clippy.toml`. При
+    125 на `remnawave-healthcheck` пять безымянных кортежей в сигнатурах, на
+    `rust/reference/` два маркера `PhantomData<fn() -> Tag>` (указатель на
+    функцию стоит 50 × глубину, балл 140); на них стоит `#[expect]` с
+    причиной, потому что `fn()` здесь задаёт только вариантность. Формула
+    балла (10 × глубину за именованный тип, кортеж, массив, 1 за ссылку,
+    50 × глубину за указатель на функцию и `dyn`) проверена на трёх типах:
+    clippy срабатывает ровно до порога, равного посчитанному баллу (162,
+    170, 171). Пороги производительности (`large-error-threshold`,
+    `future-size-threshold`, `enum-variant-size-threshold`,
+    `pass-by-value-size-limit`, `stack-size-threshold`) в шаблоне остаются
+    стандартными; по решению автора они описаны карточкой «Пороги clippy о
+    размере значений» в `rust-performance/references/structural-changes.md`
+    как способ найти кандидатов под замер через временную копию
+    `clippy.toml` и `CLIPPY_CONF_DIR` (подмена проверена). Baseline для
+    этой карточки не прогонялся: это справка по инструменту в черновом
+    skill rust-performance.
     План: пройти все lint-ы clippy групп `restriction`, `pedantic` и
     `nursery` и все ключи `clippy.toml`, которых нет в шаблоне; для
     каждого кандидата назвать, какое правило ядра или карточку он заменяет

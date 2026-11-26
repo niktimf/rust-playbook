@@ -30,6 +30,13 @@ hooks = true
 unsafe_code = "forbid"
 unsafe_op_in_unsafe_fn = "warn"
 missing_debug_implementations = "warn"
+# Imports and paths: no import that the prelude or another import already
+# brings, no full path to a name that is imported, no cast to the type the
+# value already has, and a visible `'_` where a type path borrows.
+redundant_imports = "warn"
+unused_qualifications = "warn"
+trivial_casts = "warn"
+elided_lifetimes_in_paths = "warn"
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }

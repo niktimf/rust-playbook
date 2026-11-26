@@ -338,9 +338,7 @@ unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
 
 #[cfg(test)]
 mod tests {
-    use std::ffi::CStr;
     use std::ptr;
-    use std::sync::PoisonError;
 
     use super::*;
     use crate::status::{

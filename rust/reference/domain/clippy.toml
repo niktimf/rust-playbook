@@ -17,6 +17,12 @@
 too-many-lines-threshold = 50
 too-many-arguments-threshold = 4
 excessive-nesting-threshold = 4
+# A type above 125 points (10 per named type, tuple or array times its
+# depth, 50 per fn pointer or trait object times its depth) is usually an
+# unnamed tuple in a signature; the default of 250 lets them through.
+type-complexity-threshold = 125
+# At most three one-letter bindings in a scope.
+single-char-binding-names-threshold = 3
 
 # `arbitrary_source_item_ordering` checks only the order of items in a
 # module (see cargo-workspace.toml); the other kinds would sort fields,
@@ -26,6 +32,16 @@ source-item-ordering = ["module"]
 # Applications do not publish an API, so lints that would change a public
 # signature apply to public items too.
 avoid-breaking-exported-api = false
+
+# Logs go through `tracing`. The paths of a crate that is not a direct
+# dependency are ignored, so `log` pulled in by another crate costs nothing.
+disallowed-macros = [
+    { path = "log::error", reason = "log with tracing::error, with structured fields" },
+    { path = "log::warn", reason = "log with tracing::warn, with structured fields" },
+    { path = "log::info", reason = "log with tracing::info, with structured fields" },
+    { path = "log::debug", reason = "log with tracing::debug, with structured fields" },
+    { path = "log::trace", reason = "log with tracing::trace, with structured fields" },
+]
 
 # Root settings, kept identical to templates/clippy.toml.
 allow-unwrap-in-tests = true

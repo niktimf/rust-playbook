@@ -13,6 +13,8 @@
 #   and core-deny.toml;
 # - reference/ffi, the crate with unsafe code, copies the lint tables with
 #   unsafe_code relaxed to deny and uses cbindgen.toml.
+# - ci/file-size.sh passes on reference/, rejects a file over the limit and
+#   accepts it again with the `// file-size:` marker.
 # Needs cargo, jq and cargo-deny. Exits non-zero on the first mismatch report.
 set -euo pipefail
 
@@ -103,6 +105,19 @@ diff -u \
     || status=1
 diff -u "$rust/templates/cbindgen.toml" "$rust/reference/ffi/cbindgen.toml" \
     || status=1
+
+echo "== ci/file-size.sh"
+size_check="$rust/templates/ci/file-size.sh"
+bash "$size_check" 250 "$rust/reference" || status=1
+mkdir -p "$work/size/src"
+awk 'BEGIN { for (i = 0; i < 251; i++) printf "pub const C%d: u8 = 0;\n", i }' \
+    > "$work/size/src/long.rs"
+if bash "$size_check" 250 "$work/size" 2> /dev/null; then
+    echo "file-size.sh accepted a file of 251 code lines" >&2
+    status=1
+fi
+echo "// file-size: generated table" >> "$work/size/src/long.rs"
+bash "$size_check" 250 "$work/size" || status=1
 
 if [ "$status" -eq 0 ]; then
     echo "templates: OK"

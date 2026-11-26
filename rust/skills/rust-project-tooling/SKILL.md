@@ -27,7 +27,10 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    настройки и добавлены запреты эффектов: время, окружение, случайность,
    файлы, сеть, процессы, задачи.
 4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
-   проверку и CI. Им нужны `cargo-deny` и `cargo-machete`.
+   проверку и CI. Им нужны `cargo-deny`, `cargo-machete` и скрипт
+   [ci/file-size.sh](../../templates/ci/file-size.sh), скопированный в `ci/`
+   проекта: файл в `src/` не длиннее 250 строк кода без тестов и
+   комментариев.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
    `deny.toml` в `domain/` и добавь в CI команду из его шапки: cargo-deny
    проверит граф зависимостей от `domain`, включая

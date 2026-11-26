@@ -6,8 +6,8 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
 
 - `domain/` — доменные типы и их тесты.
   - rust-domain-modeling: `src/value_types.rs`, `src/entities.rs`,
-    `src/contracts.rs`, `src/advanced.rs`, `src/transaction.rs`,
-    `src/stock.rs`.
+    `src/contracts.rs`, `src/advanced/` (`id.rs`, `checks.rs`, `events.rs`),
+    `src/transaction.rs`, `src/stock.rs`.
   - rust-testing: integration tests одним бинарником `tests/it/main.rs`,
     модули `tests/it/account.rs`, `tests/it/stock.rs`, `tests/it/credits.rs`,
     `tests/it/orders.rs`, `tests/it/proofs.rs`, `tests/it/tags.rs`,

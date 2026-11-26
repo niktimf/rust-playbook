@@ -57,7 +57,7 @@ BlockError>`), а сам переход (`block`) вызывает тот же �
 тест проверяет возвращённые события, а не вызовы моков.
 
 **Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs)
-(`Account::block`), [`reference/domain/src/advanced.rs`](../../../reference/domain/src/advanced.rs)
+(`Account::block`), [`reference/domain/src/advanced/events.rs`](../../../reference/domain/src/advanced/events.rs)
 (`OrderEvent`).
 
 ## Одна операция на одну цель клиента

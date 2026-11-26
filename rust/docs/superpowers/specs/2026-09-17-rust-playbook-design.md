@@ -2282,6 +2282,23 @@ with-without` сам гоняет baseline без плагина и показы
     `clippy.toml` и `CLIPPY_CONF_DIR` (подмена проверена). Baseline для
     этой карточки не прогонялся: это справка по инструменту в черновом
     skill rust-performance.
+    Последний проход: lint-ы rustdoc срабатывают только при сборке
+    документации, а в `ci/check.sh` шага `cargo doc` не было. Решение
+    автора: в `check.sh` и в CI репозитория добавлен
+    `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+    --document-private-items --locked`, в шаблон
+    `[workspace.lints.rustdoc] unescaped_backticks = "warn"`; на обоих
+    проектах предупреждений нет. Группа `cargo` у clippy не взята:
+    `wildcards = "deny"` и проверку дублей версий делает `cargo-deny`.
+    Взяты lint-ы `restriction` с нулём или одним-двумя срабатываниями: на
+    ошибки `float_cmp_const`, `lossy_float_literal`, `mem_forget`,
+    `rc_mutex`, `create_dir`, `filetype_is_file`; на читаемость
+    `if_then_some_else_none`, `return_and_then` (0/2), `try_err`,
+    `string_add` (0/1), `verbose_file_reads`. В фикстуре новый модуль
+    `quality.rs`. `if_then_some_else_none` ловит только форму
+    `if c { Some(..) } else { None }`. Пункт закрыт: `pedantic` и
+    `nursery` включены целиком, `restriction`, выключенные lint-ы rustc,
+    ключи `clippy.toml` и lint-ы rustdoc просмотрены и замерены.
     План: пройти все lint-ы clippy групп `restriction`, `pedantic` и
     `nursery` и все ключи `clippy.toml`, которых нет в шаблоне; для
     каждого кандидата назвать, какое правило ядра или карточку он заменяет

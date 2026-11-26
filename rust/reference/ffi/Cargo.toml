@@ -111,6 +111,23 @@ mutex_atomic = "warn"
 mutex_integer = "warn"
 # `let _ = expr` names the type of what it drops.
 let_underscore_untyped = "warn"
+# Mistakes the compiler accepts: comparing floats with `==`, a float
+# literal the type cannot hold, a skipped `Drop`, `Rc<Mutex<T>>`,
+# `create_dir` that fails without the parent, `is_file` that is false for
+# symlinks and devices.
+float_cmp_const = "warn"
+lossy_float_literal = "warn"
+mem_forget = "warn"
+rc_mutex = "warn"
+create_dir = "warn"
+filetype_is_file = "warn"
+# Shorter forms: `bool::then`, `?` instead of a trailing `and_then` or
+# `Err(e)?`, `format!`/`push_str` instead of `+`, `fs::read`.
+if_then_some_else_none = "warn"
+return_and_then = "warn"
+try_err = "warn"
+string_add = "warn"
+verbose_file_reads = "warn"
 
 # Identifiers use Latin script only, which rules out homoglyphs.
 disallowed_script_idents = "warn"
@@ -120,6 +137,10 @@ undocumented_unsafe_blocks = "warn"
 multiple_unsafe_ops_per_block = "warn"
 unnecessary_safety_comment = "warn"
 unnecessary_safety_doc = "warn"
+
+[lints.rustdoc]
+# An unpaired backtick breaks the rendering of the rest of the paragraph.
+unescaped_backticks = "warn"
 
 [lints.cargo]
 # A dependency that no target uses only slows the build. Cargo checks

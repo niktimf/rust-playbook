@@ -6,6 +6,9 @@ set -eu
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --locked
+# Broken intra-doc links and other rustdoc lints fire only when the docs are
+# built; private items are included because applications document them too.
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 cargo deny --locked check
 cargo machete
 

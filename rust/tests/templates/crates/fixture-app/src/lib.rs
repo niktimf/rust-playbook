@@ -6,6 +6,7 @@ pub mod checks;
 pub mod imports;
 mod layout;
 pub mod ordering;
+pub mod quality;
 
 use std::io::Write;
 use std::sync::Arc;

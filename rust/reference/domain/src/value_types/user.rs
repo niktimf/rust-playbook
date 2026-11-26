@@ -14,14 +14,6 @@ impl UserId {
     }
 }
 
-#[derive(Debug, Eq, Error, PartialEq)]
-pub enum UserIdError {
-    #[error("user id must be an integer")]
-    NotAnInteger(#[source] ParseIntError),
-    #[error("user id must be non-zero")]
-    Zero,
-}
-
 impl TryFrom<u64> for UserId {
     type Error = UserIdError;
 
@@ -39,6 +31,14 @@ impl FromStr for UserId {
             .map_err(UserIdError::NotAnInteger)?
             .try_into()
     }
+}
+
+#[derive(Debug, Eq, Error, PartialEq)]
+pub enum UserIdError {
+    #[error("user id must be an integer")]
+    NotAnInteger(#[source] ParseIntError),
+    #[error("user id must be non-zero")]
+    Zero,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

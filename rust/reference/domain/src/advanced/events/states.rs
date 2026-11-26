@@ -8,6 +8,24 @@ use super::event::{Apply, Filled, Submitted};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Draft;
 
+impl Draft {
+    /// Submits the order: the new state and the event to store.
+    #[must_use]
+    pub fn submit(self, quantity: NonZeroU64) -> (Working, Submitted) {
+        let event = Submitted { quantity };
+        let working = self.apply(&event);
+        (working, event)
+    }
+}
+
+impl Apply<Submitted> for Draft {
+    type Next = Working;
+
+    fn apply(self, event: &Submitted) -> Working {
+        Working::with(event.quantity)
+    }
+}
+
 /// Typestate: a submitted order with a quantity still to fill.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Working {
@@ -20,38 +38,14 @@ impl Working {
         Self { remaining }
     }
 
-    #[must_use]
-    pub const fn remaining(self) -> NonZeroU64 {
-        self.remaining
-    }
-
     /// Fills part of the order: the new state and the event to store.
     pub fn fill(
         self,
         quantity: NonZeroU64,
     ) -> Result<(AfterFill, Filled), OverFill> {
         let event = Filled { quantity };
-        Ok((self.apply(&event)?, event))
-    }
-}
-
-/// Where a fill leaves a working order: a runtime outcome, so an enum.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum AfterFill {
-    Working(Working),
-    Filled,
-}
-
-/// A fill above the quantity that remains.
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-#[error("fill exceeds the remaining quantity")]
-pub struct OverFill;
-
-impl Apply<Submitted> for Draft {
-    type Next = Working;
-
-    fn apply(self, event: &Submitted) -> Working {
-        Working::with(event.quantity)
+        let next = self.apply(&event)?;
+        Ok((next, event))
     }
 }
 
@@ -70,11 +64,14 @@ impl Apply<Filled> for Working {
     }
 }
 
-impl Draft {
-    /// Submits the order: the new state and the event to store.
-    #[must_use]
-    pub fn submit(self, quantity: NonZeroU64) -> (Working, Submitted) {
-        let event = Submitted { quantity };
-        (self.apply(&event), event)
-    }
+/// Where a fill leaves a working order: a runtime outcome, so an enum.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AfterFill {
+    Working(Working),
+    Filled,
 }
+
+/// A fill above the quantity that remains.
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+#[error("fill exceeds the remaining quantity")]
+pub struct OverFill;

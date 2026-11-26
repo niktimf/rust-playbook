@@ -4,10 +4,14 @@
 //! module instead of a new file under `tests/`.
 
 mod account;
+mod book;
+mod config_path;
 mod credits;
 mod errors;
 mod orders;
 mod proofs;
+mod secret;
+mod session;
 mod stock;
 mod tags;
 mod transaction;

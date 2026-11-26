@@ -21,6 +21,19 @@ fn active_account() -> Account {
 }
 
 #[test]
+fn new_account_is_active_and_keeps_its_name_and_role() {
+    let username = Username::try_from("moderator".to_owned())
+        .expect("fixture name is not blank");
+
+    let sut = Account::new(user_id(), username.clone(), Role::Moderator);
+
+    assert_eq!(
+        (sut.username(), sut.role(), sut.state()),
+        (&username, Role::Moderator, &AccountState::Active)
+    );
+}
+
+#[test]
 fn active_account_can_be_blocked_with_a_reason_and_timestamp() {
     let mut sut = active_account();
     let blocked_at = SystemTime::UNIX_EPOCH;

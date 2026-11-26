@@ -38,7 +38,18 @@
   типах порядок `struct A; struct B; impl A; impl B` lint пропускает.
 - Наблюдение: агент написал структуру, после неё другой код и только потом
   её `impl` (автор, 2026-11-21); `remnawave-healthcheck`, `config.rs`:
-  `fn non_empty` между `struct Config` и `impl Config`.
+  `fn non_empty` между `struct Config` и `impl Config`. В
+  `rust/reference/` (код писала модель) автор нашёл `impl Draft` в конце
+  `advanced/events/states.rs`, через `Working`, `AfterFill` и `OverFill`
+  от `struct Draft` (2026-11-27). Скрипт на Python по всем файлам `src/`
+  нашёл ещё `cli/src/ledger.rs` (`Row` и `LedgerError` между `Ledger` и
+  `impl Ledger`) и `value_types/user.rs` (`UserIdError` между `UserId` и
+  его `impl TryFrom` и `impl FromStr`); все три исправлены. Скрипт
+  разбирает строки с нулевым отступом: объявления `struct`, `enum`,
+  `union` и заголовки `impl` с типом после `for` или без `for`. Реализации
+  трейта, объявленного в том же файле после типа (`HListLength` для
+  `HNil` и `HCons`, `SupportedDepth` для `Depth<N>`), стоят за трейтом и
+  нарушением не считаются.
 - Проверка: для каждого собственного `impl` в модуле найти объявление типа
   того же модуля и потребовать, чтобы между ними стояли только `impl` этого
   же типа (трейтов и собственный).
@@ -70,3 +81,42 @@
   `pub use` учитывал бы как часть API файла.
 - Замер, медиана / 90% / максимум: tower 1 / 2 / 5, tokio 1 / 4 / 11,
   hyper 2 / 7 / 13, `rust/reference/` до разнесения 6 / 13 / 16.
+
+## 4. `pub`-элемент библиотеки, который никто не вызывает
+
+- Правило: в крейте-библиотеке, который не публикуется и используется
+  только внутри workspace (`domain`), нет `pub`-элементов, которые не
+  вызывает ни один крейт workspace, включая тесты.
+- Что уже проверяется: ничего. `dead_code` работает внутри одного крейта
+  и считает используемым всё, до чего можно дойти по `pub`-пути из корня
+  крейта. Опыт на rustc 1.100 (2026-11-27): у библиотеки с
+  `pub use events::Working` из трёх неиспользуемых методов `Working`
+  предупреждение получает только `pub(crate)`; `#[must_use]` на это не
+  влияет; в бинарнике с тем же `pub use` в корне так же, а с приватным
+  `use` предупреждение получают все три. Для `cli` и `ffi` это закрывает
+  `unreachable_pub`: внутренние элементы там `pub(crate)`, и `dead_code`
+  их видит. Clippy, как и rustc, проверяет по одному крейту.
+- Наблюдение: в `rust/reference/domain` (код писала модель) нашлось 7
+  `pub`-методов без единого вызова: `Working::remaining`,
+  `Session::is_expired_at`, `SecretToken::expose`, `ConfigPath::as_path`,
+  `Account::username`, `Account::role`, `Book::levels` (автор,
+  2026-11-27). `remaining` удалён, остальные покрыты тестами: удаление
+  геттеров оставило бы непрочитанными поля, на которых построены
+  примеры карточек.
+- Проверка: собрать `pub`-элементы крейта и искать их использование во
+  всех крейтах workspace. Lint на Dylint работает так же по одному
+  крейту, поэтому нужен индекс всего workspace, например SCIP от
+  rust-analyzer. Готовые утилиты:
+  - `cargo-workspace-unused-pub`: SCIP-индекс от rust-analyzer, только
+    методы, отбрасывает `main`, тесты и методы трейтов, затем ищет имя
+    текстом в файлах `--extensions`; пометки-исключения пока нет, один
+    релиз 0.1.0 (февраль 2025);
+  - `cargo-purge`: альфа, способ поиска в README не описан;
+  - `warnalyzer`: README первой утилиты называет его альтернативой с
+    SCIP.
+  На `rust/reference` ни одна не запускалась.
+
+Источники:
+- https://github.com/cpg314/cargo-workspace-unused-pub
+- https://lib.rs/crates/cargo-workspace-unused-pub
+- https://github.com/danrspencer/cargo-purge

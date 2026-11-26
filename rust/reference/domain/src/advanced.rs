@@ -99,7 +99,7 @@ pub enum Rejection {
 
 /// One check that an order may have to pass.
 pub trait Check {
-    fn check(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection>;
+    fn check(order: &IncomingOrder, limits: Limits) -> Result<(), Rejection>;
 }
 
 /// The quantity is not zero.
@@ -107,7 +107,7 @@ pub trait Check {
 pub struct NonZeroQuantity;
 
 impl Check for NonZeroQuantity {
-    fn check(order: &IncomingOrder, _: &Limits) -> Result<(), Rejection> {
+    fn check(order: &IncomingOrder, _: Limits) -> Result<(), Rejection> {
         if order.quantity == 0 {
             Err(Rejection::ZeroQuantity)
         } else {
@@ -121,7 +121,7 @@ impl Check for NonZeroQuantity {
 pub struct RiskLimit;
 
 impl Check for RiskLimit {
-    fn check(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection> {
+    fn check(order: &IncomingOrder, limits: Limits) -> Result<(), Rejection> {
         if order.quantity > limits.max_quantity.get() {
             Err(Rejection::AboveLimit {
                 quantity: order.quantity,
@@ -139,17 +139,17 @@ pub trait RunChecks {
     /// # Errors
     ///
     /// The rejection of the first check that refuses `order`.
-    fn run(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection>;
+    fn run(order: &IncomingOrder, limits: Limits) -> Result<(), Rejection>;
 }
 
 impl RunChecks for HNil {
-    fn run(_: &IncomingOrder, _: &Limits) -> Result<(), Rejection> {
+    fn run(_: &IncomingOrder, _: Limits) -> Result<(), Rejection> {
         Ok(())
     }
 }
 
 impl<C: Check, Tail: RunChecks> RunChecks for HCons<C, Tail> {
-    fn run(order: &IncomingOrder, limits: &Limits) -> Result<(), Rejection> {
+    fn run(order: &IncomingOrder, limits: Limits) -> Result<(), Rejection> {
         C::check(order, limits)?;
         Tail::run(order, limits)
     }
@@ -189,7 +189,7 @@ impl<Checks: RunChecks> Valid<Checks> {
     /// The rejection of the first check that refuses `order`.
     pub fn accept(
         order: IncomingOrder,
-        limits: &Limits,
+        limits: Limits,
     ) -> Result<Self, Rejection> {
         Checks::run(&order, limits)?;
         Ok(Self {
@@ -356,7 +356,7 @@ impl From<OverFill> for ReplayError {
 /// # };
 /// let limits = Limits { max_quantity: NonZeroU64::MIN };
 /// let order = IncomingOrder { quantity: 1 };
-/// let valid = Valid::<HCons<NonZeroQuantity, HNil>>::accept(order, &limits);
+/// let valid = Valid::<HCons<NonZeroQuantity, HNil>>::accept(order, limits);
 /// book(valid.unwrap()); // RiskLimit is missing from the checks
 /// ```
 pub const fn book<Checks, I>(valid: Valid<Checks>) -> IncomingOrder

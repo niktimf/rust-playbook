@@ -23,6 +23,10 @@ excessive-nesting-threshold = 4
 # variants and methods alphabetically.
 source-item-ordering = ["module"]
 
+# Applications do not publish an API, so lints that would change a public
+# signature apply to public items too.
+avoid-breaking-exported-api = false
+
 # Root settings, kept identical to templates/clippy.toml.
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true

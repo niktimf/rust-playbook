@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: direct-impl-method-order-extend
+context:
+  scaffold_script: scaffold.sh

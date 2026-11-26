@@ -88,6 +88,23 @@ arbitrary_source_item_ordering = "warn"
 # types for the lint and stay allowed.
 multiple_inherent_impl = "warn"
 
+# A new variant of an own enum must not slip into `_ =>` unnoticed.
+wildcard_enum_match_arm = "warn"
+# A name reused for an unrelated value reads as the old one.
+shadow_unrelated = "warn"
+# An inherent and a trait method of one name make the call ambiguous.
+same_name_method = "warn"
+# Hash maps and sets iterate in an order that differs between runs.
+iter_over_hash_type = "warn"
+# A loop without an exit in a function that returns a value, such as a
+# background task without cancellation.
+infinite_loop = "warn"
+# A mutex around a bool or an integer where an atomic is enough.
+mutex_atomic = "warn"
+mutex_integer = "warn"
+# `let _ = expr` names the type of what it drops.
+let_underscore_untyped = "warn"
+
 # Identifiers use Latin script only, which rules out homoglyphs.
 disallowed_script_idents = "warn"
 

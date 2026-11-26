@@ -25,7 +25,7 @@ const fn non_zero(value: u64) -> NonZeroU64 {
 fn order_within_the_limit_passes_every_check() {
     let sut = IncomingOrder { quantity: 5 };
 
-    let valid = Valid::<Checks>::accept(sut, &LIMITS);
+    let valid = Valid::<Checks>::accept(sut, LIMITS);
 
     assert_eq!(valid.map(book), Ok(IncomingOrder { quantity: 5 }));
 }
@@ -34,7 +34,7 @@ fn order_within_the_limit_passes_every_check() {
 fn order_of_zero_is_rejected_by_the_first_check() {
     let sut = IncomingOrder { quantity: 0 };
 
-    let valid = Valid::<Checks>::accept(sut, &LIMITS);
+    let valid = Valid::<Checks>::accept(sut, LIMITS);
 
     assert_eq!(valid.map(book), Err(Rejection::ZeroQuantity));
 }
@@ -43,7 +43,7 @@ fn order_of_zero_is_rejected_by_the_first_check() {
 fn order_above_the_limit_is_rejected_with_both_numbers() {
     let sut = IncomingOrder { quantity: 6 };
 
-    let valid = Valid::<Checks>::accept(sut, &LIMITS);
+    let valid = Valid::<Checks>::accept(sut, LIMITS);
 
     assert_eq!(
         valid.map(book),
@@ -58,7 +58,7 @@ fn order_above_the_limit_is_rejected_with_both_numbers() {
 fn order_with_the_quantity_proof_alone_is_split_into_lots() {
     let sut = Valid::<HCons<NonZeroQuantity, HNil>>::accept(
         IncomingOrder { quantity: 7 },
-        &LIMITS,
+        LIMITS,
     )
     .expect("a non-zero order passes the quantity check");
 

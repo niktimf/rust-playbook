@@ -23,7 +23,7 @@ pub struct Args {
 
 impl Args {
     /// The request in domain types.
-    pub const fn command(&self) -> Command {
+    pub const fn request(&self) -> Command {
         Command {
             user_id: self.user,
             requested_credits: self.amount,

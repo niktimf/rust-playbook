@@ -100,6 +100,10 @@ fn is_wrapper_call(statement: &Stmt) -> bool {
     let Stmt::Expr(expression, _) = statement else {
         return false;
     };
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "syn::Expr is non_exhaustive: every other expression passes through"
+    )]
     let expression = match expression {
         Expr::Unsafe(block) => match block.block.stmts.as_slice() {
             [Stmt::Expr(inner, _)] => inner,

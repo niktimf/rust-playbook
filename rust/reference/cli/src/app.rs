@@ -25,7 +25,7 @@ pub enum Outcome {
 /// Returns the reason when the ledger cannot be read or written, has no row
 /// for the user, or stdout is closed.
 pub fn run(args: &Args) -> anyhow::Result<Outcome> {
-    let command = args.command();
+    let command = args.request();
     let _span = info_span!("credits", user = command.user_id.get()).entered();
     let ledger = Ledger::read(args.ledger())
         .with_context(|| format!("reading {}", args.ledger().display()))?;

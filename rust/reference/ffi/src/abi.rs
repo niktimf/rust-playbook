@@ -188,12 +188,12 @@ pub unsafe extern "C" fn engine_add_rule(
 ) -> c_int {
     // Bound before the call: inside the `unsafe` block below its own unsafe
     // operation would merge with the call of the wrapper.
-    let add = |engine: &Engine| {
+    let add = |live: &Engine| {
         // SAFETY: `rule` is null or NUL-terminated and stays unchanged during
         // the call, as the caller guarantees.
         let rule = unsafe { raw::c_str(rule, "rule") }?;
-        engine.change_rules(|rules| rules.add(rule))?;
-        engine.log(rule);
+        live.change_rules(|rules| rules.add(rule))?;
+        live.log(rule);
         Ok(())
     };
     // SAFETY: `engine` is null or live, as the caller guarantees.
@@ -246,13 +246,13 @@ pub unsafe extern "C" fn engine_set_log_handler(
     user_data: *mut c_void,
     destroy: DestroyUserData,
 ) -> c_int {
-    let set = |engine: &Engine| {
+    let set = |live: &Engine| {
         let sink = handler.map(|handler| {
             // SAFETY: the contract of this function is that of
             // `LogSink::new`.
             unsafe { LogSink::new(handler, user_data, destroy) }
         });
-        engine.set_log(sink);
+        live.set_log(sink);
         Ok(())
     };
     // SAFETY: `engine` is null or live, as the caller guarantees.

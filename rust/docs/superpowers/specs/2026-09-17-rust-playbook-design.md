@@ -2193,7 +2193,51 @@ with-without` сам гоняет baseline без плагина и показы
     `RateLimiter` с приватными помощниками, 3 прогона с плагином,
     `rust/evals/results/2026-11-26-impl-method-order-baseline/`). Во всех
     трёх ответах публичные методы стоят выше приватных, карточка и lint не
-    нужны.
+    нужны. Автор возразил: в `remnawave-healthcheck`, написанном моделью, из
+    11 собственных `impl` с публичными и приватными методами в 6 приватный
+    стоит выше публичного (`Notifier::payload` выше `send`,
+    `Report::sorted` выше `table`, `Xray::start_in` выше `port` и другие).
+    По `git blame` в четырёх проверенных случаях оба метода пришли одним
+    коммитом: помощник ставится рядом с методом, который его вызывает.
+    Второй кейс `direct-impl-method-order-report` (отчёт с пятью
+    публичными методами, у каждого свои помощники, 3 прогона с плагином,
+    `rust/evals/results/2026-11-26-impl-method-order-report-baseline/`)
+    тоже дал 3 из 3: пять публичных методов, затем помощники. Написание с
+    нуля одним заходом порядок не ломает. Третий кейс
+    `direct-impl-method-order-extend`: в готовый `Report` с помощниками
+    внизу дописать `markdown` и `telegram` (3 прогона с плагином,
+    `rust/evals/results/2026-11-26-impl-method-order-extend-baseline/`).
+    Тоже 3 из 3: новые публичные методы вставлены после `table`, новые
+    помощники ушли вниз к старым. Итого 9 из 9 с плагином на sonnet.
+    Коммиты `remnawave-healthcheck` с нарушениями сделаны 2026-08-31 –
+    2026-10-02, до появления большей части playbook, и без отметки о
+    модели. Карточка не пишется; если нарушение появится в новом коде,
+    повторить кейсы на модели основной сессии (opus) и без плагина.
+
+    Поиск lint-ов 2026-11-26: на копиях `rust/reference/` и
+    `remnawave-healthcheck` включены все группы `restriction`, `pedantic`
+    и `nursery`. Взаимоисключающие и стилистические lint-ы отброшены
+    (`implicit_return` 205/891 срабатываний, `question_mark_used`,
+    `missing_docs_in_private_items`, `min_ident_chars`, `single_call_fn`,
+    `semicolon_inside_block` против `semicolon_outside_block` и
+    подобные). Решение автора: взяты `wildcard_enum_match_arm` (1/3),
+    `shadow_unrelated` (2/1), `same_name_method` (1/0),
+    `iter_over_hash_type`, `infinite_loop`, `mutex_atomic`,
+    `mutex_integer` (0/0), `let_underscore_untyped` (0/5) и
+    `avoid-breaking-exported-api = false` в обоих `clippy.toml`
+    (шаблон для приложений, API не публикуется; 3/3 новых срабатывания).
+    Не взяты `as_conversions` и `allow_attributes` (второй противоречит
+    правилу о `#![allow(...)]` в начале файлов `tests/`). В
+    `rust/reference/` исправлено: параметр замыкания `engine: &Engine` в
+    `abi.rs` переименован в `live` (и в цитате карточки
+    `c-abi-panics.md`), `Limits` (`Copy`, 8 байт) передаётся по значению,
+    `Args::command` переименован в `request`, потому что совпадал с
+    `CommandFactory::command` из clap, на `match` по `syn::Expr`
+    (`#[non_exhaustive]`, ветка-заглушка обязательна) поставлен
+    `#[expect]` с причиной. В фикстуре новый модуль `checks.rs`, по
+    одному размеченному примеру на lint; `checked` в `lib.rs` теперь
+    иногда возвращает ошибку, потому что с новым ключом `unnecessary_wraps`
+    ловит и публичные функции.
     План: пройти все lint-ы clippy групп `restriction`, `pedantic` и
     `nursery` и все ключи `clippy.toml`, которых нет в шаблоне; для
     каждого кандидата назвать, какое правило ядра или карточку он заменяет

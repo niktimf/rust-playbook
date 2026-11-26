@@ -21,6 +21,10 @@ excessive-nesting-threshold = 4
 # variants and methods alphabetically.
 source-item-ordering = ["module"]
 
+# Applications do not publish an API, so lints that would change a public
+# signature apply to public items too.
+avoid-breaking-exported-api = false
+
 # Tests may fail fast, but they stay silent: `cargo test` shows output only
 # for a failing test, and assertions carry the result, so print and dbg!
 # stay forbidden in tests as well. These keys cover `#[test]` functions and

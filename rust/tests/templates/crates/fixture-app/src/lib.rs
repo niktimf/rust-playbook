@@ -2,6 +2,7 @@
 //! unmarked lines trigger nothing.
 
 pub mod after_tests;
+pub mod checks;
 mod layout;
 pub mod ordering;
 
@@ -118,14 +119,18 @@ pub fn pick(x: u8) -> u8 {
 ///
 /// # Errors
 ///
-/// Never returns an error.
+/// Returns an error above 100.
 ///
 /// # Panics
 ///
 /// Panics when `x` is zero.
 // expect-next: clippy::panic_in_result_fn
 pub fn checked(x: u8) -> Result<u8, String> {
+    const LIMIT: u8 = 100;
     assert!(x > 0, "x must be positive");
+    if x > LIMIT {
+        return Err(format!("{x} is above {LIMIT}"));
+    }
     Ok(x)
 }
 
@@ -146,7 +151,7 @@ pub fn parse(raw: &str) -> Result<u16, String> {
 
 /// Ignores a send error.
 pub fn notify(tx: &SyncSender<u8>) {
-    let _ = tx.send(1); // expect: clippy::let_underscore_must_use
+    let _: Result<(), std::sync::mpsc::SendError<u8>> = tx.send(1); // expect: clippy::let_underscore_must_use
 }
 
 /// Ignores a parse error.

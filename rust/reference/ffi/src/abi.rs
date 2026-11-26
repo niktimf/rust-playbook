@@ -17,6 +17,70 @@ use crate::status::EngineError;
 /// What [`ForEachEntry`] returns when it visited every entry.
 pub const HOST_OK: c_int = 0;
 
+/// The log handler of the host, or null.
+///
+/// It gets the `user_data` stored with it and the rule that
+/// `engine_add_rule` has just added; the rule is valid only during the call.
+pub type LogHandler =
+    Option<unsafe extern "C" fn(user_data: *mut c_void, rule: *const c_char)>;
+
+/// Releases the `user_data` of a log handler, or null when it needs no
+/// release.
+pub type DestroyUserData = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
+
+/// A log handler that `engine_set_log_handler` stored. Each call of the
+/// handler holds a clone of its `Arc`, so `destroy` runs only after the last
+/// call returns: when the handler is replaced or removed, or in
+/// `engine_free`.
+#[derive(Debug)]
+struct LogSink {
+    handler: unsafe extern "C" fn(*mut c_void, *const c_char),
+    user_data: *mut c_void,
+    destroy: DestroyUserData,
+}
+
+// SAFETY: the host promises in `engine_set_log_handler` that `handler`,
+// `destroy` and `user_data` work on any thread, also at once.
+unsafe impl Send for LogSink {}
+
+// SAFETY: as for `Send`.
+unsafe impl Sync for LogSink {}
+
+impl LogSink {
+    /// # Safety
+    ///
+    /// The contract of `engine_set_log_handler`: `handler` and `destroy` run
+    /// on any thread, also at once, and do not unwind; `user_data` stays
+    /// valid for them until `destroy` gets it.
+    const unsafe fn new(
+        handler: unsafe extern "C" fn(*mut c_void, *const c_char),
+        user_data: *mut c_void,
+        destroy: DestroyUserData,
+    ) -> Self {
+        Self {
+            handler,
+            user_data,
+            destroy,
+        }
+    }
+
+    fn log(&self, rule: &CStr) {
+        // SAFETY: `user_data` is valid until `destroy`, which waits for this
+        // call; the rule lives during the call; see `LogSink::new`.
+        unsafe { (self.handler)(self.user_data, rule.as_ptr()) };
+    }
+}
+
+impl Drop for LogSink {
+    fn drop(&mut self) {
+        if let Some(destroy) = self.destroy {
+            // SAFETY: the last use of `user_data`: no call of the handler
+            // holds this sink any more; see `LogSink::new`.
+            unsafe { destroy(self.user_data) };
+        }
+    }
+}
+
 /// Handle that the host owns between `engine_new` and `engine_free`.
 #[derive(Debug, Default)]
 pub struct Engine {
@@ -77,57 +141,9 @@ impl Engine {
     }
 }
 
-/// A log handler that `engine_set_log_handler` stored. Each call of the
-/// handler holds a clone of its `Arc`, so `destroy` runs only after the last
-/// call returns: when the handler is replaced or removed, or in
-/// `engine_free`.
-#[derive(Debug)]
-struct LogSink {
-    handler: unsafe extern "C" fn(*mut c_void, *const c_char),
-    user_data: *mut c_void,
-    destroy: DestroyUserData,
-}
-
-// SAFETY: the host promises in `engine_set_log_handler` that `handler`,
-// `destroy` and `user_data` work on any thread, also at once.
-unsafe impl Send for LogSink {}
-// SAFETY: as for `Send`.
-unsafe impl Sync for LogSink {}
-
-impl LogSink {
-    /// # Safety
-    ///
-    /// The contract of `engine_set_log_handler`: `handler` and `destroy` run
-    /// on any thread, also at once, and do not unwind; `user_data` stays
-    /// valid for them until `destroy` gets it.
-    const unsafe fn new(
-        handler: unsafe extern "C" fn(*mut c_void, *const c_char),
-        user_data: *mut c_void,
-        destroy: DestroyUserData,
-    ) -> Self {
-        Self {
-            handler,
-            user_data,
-            destroy,
-        }
-    }
-
-    fn log(&self, rule: &CStr) {
-        // SAFETY: `user_data` is valid until `destroy`, which waits for this
-        // call; the rule lives during the call; see `LogSink::new`.
-        unsafe { (self.handler)(self.user_data, rule.as_ptr()) };
-    }
-}
-
-impl Drop for LogSink {
-    fn drop(&mut self) {
-        if let Some(destroy) = self.destroy {
-            // SAFETY: the last use of `user_data`: no call of the handler
-            // holds this sink any more; see `LogSink::new`.
-            unsafe { destroy(self.user_data) };
-        }
-    }
-}
+/// The callback that `engine_scan` passes to [`ForEachEntry`].
+pub type EntryVisitor =
+    unsafe extern "C" fn(ctx: *mut c_void, name: *const c_char);
 
 // The `Option` belongs in the alias: cbindgen turns `Option<extern "C" fn>`
 // into a nullable function pointer, but `Option` around an alias into an
@@ -143,21 +159,6 @@ pub type ForEachEntry = Option<
         ctx: *mut c_void,
     ) -> c_int,
 >;
-
-/// The callback that `engine_scan` passes to [`ForEachEntry`].
-pub type EntryVisitor =
-    unsafe extern "C" fn(ctx: *mut c_void, name: *const c_char);
-
-/// The log handler of the host, or null.
-///
-/// It gets the `user_data` stored with it and the rule that
-/// `engine_add_rule` has just added; the rule is valid only during the call.
-pub type LogHandler =
-    Option<unsafe extern "C" fn(user_data: *mut c_void, rule: *const c_char)>;
-
-/// Releases the `user_data` of a log handler, or null when it needs no
-/// release.
-pub type DestroyUserData = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
 
 /// Creates an engine without rules; null when that fails.
 #[unsafe(no_mangle)]
@@ -262,6 +263,13 @@ pub unsafe extern "C" fn engine_set_log_handler(
     unsafe { guard::call(engine, set) }
 }
 
+/// The [`EntryVisitor`] of `engine_scan`.
+unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
+    // SAFETY: the host passes the `ctx` that `engine_scan` gave it and a name
+    // that is null or NUL-terminated, as the contract of `engine_scan` says.
+    unsafe { guard::visit(ctx, name, Visit::record) }
+}
+
 /// Asks the host for every entry and writes to `matched` how many names
 /// match a rule.
 ///
@@ -330,13 +338,6 @@ pub unsafe extern "C" fn engine_fold_case(
         Ok(())
     };
     guard::run(fold)
-}
-
-/// The [`EntryVisitor`] of `engine_scan`.
-unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
-    // SAFETY: the host passes the `ctx` that `engine_scan` gave it and a name
-    // that is null or NUL-terminated, as the contract of `engine_scan` says.
-    unsafe { guard::visit(ctx, name, Visit::record) }
 }
 
 #[cfg(test)]

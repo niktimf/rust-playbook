@@ -2,6 +2,10 @@ use std::collections::BTreeSet;
 
 use thiserror::Error;
 
+#[derive(Clone, Debug, Eq, Error, PartialEq)]
+#[error("duplicate tag: {0}")]
+pub struct DuplicateTag(pub String);
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UniqueTags(BTreeSet<String>);
 
@@ -40,7 +44,3 @@ impl<'a> IntoIterator for &'a UniqueTags {
         self.0.iter().map(String::as_str)
     }
 }
-
-#[derive(Clone, Debug, Eq, Error, PartialEq)]
-#[error("duplicate tag: {0}")]
-pub struct DuplicateTag(pub String);

@@ -6,15 +6,6 @@ use super::role::Role;
 use crate::value_types::{UserId, Username};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum AccountState {
-    Active,
-    Blocked {
-        reason: BlockReason,
-        blocked_at: SystemTime,
-    },
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BlockReason(String);
 
 impl BlockReason {
@@ -24,6 +15,15 @@ impl BlockReason {
     }
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum AccountState {
+    Active,
+    Blocked {
+        reason: BlockReason,
+        blocked_at: SystemTime,
+    },
+}
+
 /// Domain event: the account was blocked. The shell turns it into external
 /// effects such as a notification.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -31,6 +31,12 @@ pub struct AccountBlocked {
     pub account: UserId,
     pub reason: BlockReason,
     pub blocked_at: SystemTime,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum BlockAccountError {
+    #[error("account is already blocked")]
+    AlreadyBlocked,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -104,10 +110,4 @@ impl Account {
     pub const fn state(&self) -> &AccountState {
         &self.state
     }
-}
-
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-pub enum BlockAccountError {
-    #[error("account is already blocked")]
-    AlreadyBlocked,
 }

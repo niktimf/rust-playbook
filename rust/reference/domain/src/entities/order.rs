@@ -10,6 +10,18 @@ pub enum OrderKind {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SubmittedOrder {
+    quantity: NonZeroU64,
+}
+
+impl SubmittedOrder {
+    #[must_use]
+    pub const fn quantity(&self) -> NonZeroU64 {
+        self.quantity
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DraftOrder {
     quantity: NonZeroU64,
 }
@@ -25,17 +37,5 @@ impl DraftOrder {
         SubmittedOrder {
             quantity: self.quantity,
         }
-    }
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct SubmittedOrder {
-    quantity: NonZeroU64,
-}
-
-impl SubmittedOrder {
-    #[must_use]
-    pub const fn quantity(&self) -> NonZeroU64 {
-        self.quantity
     }
 }

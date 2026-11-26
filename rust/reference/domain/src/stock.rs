@@ -19,6 +19,26 @@ impl OrderLine {
     }
 }
 
+struct Availability<'a> {
+    line: &'a OrderLine,
+    available: u64,
+}
+
+impl Availability<'_> {
+    const fn is_short(&self) -> bool {
+        self.available < self.line.quantity
+    }
+}
+
+/// The order cannot be checked against the stock.
+#[derive(Debug, Eq, Error, PartialEq)]
+pub enum CheckError {
+    #[error("unknown SKU {0}")]
+    UnknownSku(Sku),
+    #[error("order total is too large")]
+    TotalOverflow,
+}
+
 #[derive(Debug)]
 pub struct Stock(BTreeMap<Sku, u64>);
 
@@ -36,17 +56,6 @@ impl Stock {
             .get(&line.sku)
             .map(|&available| Availability { line, available })
             .ok_or_else(|| CheckError::UnknownSku(line.sku.clone()))
-    }
-}
-
-struct Availability<'a> {
-    line: &'a OrderLine,
-    available: u64,
-}
-
-impl Availability<'_> {
-    const fn is_short(&self) -> bool {
-        self.available < self.line.quantity
     }
 }
 
@@ -89,13 +98,4 @@ impl Order {
             .collect();
         Ok(Summary { total, short })
     }
-}
-
-/// The order cannot be checked against the stock.
-#[derive(Debug, Eq, Error, PartialEq)]
-pub enum CheckError {
-    #[error("unknown SKU {0}")]
-    UnknownSku(Sku),
-    #[error("order total is too large")]
-    TotalOverflow,
 }

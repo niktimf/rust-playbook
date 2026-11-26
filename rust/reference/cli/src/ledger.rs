@@ -8,6 +8,30 @@ use rust_playbook_reference_domain::value_types::{UserId, UserIdError};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+/// One row of the file: the transport form of a balance.
+#[derive(Debug, Deserialize, Serialize)]
+struct Row {
+    user: u64,
+    credits: u64,
+}
+
+/// The ledger file cannot be used.
+#[derive(Debug, Error)]
+pub(crate) enum LedgerError {
+    /// The file cannot be read or written.
+    #[error("cannot read or write the ledger file")]
+    Io(#[from] io::Error),
+    /// The file is not a JSON list of rows.
+    #[error("the ledger file is not a JSON list of rows")]
+    Format(#[from] serde_json::Error),
+    /// A row has a user id that is not a valid [`UserId`].
+    #[error("the ledger has an invalid user id")]
+    UserId(#[from] UserIdError),
+    /// Two rows have the same user.
+    #[error("the ledger lists user {} more than once", .0.get())]
+    DuplicateUser(UserId),
+}
+
 /// Balance of every user, read from and written back to one file.
 #[derive(Debug)]
 pub(crate) struct Ledger(BTreeMap<UserId, u64>);
@@ -52,28 +76,4 @@ impl Ledger {
         fs::write(path, serde_json::to_vec_pretty(&rows)?)?;
         Ok(())
     }
-}
-
-/// One row of the file: the transport form of a balance.
-#[derive(Debug, Deserialize, Serialize)]
-struct Row {
-    user: u64,
-    credits: u64,
-}
-
-/// The ledger file cannot be used.
-#[derive(Debug, Error)]
-pub(crate) enum LedgerError {
-    /// The file cannot be read or written.
-    #[error("cannot read or write the ledger file")]
-    Io(#[from] io::Error),
-    /// The file is not a JSON list of rows.
-    #[error("the ledger file is not a JSON list of rows")]
-    Format(#[from] serde_json::Error),
-    /// A row has a user id that is not a valid [`UserId`].
-    #[error("the ledger has an invalid user id")]
-    UserId(#[from] UserIdError),
-    /// Two rows have the same user.
-    #[error("the ledger lists user {} more than once", .0.get())]
-    DuplicateUser(UserId),
 }

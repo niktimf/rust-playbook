@@ -1,5 +1,13 @@
 use thiserror::Error;
 
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum PercentageError {
+    #[error("percentage {0} is above {max}", max = Percentage::MAX)]
+    OutOfRange(u8),
+    #[error("percentage addition overflowed")]
+    Overflow,
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Percentage(u8);
 
@@ -29,12 +37,4 @@ impl Percentage {
             .ok_or(PercentageError::Overflow)
             .and_then(Self::try_from)
     }
-}
-
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-pub enum PercentageError {
-    #[error("percentage {0} is above {max}", max = Percentage::MAX)]
-    OutOfRange(u8),
-    #[error("percentage addition overflowed")]
-    Overflow,
 }

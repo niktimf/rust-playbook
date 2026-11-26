@@ -3,6 +3,14 @@ use std::str::FromStr;
 
 use thiserror::Error;
 
+#[derive(Debug, Eq, Error, PartialEq)]
+pub enum UserIdError {
+    #[error("user id must be an integer")]
+    NotAnInteger(#[source] ParseIntError),
+    #[error("user id must be non-zero")]
+    Zero,
+}
+
 /// Stable domain identifier parsed once at the application boundary.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct UserId(NonZeroU64);
@@ -33,12 +41,10 @@ impl FromStr for UserId {
     }
 }
 
-#[derive(Debug, Eq, Error, PartialEq)]
-pub enum UserIdError {
-    #[error("user id must be an integer")]
-    NotAnInteger(#[source] ParseIntError),
-    #[error("user id must be non-zero")]
-    Zero,
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum UsernameError {
+    #[error("username must contain a non-whitespace character")]
+    Blank,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -70,10 +76,4 @@ impl Username {
     pub fn as_str(&self) -> &str {
         &self.0
     }
-}
-
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-pub enum UsernameError {
-    #[error("username must contain a non-whitespace character")]
-    Blank,
 }

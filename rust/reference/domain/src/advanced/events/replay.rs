@@ -45,10 +45,12 @@ pub fn replay(
 ) -> Result<OrderState, ReplayError> {
     match (state, event) {
         (OrderState::Draft(draft), OrderEvent::Submitted(event)) => {
-            Ok(OrderState::Working(draft.apply(&event)))
+            let working = draft.apply(&event);
+            Ok(OrderState::Working(working))
         }
         (OrderState::Working(working), OrderEvent::Filled(event)) => {
-            Ok(working.apply(&event)?.into())
+            let after = working.apply(&event)?;
+            Ok(OrderState::from(after))
         }
         (OrderState::Draft(_), OrderEvent::Filled(_))
         | (OrderState::Working(_), OrderEvent::Submitted(_))

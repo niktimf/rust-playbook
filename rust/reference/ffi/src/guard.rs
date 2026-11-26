@@ -18,6 +18,17 @@ use crate::raw;
 use crate::rules::{Rules, Visit};
 use crate::status::{ENGINE_ERR_PANIC, ENGINE_OK, EngineError};
 
+/// Runs `body` and turns its outcome into a status code, both inside
+/// `catch_unwind`: `Display` and `Drop` of an error may panic as well. An
+/// export without a handle calls it directly.
+pub(crate) fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
+    panic::catch_unwind(AssertUnwindSafe(|| match body() {
+        Ok(()) => ENGINE_OK,
+        Err(error) => error.code(),
+    }))
+    .unwrap_or(ENGINE_ERR_PANIC)
+}
+
 /// Runs `engine_new`: a panic returns null, as a failed allocation does.
 pub(crate) fn create<T>(new: impl FnOnce() -> T) -> *mut T {
     panic::catch_unwind(AssertUnwindSafe(|| Box::into_raw(Box::new(new()))))
@@ -120,17 +131,6 @@ pub(crate) unsafe fn visit<'r>(
     if caught.is_err() {
         visit.fail(EngineError::CallbackPanicked);
     }
-}
-
-/// Runs `body` and turns its outcome into a status code, both inside
-/// `catch_unwind`: `Display` and `Drop` of an error may panic as well. An
-/// export without a handle calls it directly.
-pub(crate) fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
-    panic::catch_unwind(AssertUnwindSafe(|| match body() {
-        Ok(()) => ENGINE_OK,
-        Err(error) => error.code(),
-    }))
-    .unwrap_or(ENGINE_ERR_PANIC)
 }
 
 #[cfg(test)]

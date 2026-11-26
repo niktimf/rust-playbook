@@ -16,6 +16,18 @@ pub enum TransactionStatus {
     Pending,
 }
 
+#[derive(Debug, Eq, Error, PartialEq)]
+pub enum TransactionIdError {
+    #[error("expected the {prefix} prefix", prefix = TransactionId::PREFIX)]
+    MissingPrefix,
+    #[error("expected {digits} digits", digits = TransactionId::DIGITS)]
+    WrongLength,
+    #[error("expected only digits after the prefix")]
+    NotDigits,
+    #[error("transaction id must be non-zero")]
+    Zero,
+}
+
 /// Transaction identifier written as `TX-` and exactly eight digits.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TransactionId(NonZeroU32);
@@ -61,16 +73,4 @@ impl Display for TransactionId {
             width = Self::DIGITS
         )
     }
-}
-
-#[derive(Debug, Eq, Error, PartialEq)]
-pub enum TransactionIdError {
-    #[error("expected the {prefix} prefix", prefix = TransactionId::PREFIX)]
-    MissingPrefix,
-    #[error("expected {digits} digits", digits = TransactionId::DIGITS)]
-    WrongLength,
-    #[error("expected only digits after the prefix")]
-    NotDigits,
-    #[error("transaction id must be non-zero")]
-    Zero,
 }

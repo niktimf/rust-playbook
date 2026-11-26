@@ -1,6 +1,12 @@
 use rust_decimal::Decimal;
 use thiserror::Error;
 
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum PriceError {
+    #[error("price {0} is not positive")]
+    NotPositive(Decimal),
+}
+
 /// Price of one unit: an exact decimal amount above zero.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Price(Decimal);
@@ -22,10 +28,4 @@ impl TryFrom<Decimal> for Price {
             Err(PriceError::NotPositive(amount))
         }
     }
-}
-
-#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
-pub enum PriceError {
-    #[error("price {0} is not positive")]
-    NotPositive(Decimal),
 }

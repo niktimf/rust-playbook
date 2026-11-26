@@ -20,54 +20,6 @@ pub(crate) enum InOut<'a> {
     },
 }
 
-/// The buffers of a call that may work in place. Equal pointers give one
-/// buffer of `len` bytes; partially overlapping ones are refused before any
-/// reference exists, since a `&[u8]` and a `&mut [u8]` over the same bytes
-/// are undefined behavior.
-///
-/// # Safety
-///
-/// `input` is null with `len` zero or points to `len` readable bytes,
-/// writable too when it equals `output`. `output` is null with `capacity`
-/// zero or points to `capacity` writable bytes. Nothing else accesses them
-/// during `'a`.
-pub(crate) unsafe fn in_out<'a>(
-    input: *const u8,
-    len: usize,
-    output: *mut u8,
-    capacity: usize,
-) -> Result<InOut<'a>, EngineError> {
-    if len > 0 && input == output.cast_const() {
-        if capacity < len {
-            return Err(EngineError::TooSmall);
-        }
-        let output = checked(output, "output")?;
-        fits_a_slice(len, "input")?;
-        // SAFETY: non-null, at most isize::MAX bytes; `len` readable and
-        // writable bytes that nothing else accesses, as the caller
-        // guarantees.
-        let output = unsafe { slice::from_raw_parts_mut(output.as_ptr(), len) };
-        return Ok(InOut::InPlace(output));
-    }
-    let overlap = len > 0
-        && capacity > 0
-        && input.addr() < output.addr().saturating_add(capacity)
-        && output.addr() < input.addr().saturating_add(len);
-    if overlap {
-        return Err(EngineError::Overlap);
-    }
-    // SAFETY: `len` readable bytes that nothing changes, as the caller
-    // guarantees; they do not overlap `output`.
-    let input_bytes = unsafe { self::input(input, len, "input") }?;
-    // SAFETY: `capacity` writable bytes, as the caller guarantees; they do
-    // not overlap `input`.
-    let output = unsafe { output_buffer(output, capacity, "output") }?;
-    Ok(InOut::Separate {
-        input: input_bytes,
-        output,
-    })
-}
-
 /// Refuses a length that no slice can cover: a slice spans at most
 /// `isize::MAX` bytes, and a host on a 32-bit target can allocate more.
 const fn fits_a_slice(
@@ -125,6 +77,54 @@ unsafe fn output_buffer<'a>(
             data.cast::<MaybeUninit<u8>>().as_ptr(),
             capacity,
         )
+    })
+}
+
+/// The buffers of a call that may work in place. Equal pointers give one
+/// buffer of `len` bytes; partially overlapping ones are refused before any
+/// reference exists, since a `&[u8]` and a `&mut [u8]` over the same bytes
+/// are undefined behavior.
+///
+/// # Safety
+///
+/// `input` is null with `len` zero or points to `len` readable bytes,
+/// writable too when it equals `output`. `output` is null with `capacity`
+/// zero or points to `capacity` writable bytes. Nothing else accesses them
+/// during `'a`.
+pub(crate) unsafe fn in_out<'a>(
+    input: *const u8,
+    len: usize,
+    output: *mut u8,
+    capacity: usize,
+) -> Result<InOut<'a>, EngineError> {
+    if len > 0 && input == output.cast_const() {
+        if capacity < len {
+            return Err(EngineError::TooSmall);
+        }
+        let output = checked(output, "output")?;
+        fits_a_slice(len, "input")?;
+        // SAFETY: non-null, at most isize::MAX bytes; `len` readable and
+        // writable bytes that nothing else accesses, as the caller
+        // guarantees.
+        let output = unsafe { slice::from_raw_parts_mut(output.as_ptr(), len) };
+        return Ok(InOut::InPlace(output));
+    }
+    let overlap = len > 0
+        && capacity > 0
+        && input.addr() < output.addr().saturating_add(capacity)
+        && output.addr() < input.addr().saturating_add(len);
+    if overlap {
+        return Err(EngineError::Overlap);
+    }
+    // SAFETY: `len` readable bytes that nothing changes, as the caller
+    // guarantees; they do not overlap `output`.
+    let input_bytes = unsafe { self::input(input, len, "input") }?;
+    // SAFETY: `capacity` writable bytes, as the caller guarantees; they do
+    // not overlap `input`.
+    let output = unsafe { output_buffer(output, capacity, "output") }?;
+    Ok(InOut::Separate {
+        input: input_bytes,
+        output,
     })
 }
 

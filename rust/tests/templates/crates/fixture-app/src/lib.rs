@@ -4,6 +4,7 @@
 pub mod after_tests;
 pub mod checks;
 pub mod imports;
+mod internal;
 mod layout;
 pub mod ordering;
 pub mod quality;
@@ -14,6 +15,12 @@ use std::sync::mpsc::{Receiver, SyncSender, channel, sync_channel};
 use std::time::SystemTime;
 
 pub use layout::inner::depth;
+
+/// Uses both items of the private module.
+#[must_use]
+pub const fn internal_total() -> u8 {
+    internal::shared() + internal::exported()
+}
 
 /// The application reads the clock; only core may not.
 #[must_use]

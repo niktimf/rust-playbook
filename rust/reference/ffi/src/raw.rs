@@ -13,7 +13,7 @@ use crate::status::EngineError;
 /// An input and an output buffer from C: one buffer for a call that works in
 /// place, or two that do not overlap.
 #[derive(Debug)]
-pub enum InOut<'a> {
+pub(crate) enum InOut<'a> {
     /// `input == output`: the result replaces the input.
     InPlace(&'a mut [u8]),
     Separate {
@@ -40,7 +40,7 @@ fn checked<T>(
 ///
 /// `pointer` is null, misaligned, or points to a live `T` that nothing
 /// changes during `'a` except through interior mutability.
-pub unsafe fn shared<'a, T>(
+pub(crate) unsafe fn shared<'a, T>(
     pointer: *const T,
     name: &'static str,
 ) -> Result<&'a T, EngineError> {
@@ -57,7 +57,7 @@ pub unsafe fn shared<'a, T>(
 ///
 /// `pointer` is null, misaligned, or points to a live `T` that nothing else
 /// accesses during `'a`.
-pub unsafe fn unique<'a, T>(
+pub(crate) unsafe fn unique<'a, T>(
     pointer: *mut T,
     name: &'static str,
 ) -> Result<&'a mut T, EngineError> {
@@ -74,7 +74,7 @@ pub unsafe fn unique<'a, T>(
 ///
 /// `pointer` is null, misaligned, or valid for writing one `T` that nothing
 /// else accesses during `'a`.
-pub unsafe fn output<'a, T>(
+pub(crate) unsafe fn output<'a, T>(
     pointer: *mut T,
     name: &'static str,
 ) -> Result<&'a mut MaybeUninit<T>, EngineError> {
@@ -90,7 +90,7 @@ pub unsafe fn output<'a, T>(
 ///
 /// `pointer` is null or points to a NUL-terminated string that stays
 /// unchanged during `'a`.
-pub unsafe fn c_str<'a>(
+pub(crate) unsafe fn c_str<'a>(
     pointer: *const c_char,
     name: &'static str,
 ) -> Result<&'a CStr, EngineError> {
@@ -112,7 +112,7 @@ pub unsafe fn c_str<'a>(
 /// writable too when it equals `output`. `output` is null with `capacity`
 /// zero or points to `capacity` writable bytes. Nothing else accesses them
 /// during `'a`.
-pub unsafe fn in_out<'a>(
+pub(crate) unsafe fn in_out<'a>(
     input: *const u8,
     len: usize,
     output: *mut u8,

@@ -10,7 +10,7 @@ use thiserror::Error;
 
 /// Balance of every user, read from and written back to one file.
 #[derive(Debug)]
-pub struct Ledger(BTreeMap<UserId, u64>);
+pub(crate) struct Ledger(BTreeMap<UserId, u64>);
 
 /// One row of the file: the transport form of a balance.
 #[derive(Debug, Deserialize, Serialize)]
@@ -21,7 +21,7 @@ struct Row {
 
 /// The ledger file cannot be used.
 #[derive(Debug, Error)]
-pub enum LedgerError {
+pub(crate) enum LedgerError {
     /// The file cannot be read or written.
     #[error("cannot read or write the ledger file")]
     Io(#[from] io::Error),
@@ -38,7 +38,7 @@ pub enum LedgerError {
 
 impl Ledger {
     /// Reads the ledger from `path`.
-    pub fn read(path: &Path) -> Result<Self, LedgerError> {
+    pub(crate) fn read(path: &Path) -> Result<Self, LedgerError> {
         let rows: Vec<Row> = serde_json::from_str(&fs::read_to_string(path)?)?;
         rows.iter()
             .try_fold(BTreeMap::new(), |mut balances, row| {
@@ -52,19 +52,19 @@ impl Ledger {
     }
 
     /// Credits of `user`, or `None` when the ledger has no row for the user.
-    pub fn credits(&self, user: UserId) -> Option<u64> {
+    pub(crate) fn credits(&self, user: UserId) -> Option<u64> {
         self.0.get(&user).copied()
     }
 
     /// The ledger with the balance of `user` set to `credits`.
     #[must_use]
-    pub fn with_credits(mut self, user: UserId, credits: u64) -> Self {
+    pub(crate) fn with_credits(mut self, user: UserId, credits: u64) -> Self {
         self.0.insert(user, credits);
         self
     }
 
     /// Writes the ledger to `path`, rows ordered by user.
-    pub fn write(&self, path: &Path) -> Result<(), LedgerError> {
+    pub(crate) fn write(&self, path: &Path) -> Result<(), LedgerError> {
         let rows: Vec<Row> = self
             .0
             .iter()

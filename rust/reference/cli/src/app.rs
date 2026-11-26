@@ -11,7 +11,7 @@ use crate::ledger::Ledger;
 
 /// How a run ended; `main` turns it into the exit code.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Outcome {
+pub(crate) enum Outcome {
     /// The credits were granted and the new balance stored.
     Granted,
     /// The balance does not cover the request; the ledger is unchanged.
@@ -24,7 +24,7 @@ pub enum Outcome {
 ///
 /// Returns the reason when the ledger cannot be read or written, has no row
 /// for the user, or stdout is closed.
-pub fn run(args: &Args) -> anyhow::Result<Outcome> {
+pub(crate) fn run(args: &Args) -> anyhow::Result<Outcome> {
     let command = args.request();
     let _span = info_span!("credits", user = command.user_id.get()).entered();
     let ledger = Ledger::read(args.ledger())

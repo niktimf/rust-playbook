@@ -8,13 +8,13 @@ use crate::status::EngineError;
 
 /// The rules of an engine.
 #[derive(Clone, Debug, Default)]
-pub struct Rules {
+pub(crate) struct Rules {
     suffixes: Vec<Vec<u8>>,
 }
 
 impl Rules {
     /// Adds a rule: a name matches when it ends with `rule`.
-    pub fn add(&mut self, rule: &CStr) -> Result<(), EngineError> {
+    pub(crate) fn add(&mut self, rule: &CStr) -> Result<(), EngineError> {
         let rule = rule.to_str().map_err(EngineError::RuleNotUtf8)?;
         if rule.is_empty() {
             return Err(EngineError::EmptyRule);
@@ -23,7 +23,7 @@ impl Rules {
         Ok(())
     }
 
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.suffixes.clear();
     }
 
@@ -34,14 +34,14 @@ impl Rules {
 
 /// What `engine_scan` collects from the callbacks of the host.
 #[derive(Debug)]
-pub struct Visit<'r> {
+pub(crate) struct Visit<'r> {
     rules: &'r Rules,
     matched: usize,
     failure: Option<EngineError>,
 }
 
 impl<'r> Visit<'r> {
-    pub const fn new(rules: &'r Rules) -> Self {
+    pub(crate) const fn new(rules: &'r Rules) -> Self {
         Self {
             rules,
             matched: 0,
@@ -49,7 +49,7 @@ impl<'r> Visit<'r> {
         }
     }
 
-    pub fn record(&mut self, name: &CStr) {
+    pub(crate) fn record(&mut self, name: &CStr) {
         if self.rules.matches(name.to_bytes()) {
             match self.matched.checked_add(1) {
                 Some(matched) => self.matched = matched,
@@ -60,21 +60,21 @@ impl<'r> Visit<'r> {
 
     /// Keeps the first failure of a callback: a callback returns nothing,
     /// so `engine_scan` reports it after the host returns.
-    pub const fn fail(&mut self, error: EngineError) {
+    pub(crate) const fn fail(&mut self, error: EngineError) {
         if self.failure.is_none() {
             self.failure = Some(error);
         }
     }
 
     /// The number of matched names, unless a callback failed.
-    pub fn finish(self) -> Result<usize, EngineError> {
+    pub(crate) fn finish(self) -> Result<usize, EngineError> {
         self.failure.map_or(Ok(self.matched), Err)
     }
 }
 
 /// Lowercases the ASCII letters of a name into the output buffer, or in
 /// place; returns the length of the result.
-pub fn fold_case(buffers: InOut<'_>) -> Result<usize, EngineError> {
+pub(crate) fn fold_case(buffers: InOut<'_>) -> Result<usize, EngineError> {
     match buffers {
         InOut::InPlace(name) => {
             name.make_ascii_lowercase();

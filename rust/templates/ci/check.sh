@@ -11,9 +11,9 @@ cargo test --workspace --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 cargo deny --locked check
 cargo machete
-# Copy templates/ci/file-size.sh to ci/: no source file over 250 code lines,
-# tests and comments not counted.
-bash ci/file-size.sh 250
+# Copy templates/ci/file-size.sh to ci/: no source file over 250 code lines
+# or with more than 5 items visible outside it, tests and comments not counted.
+bash ci/file-size.sh 250 5
 
 # A workspace with a functional core crate checks its dependency graph too
 # (templates/core-deny.toml):

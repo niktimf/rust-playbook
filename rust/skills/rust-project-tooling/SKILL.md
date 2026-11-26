@@ -30,7 +30,8 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    проверку и CI. Им нужны `cargo-deny`, `cargo-machete` и скрипт
    [ci/file-size.sh](../../templates/ci/file-size.sh), скопированный в `ci/`
    проекта: файл в `src/` не длиннее 250 строк кода без тестов и
-   комментариев.
+   комментариев и отдаёт за свои пределы не больше 5 элементов (`pub`,
+   `pub(crate)`, без методов).
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
    `deny.toml` в `domain/` и добавь в CI команду из его шапки: cargo-deny
    проверит граф зависимостей от `domain`, включая

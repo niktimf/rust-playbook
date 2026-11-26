@@ -13,8 +13,9 @@
 #   and core-deny.toml;
 # - reference/ffi, the crate with unsafe code, copies the lint tables with
 #   unsafe_code relaxed to deny and uses cbindgen.toml.
-# - ci/file-size.sh passes on reference/, rejects a file over the limit and
-#   accepts it again with the `// file-size:` marker.
+# - ci/file-size.sh passes on reference/, rejects a file over the line limit
+#   and one over the API limit, and accepts them again with the
+#   `// file-size:` and `// file-api:` markers.
 # Needs cargo, jq and cargo-deny. Exits non-zero on the first mismatch report.
 set -euo pipefail
 
@@ -108,16 +109,23 @@ diff -u "$rust/templates/cbindgen.toml" "$rust/reference/ffi/cbindgen.toml" \
 
 echo "== ci/file-size.sh"
 size_check="$rust/templates/ci/file-size.sh"
-bash "$size_check" 250 "$rust/reference" || status=1
+bash "$size_check" 250 5 "$rust/reference" || status=1
 mkdir -p "$work/size/src"
-awk 'BEGIN { for (i = 0; i < 251; i++) printf "pub const C%d: u8 = 0;\n", i }' \
+awk 'BEGIN { for (i = 0; i < 251; i++) printf "const C%d: u8 = 0;\n", i }' \
     > "$work/size/src/long.rs"
-if bash "$size_check" 250 "$work/size" 2> /dev/null; then
+if bash "$size_check" 250 99 "$work/size" 2> /dev/null; then
     echo "file-size.sh accepted a file of 251 code lines" >&2
     status=1
 fi
 echo "// file-size: generated table" >> "$work/size/src/long.rs"
-bash "$size_check" 250 "$work/size" || status=1
+awk 'BEGIN { for (i = 0; i < 6; i++) printf "pub(crate) fn f%d() {}\n", i }' \
+    > "$work/size/src/wide.rs"
+if bash "$size_check" 250 5 "$work/size" 2> /dev/null; then
+    echo "file-size.sh accepted a file with 6 visible items" >&2
+    status=1
+fi
+echo "// file-api: one function per operation" >> "$work/size/src/wide.rs"
+bash "$size_check" 250 5 "$work/size" || status=1
 
 if [ "$status" -eq 0 ]; then
     echo "templates: OK"

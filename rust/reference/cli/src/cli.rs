@@ -9,7 +9,7 @@ use rust_playbook_reference_domain::value_types::UserId;
 /// Grants credits to a user from the balance stored in a ledger file.
 #[derive(Debug, Parser)]
 #[command(name = "credits", version)]
-pub struct Args {
+pub(crate) struct Args {
     /// User who asks for the credits.
     #[arg(long)]
     user: UserId,
@@ -23,7 +23,7 @@ pub struct Args {
 
 impl Args {
     /// The request in domain types.
-    pub const fn request(&self) -> Command {
+    pub(crate) const fn request(&self) -> Command {
         Command {
             user_id: self.user,
             requested_credits: self.amount,
@@ -31,7 +31,7 @@ impl Args {
     }
 
     /// Path of the ledger file.
-    pub fn ledger(&self) -> &Path {
+    pub(crate) fn ledger(&self) -> &Path {
         &self.ledger
     }
 }

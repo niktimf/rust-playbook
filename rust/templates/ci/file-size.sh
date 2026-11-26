@@ -1,37 +1,51 @@
 #!/usr/bin/env bash
-# Fails when a Rust source file under a `src/` directory has more code lines
-# than the limit. Code lines are lines that are neither blank nor comments
-# (`//`, `///`, `//!`), counted up to the first top-level `#[cfg(test)]`:
-# clippy::items_after_test_module keeps the test module at the end, so tests
-# do not count. A file that has to stay larger names the reason on its own
-# line, anywhere in the file:
+# Checks two sizes of every Rust source file under a `src/` directory, both
+# counted up to the first top-level `#[cfg(test)]`: clippy's
+# items_after_test_module keeps the test module at the end, so tests do not
+# count.
+#
+# - Code lines: lines that are neither blank nor comments (`//`, `///`, `//!`).
+# - API: top-level items visible outside the file, that is functions, types,
+#   traits, constants and statics with `pub`, `pub(crate)` or `pub(super)`.
+#   Methods belong to their type and are not counted; `lib.rs`, `main.rs` and
+#   `mod.rs`, which only declare modules and re-export, are not checked.
+#
+# A file that has to stay larger names the reason on its own line:
 #
 #     // file-size: generated lookup table
+#     // file-api: the C ABI of the library, one function per operation
 #
 # Usage, from the workspace root:
 #
-#     bash ci/file-size.sh [limit] [root]
+#     bash ci/file-size.sh [line-limit] [api-limit] [root]
 #
-# The limit defaults to 250 code lines, the root to the current directory.
+# The limits default to 250 code lines and 5 visible items, the root to the
+# current directory.
 set -euo pipefail
 
-limit=${1:-250}
-root=${2:-.}
+line_limit=${1:-250}
+api_limit=${2:-5}
+root=${3:-.}
 status=0
 
 while IFS= read -r -d '' file; do
-    if grep -qE '^[[:space:]]*// file-size: [^[:space:]]' "$file"; then
-        continue
-    fi
-    lines=$(awk '
+    read -r lines api < <(awk '
         /^#\[cfg\(test\)\]/ { exit }
         /^[[:space:]]*$/ { next }
         /^[[:space:]]*\/\// { next }
-        { count++ }
-        END { print count + 0 }
+        { code++ }
+        /^pub(\([^)]*\))?[[:space:]]+(((const|async|unsafe|extern "[^"]*")[[:space:]]+)*)(fn|struct|enum|trait|type|const|static|union)[[:space:]]/ { api++ }
+        END { print code + 0, api + 0 }
     ' "$file")
-    if [ "$lines" -gt "$limit" ]; then
-        echo "$file: $lines code lines, the limit is $limit" >&2
+    if [ "$lines" -gt "$line_limit" ] \
+        && ! grep -qE '^[[:space:]]*// file-size: [^[:space:]]' "$file"; then
+        echo "$file: $lines code lines, the limit is $line_limit" >&2
+        status=1
+    fi
+    case ${file##*/} in lib.rs | main.rs | mod.rs) continue ;; esac
+    if [ "$api" -gt "$api_limit" ] \
+        && ! grep -qE '^[[:space:]]*// file-api: [^[:space:]]' "$file"; then
+        echo "$file: $api visible items, the limit is $api_limit" >&2
         status=1
     fi
 done < <(find "$root" -path '*/target' -prune -o -path '*/src/*' -name '*.rs' -print0)

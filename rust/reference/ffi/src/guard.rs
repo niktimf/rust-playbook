@@ -17,7 +17,7 @@ use crate::rules::{Rules, Visit};
 use crate::status::{ENGINE_ERR_PANIC, ENGINE_OK, EngineError};
 
 /// Runs `engine_new`: a panic returns null, as a failed allocation does.
-pub fn create<T>(new: impl FnOnce() -> T) -> *mut T {
+pub(crate) fn create<T>(new: impl FnOnce() -> T) -> *mut T {
     panic::catch_unwind(AssertUnwindSafe(|| Box::into_raw(Box::new(new()))))
         .unwrap_or(ptr::null_mut())
 }
@@ -29,7 +29,7 @@ pub fn create<T>(new: impl FnOnce() -> T) -> *mut T {
 /// # Safety
 ///
 /// `engine` is null, misaligned, or a live handle from `engine_new`.
-pub unsafe fn call(
+pub(crate) unsafe fn call(
     engine: *mut Engine,
     body: impl FnOnce(&Engine) -> Result<(), EngineError>,
 ) -> c_int {
@@ -50,7 +50,7 @@ pub unsafe fn call(
 /// # Safety
 ///
 /// `engine` is null, misaligned, or a live handle from `engine_new`.
-pub unsafe fn read(
+pub(crate) unsafe fn read(
     engine: *mut Engine,
     body: impl FnOnce(&Rules) -> Result<(), EngineError>,
 ) -> c_int {
@@ -69,7 +69,7 @@ pub unsafe fn read(
 ///
 /// `handle` is null, misaligned, or a handle from [`create`] that is freed
 /// once, after every other call on it has returned.
-pub unsafe fn free<T>(handle: *mut T) -> c_int {
+pub(crate) unsafe fn free<T>(handle: *mut T) -> c_int {
     run(|| {
         if handle.is_null() {
             return Ok(());
@@ -93,7 +93,7 @@ pub unsafe fn free<T>(handle: *mut T) -> c_int {
 /// `ctx` is null, misaligned, or the `Visit` that `engine_scan` passed to the
 /// host, alive and unaliased during the call. `name` is null or a
 /// NUL-terminated string that lives during the call.
-pub unsafe fn visit<'r>(
+pub(crate) unsafe fn visit<'r>(
     ctx: *mut c_void,
     name: *const c_char,
     body: impl FnOnce(&mut Visit<'r>, &CStr),
@@ -123,7 +123,7 @@ pub unsafe fn visit<'r>(
 /// Runs `body` and turns its outcome into a status code, both inside
 /// `catch_unwind`: `Display` and `Drop` of an error may panic as well. An
 /// export without a handle calls it directly.
-pub fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
+pub(crate) fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
     panic::catch_unwind(AssertUnwindSafe(|| match body() {
         Ok(()) => ENGINE_OK,
         Err(error) => error.code(),

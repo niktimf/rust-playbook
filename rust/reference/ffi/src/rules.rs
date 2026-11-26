@@ -78,8 +78,7 @@ pub(crate) fn fold_case(buffers: InOut<'_>) -> Result<usize, EngineError> {
     match buffers {
         InOut::InPlace(name) => {
             name.make_ascii_lowercase();
-            let written = name.len();
-            Ok(written)
+            Ok(name.len())
         }
         InOut::Separate { input, output } => {
             let output =
@@ -87,8 +86,7 @@ pub(crate) fn fold_case(buffers: InOut<'_>) -> Result<usize, EngineError> {
             for (slot, byte) in output.iter_mut().zip(input) {
                 slot.write(byte.to_ascii_lowercase());
             }
-            let written = input.len();
-            Ok(written)
+            Ok(input.len())
         }
     }
 }

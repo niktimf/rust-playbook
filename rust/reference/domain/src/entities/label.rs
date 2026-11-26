@@ -7,7 +7,6 @@ impl std::str::FromStr for RawLabel {
     type Err = Infallible;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        let label = value.to_owned();
-        Ok(Self(label))
+        Ok(Self(value.to_owned()))
     }
 }

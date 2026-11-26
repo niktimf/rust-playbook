@@ -80,9 +80,8 @@ impl Account {
         blocked_at: SystemTime,
     ) -> Result<AccountBlocked, BlockAccountError> {
         self.can_block()?;
-        let state_reason = reason.clone();
         self.state = AccountState::Blocked {
-            reason: state_reason,
+            reason: reason.clone(),
             blocked_at,
         };
         Ok(AccountBlocked {

@@ -3,7 +3,7 @@
 
 use std::ffi::CStr;
 
-use crate::raw::InOut;
+use crate::buffers::InOut;
 use crate::status::EngineError;
 
 /// The rules of an engine.

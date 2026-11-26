@@ -20,8 +20,8 @@ syn = { version = "3.0", default-features = false, features = ["full", "parsing"
 # Copies of the workspace lint tables: Cargo rejects a partial override of
 # `workspace.lints`, and this crate relaxes `unsafe_code` from forbid to deny.
 # Unsafe code is allowed only in the modules that take pointers from C:
-# `abi`, `guard` and `raw`. scripts/check-templates.sh keeps the copies equal
-# to templates/cargo-workspace.toml.
+# `abi`, `buffers`, `guard` and `raw`. scripts/check-templates.sh keeps the
+# copies equal to templates/cargo-workspace.toml.
 [lints.rust]
 unsafe_code = "deny"
 unsafe_op_in_unsafe_fn = "warn"

@@ -9,7 +9,8 @@ use std::num::{NonZeroU64, ParseIntError};
 use rstest::rstest;
 use rust_decimal::Decimal;
 use rust_playbook_reference_domain::advanced::Rejection;
-use rust_playbook_reference_domain::stock::{CheckError, Sku};
+use rust_playbook_reference_domain::sku::Sku;
+use rust_playbook_reference_domain::stock::CheckError;
 use rust_playbook_reference_domain::value_types::{
     DuplicateTag, PercentageError, PriceError, UserIdError,
 };

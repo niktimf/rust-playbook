@@ -29,7 +29,7 @@ FFI не теряется: функция возвращает код (`c_int`, 
 `unsafe` показан в
 [`reference/ffi/Cargo.toml`](../../../reference/ffi/Cargo.toml): своя таблица
 lint-ов с `unsafe_code = "deny"`, `allow` с `reason` только на модулях `abi`,
-`guard` и `raw`
+`buffers`, `guard` и `raw`
 ([`reference/ffi/src/lib.rs`](../../../reference/ffi/src/lib.rs)), тесты под
 Miri. Правила для кода внутри такого крейта собраны в остальных
 references этого skill.

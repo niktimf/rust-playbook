@@ -34,7 +34,7 @@ enum используй только когда значение marker-а не 
 **Почему:** тип фиксирует состав цепочки, но длинные HList создают тяжёлые
 ошибки компилятора.
 
-**Эталон:** [`reference/domain/src/advanced/checks.rs`](../../../reference/domain/src/advanced/checks.rs) (`HNil`, `HCons`, `HListLength`).
+**Эталон:** [`reference/domain/src/advanced/checks/hlist.rs`](../../../reference/domain/src/advanced/checks/hlist.rs) (`HNil`, `HCons`, `HListLength`).
 
 ## Compile-time proof
 
@@ -52,10 +52,11 @@ generic-параметрами функций.
 
 **Почему:** отдельный тип не позволяет случайно пропустить обязательный шаг.
 
-**Эталон:** [`reference/domain/src/advanced/checks.rs`](../../../reference/domain/src/advanced/checks.rs)
-(`Valid<Checks>` из прогона `RunChecks`, `Contains` с выводимым индексом,
-потребители `book` и `lots` со своими proofs; doctest `compile_fail` у
-`book`).
+**Эталон:** [`reference/domain/src/advanced/checks/valid.rs`](../../../reference/domain/src/advanced/checks/valid.rs)
+(`Valid<Checks>` из прогона `RunChecks`, потребители `book` и `lots` со
+своими proofs; doctest `compile_fail` у `book`),
+[`reference/domain/src/advanced/checks/contains.rs`](../../../reference/domain/src/advanced/checks/contains.rs)
+(`Contains` с выводимым индексом).
 
 ## Event sourcing и типизированные переходы
 
@@ -78,7 +79,8 @@ event sourcing не вводится ради удобного логирова�
 **Почему:** types защищают создание новых событий, но не могут доказать
 корректность данных, прочитанных из внешнего хранилища.
 
-**Эталон:** [`reference/domain/src/advanced/events.rs`](../../../reference/domain/src/advanced/events.rs)
-(`Apply`, `Draft::submit`, `Working::fill`, `replay`); тест
+**Эталон:** [`reference/domain/src/advanced/events/`](../../../reference/domain/src/advanced/events/)
+(`Apply` в `event.rs`, `Draft::submit` и `Working::fill` в `states.rs`,
+`replay` в `replay.rs`); тест
 `replay_of_written_events_reaches_the_written_state` в
 [`reference/domain/tests/it/orders.rs`](../../../reference/domain/tests/it/orders.rs).

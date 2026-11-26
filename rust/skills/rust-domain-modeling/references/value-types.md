@@ -15,7 +15,7 @@
 **Почему:** компилятор предотвращает перестановку значений, а проверка
 выполняется один раз на границе.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`UserId`, `Username`).
+**Эталон:** [`reference/domain/src/value_types/user.rs`](../../../reference/domain/src/value_types/user.rs) (`UserId`, `Username`).
 
 ## Parse, don't validate
 
@@ -45,7 +45,7 @@ fallible-преобразование. Отчёт UI может
 **Почему:** `validate(&raw) -> Result<()>` не оставляет доказательства; рядом
 по-прежнему можно использовать непроверенный `raw`.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs).
+**Эталон:** [`reference/domain/src/value_types/`](../../../reference/domain/src/value_types/).
 
 ## `Option` и булевы флаги
 
@@ -71,7 +71,8 @@ fallible-преобразование. Отчёт UI может
 **Почему:** `None` и флаги допускают сочетания, смысл которых существует только
 в комментарии или условной логике.
 
-**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`Role`, `AccountState`).
+**Эталон:** [`reference/domain/src/entities/role.rs`](../../../reference/domain/src/entities/role.rs) (`Role`),
+[`reference/domain/src/entities/account.rs`](../../../reference/domain/src/entities/account.rs) (`AccountState`).
 
 ## Ненулевые и ограниченные числа
 
@@ -97,8 +98,8 @@ fallible-преобразование. Отчёт UI может
 После арифметики проверяй инвариант снова: разность ненулевых значений может
 дать ноль, а сумма допустимых процентов — выйти за диапазон.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`UserId`, `WorkerCount`,
-`ListenPort`).
+**Эталон:** [`reference/domain/src/value_types/user.rs`](../../../reference/domain/src/value_types/user.rs) (`UserId`),
+[`reference/domain/src/value_types/config.rs`](../../../reference/domain/src/value_types/config.rs) (`WorkerCount`, `ListenPort`).
 
 ## Непустые значения и коллекции
 
@@ -115,7 +116,7 @@ fallible-преобразование. Отчёт UI может
 **Почему:** стандартный контейнер сам по себе не хранит доказательство
 непустоты.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`Username`).
+**Эталон:** [`reference/domain/src/value_types/user.rs`](../../../reference/domain/src/value_types/user.rs) (`Username`).
 
 ## Единицы и время
 
@@ -136,7 +137,7 @@ fallible-преобразование. Отчёт UI может
 **Почему:** `timeout: u64` не сообщает единицу, а wall clock может быть
 переведён во время измерения интервала.
 
-**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`Session::is_expired_at`).
+**Эталон:** [`reference/domain/src/entities/session.rs`](../../../reference/domain/src/entities/session.rs) (`Session::is_expired_at`).
 
 ## Разобранные значения и текст
 
@@ -161,7 +162,7 @@ scalar value, не обязательно один видимый grapheme; пр
 
 **Почему:** повторный разбор и строковые соглашения разносят ошибки по core.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`ConfigPath`).
+**Эталон:** [`reference/domain/src/value_types/config.rs`](../../../reference/domain/src/value_types/config.rs) (`ConfigPath`).
 
 ## Инварианты коллекций
 
@@ -178,7 +179,7 @@ scalar value, не обязательно один видимый grapheme; пр
 **Почему:** `Vec` с периодическим `dedup` не гарантирует уникальность между
 вызовами.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`UniqueTags`).
+**Эталон:** [`reference/domain/src/value_types/tags.rs`](../../../reference/domain/src/value_types/tags.rs) (`UniqueTags`).
 
 ## Арифметика и сужающие преобразования
 
@@ -194,7 +195,7 @@ scalar value, не обязательно один видимый grapheme; пр
 
 **Почему:** поведение не должно случайно различаться между debug и release.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`Percentage::checked_add`).
+**Эталон:** [`reference/domain/src/value_types/percentage.rs`](../../../reference/domain/src/value_types/percentage.rs) (`Percentage::checked_add`).
 
 ## Точные числа, float и секреты
 
@@ -219,4 +220,4 @@ drop. Доменный newtype оборачивает такой тип и по�
 **Почему:** обычные derive и float создают незаметные утечки и нарушают
 ожидания равенства/точности.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`SecretToken`).
+**Эталон:** [`reference/domain/src/value_types/secret.rs`](../../../reference/domain/src/value_types/secret.rs) (`SecretToken`).

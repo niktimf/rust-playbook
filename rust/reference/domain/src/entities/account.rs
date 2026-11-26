@@ -1,17 +1,9 @@
-use std::convert::Infallible;
-use std::num::NonZeroU64;
 use std::time::SystemTime;
 
 use thiserror::Error;
 
-use crate::value_types::{Price, UserId, Username};
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Role {
-    Admin,
-    Moderator,
-    User,
-}
+use super::role::Role;
+use crate::value_types::{UserId, Username};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum AccountState {
@@ -118,70 +110,4 @@ impl Account {
 pub enum BlockAccountError {
     #[error("account is already blocked")]
     AlreadyBlocked,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum OrderKind {
-    Market,
-    Limit { price: Price },
-    StopLimit { stop: Price, limit: Price },
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Session {
-    expires_at: SystemTime,
-}
-
-impl Session {
-    #[must_use]
-    pub const fn new(expires_at: SystemTime) -> Self {
-        Self { expires_at }
-    }
-
-    #[must_use]
-    pub fn is_expired_at(self, now: SystemTime) -> bool {
-        now >= self.expires_at
-    }
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct RawLabel(String);
-
-impl std::str::FromStr for RawLabel {
-    type Err = Infallible;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        Ok(Self(value.to_owned()))
-    }
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct DraftOrder {
-    quantity: NonZeroU64,
-}
-
-impl DraftOrder {
-    #[must_use]
-    pub const fn new(quantity: NonZeroU64) -> Self {
-        Self { quantity }
-    }
-
-    #[must_use]
-    pub const fn submit(self) -> SubmittedOrder {
-        SubmittedOrder {
-            quantity: self.quantity,
-        }
-    }
-}
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct SubmittedOrder {
-    quantity: NonZeroU64,
-}
-
-impl SubmittedOrder {
-    #[must_use]
-    pub const fn quantity(&self) -> NonZeroU64 {
-        self.quantity
-    }
 }

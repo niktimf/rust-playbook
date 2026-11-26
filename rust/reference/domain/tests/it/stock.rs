@@ -1,5 +1,6 @@
+use rust_playbook_reference_domain::sku::Sku;
 use rust_playbook_reference_domain::stock::{
-    CheckError, Order, OrderLine, Sku, Stock, Summary,
+    CheckError, Order, OrderLine, Stock, Summary,
 };
 
 /// Stock with the given level of each SKU. A test names every level its

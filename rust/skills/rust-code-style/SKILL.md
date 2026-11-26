@@ -151,4 +151,5 @@ let raw: Vec<RawAnchor> = pages.try_concat().await?;
 **Почему:** документация фиксирует решения, неправильное понимание которых
 приводит к багу, а не дублирует код.
 
-**Эталон:** rustdoc в [`reference/domain/src/value_types.rs`](../../reference/domain/src/value_types.rs).
+**Эталон:** rustdoc в [`reference/domain/src/value_types/percentage.rs`](../../reference/domain/src/value_types/percentage.rs)
+(`Percentage::checked_add`).

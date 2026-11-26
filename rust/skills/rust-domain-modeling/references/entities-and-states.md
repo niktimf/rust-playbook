@@ -17,7 +17,8 @@ trait. `#[non_exhaustive]` оставляй публичному библиот�
 **Почему:** ADT исключает сочетания полей, которые не представляют состояния
 домена.
 
-**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`OrderKind`, `AccountState`).
+**Эталон:** [`reference/domain/src/entities/order.rs`](../../../reference/domain/src/entities/order.rs) (`OrderKind`),
+[`reference/domain/src/entities/account.rs`](../../../reference/domain/src/entities/account.rs) (`AccountState`).
 
 ## Поведение принадлежит сущности
 
@@ -37,7 +38,7 @@ trait. `#[non_exhaustive]` оставляй публичному библиот�
 **Почему:** пассивная структура с публичными полями и россыпью функций
 позволяет обойти правила и скрывает API домена.
 
-**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`Account::block`).
+**Эталон:** [`reference/domain/src/entities/account.rs`](../../../reference/domain/src/entities/account.rs) (`Account::block`).
 
 ## Решение и предусловие остаются в домене
 
@@ -56,8 +57,8 @@ BlockError>`), а сам переход (`block`) вызывает тот же �
 **Почему:** правило остаётся в одном месте и тестируется без внешних систем:
 тест проверяет возвращённые события, а не вызовы моков.
 
-**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs)
-(`Account::block`), [`reference/domain/src/advanced/events.rs`](../../../reference/domain/src/advanced/events.rs)
+**Эталон:** [`reference/domain/src/entities/account.rs`](../../../reference/domain/src/entities/account.rs)
+(`Account::block`), [`reference/domain/src/advanced/events/event.rs`](../../../reference/domain/src/advanced/events/event.rs)
 (`OrderEvent`).
 
 ## Одна операция на одну цель клиента
@@ -75,7 +76,7 @@ BlockError>`), а сам переход (`block`) вызывает тот же �
 реализации: пропущенный шаг нарушает инвариант, а тест вынужден повторять
 порядок вызовов.
 
-**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs)
+**Эталон:** [`reference/domain/src/entities/account.rs`](../../../reference/domain/src/entities/account.rs)
 (`Account::block`).
 
 ## Стандартные traits
@@ -101,7 +102,7 @@ derive-ами strum (`EnumString`, `Display` с `serialize_all`), а не руч
 **Почему:** стандартный trait подключает generic API экосистемы. Это не то же
 самое, что преждевременно вводить собственный trait с одной реализацией.
 
-**Эталон:** [`reference/domain/src/value_types.rs`](../../../reference/domain/src/value_types.rs) (`UserId`).
+**Эталон:** [`reference/domain/src/value_types/user.rs`](../../../reference/domain/src/value_types/user.rs) (`UserId`).
 
 ## Невозможные исходы
 
@@ -116,7 +117,7 @@ derive-ами strum (`EnumString`, `Display` с `serialize_all`), а не руч
 
 **Почему:** `Infallible` выражает невозможный вариант без `unreachable!`.
 
-**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`RawLabel`).
+**Эталон:** [`reference/domain/src/entities/label.rs`](../../../reference/domain/src/entities/label.rs) (`RawLabel`).
 
 ## Typestate
 
@@ -143,4 +144,4 @@ derive-ами strum (`EnumString`, `Display` с `serialize_all`), а не руч
 **Почему:** компилятор запрещает неверный порядок и повторное использование
 старого состояния.
 
-**Эталон:** [`reference/domain/src/entities.rs`](../../../reference/domain/src/entities.rs) (`DraftOrder`, `SubmittedOrder`).
+**Эталон:** [`reference/domain/src/entities/order.rs`](../../../reference/domain/src/entities/order.rs) (`DraftOrder`, `SubmittedOrder`).

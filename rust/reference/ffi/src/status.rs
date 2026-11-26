@@ -1,5 +1,7 @@
 //! Status codes of the C ABI and the failures behind them.
 
+// file-api: status codes of the C ABI, one constant per code.
+
 use std::ffi::c_int;
 use std::str::Utf8Error;
 

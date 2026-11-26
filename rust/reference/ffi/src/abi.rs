@@ -2,10 +2,13 @@
 //! passes to the host. The body of each is one call of a wrapper from
 //! `guard`.
 
+// file-api: the C ABI of the library, one exported function per operation.
+
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::mem;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use crate::buffers;
 use crate::guard;
 use crate::raw;
 use crate::rules::{self, Rules, Visit};
@@ -322,8 +325,8 @@ pub unsafe extern "C" fn engine_fold_case(
         let written = unsafe { raw::output(written, "written") }?;
         // SAFETY: valid buffers, as the caller guarantees; `in_out` refuses
         // a partial overlap.
-        let buffers = unsafe { raw::in_out(name, len, output, capacity) }?;
-        written.write(rules::fold_case(buffers)?);
+        let in_out = unsafe { buffers::in_out(name, len, output, capacity) }?;
+        written.write(rules::fold_case(in_out)?);
         Ok(())
     };
     guard::run(fold)

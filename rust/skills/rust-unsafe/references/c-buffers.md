@@ -53,7 +53,7 @@ Miri.
 OpenSSL, BoringSSL и Windows CNG. Сравнение `addr()` в Rust определено и для
 указателей на разные объекты.
 
-**Эталон:** [`reference/ffi/src/raw.rs`](../../../reference/ffi/src/raw.rs)
+**Эталон:** [`reference/ffi/src/buffers.rs`](../../../reference/ffi/src/buffers.rs)
 (`in_out`, `InOut`),
 [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs)
 (`engine_fold_case` и его тесты).

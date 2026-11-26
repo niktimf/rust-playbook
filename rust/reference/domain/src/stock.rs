@@ -1,24 +1,10 @@
 //! Shipping decision built from iterators over behaviour of the domain types.
 
 use std::collections::BTreeMap;
-use std::fmt::{self, Display, Formatter};
 
 use thiserror::Error;
 
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct Sku(String);
-
-impl From<&str> for Sku {
-    fn from(value: &str) -> Self {
-        Self(value.to_owned())
-    }
-}
-
-impl Display for Sku {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&self.0)
-    }
-}
+use crate::sku::Sku;
 
 #[derive(Debug)]
 pub struct OrderLine {

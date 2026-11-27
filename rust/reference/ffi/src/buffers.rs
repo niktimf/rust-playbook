@@ -132,6 +132,8 @@ pub(crate) unsafe fn in_out<'a>(
 
 #[cfg(test)]
 mod tests {
+    use std::ptr;
+
     use super::*;
 
     #[test]
@@ -139,8 +141,9 @@ mod tests {
         let byte = 0_u8;
 
         // SAFETY: the length check fails before a slice is created, so no
-        // byte past `byte` is read.
-        let result = unsafe { input(&raw const byte, usize::MAX, "input") };
+        // byte past `byte` is read; the output buffer is empty.
+        let result =
+            unsafe { in_out(&raw const byte, usize::MAX, ptr::null_mut(), 0) };
 
         assert!(matches!(result, Err(EngineError::TooLarge("input"))));
     }

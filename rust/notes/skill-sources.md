@@ -368,3 +368,32 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
 конкурентностью не принят за production-образец; соответствующие карточки
 уже есть в
 [runtime.md](../skills/rust-application-architecture/references/runtime.md).
+
+## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
+
+- `rust-dependency-selection/references/preferred-crates.md`, карточка
+  Futures, и пункт ядра об ограниченном параллелизме. Futures одной задачи
+  выполняются конкурентно, но не параллельно; если задача ждёт вложенный
+  `.await`, futures в буфере не продвигаются («nested awaits»), и в истории
+  из wg-async соединения с БД истекали по таймауту. Исправление в истории —
+  отдельные задачи. Страница — черновик рабочей группы, документация
+  `buffer_unordered` о потоках не говорит.
+  https://rust-lang.github.io/wg-async/vision/submitted_stories/status_quo/barbara_battles_buffered_streams.html
+  https://docs.rs/futures/latest/futures/stream/trait.StreamExt.html#method.buffer_unordered
+- `rust-domain-modeling/references/value-types.md`, «Разобранные
+  значения», и пункт ядра о готовых типах. По примерам документации `url`
+  2.5.9: `as_str()` после разбора отличается от входа — путь всегда
+  начинается с `/`, порт по умолчанию не сериализуется, не-ASCII хост
+  переводится в punycode. Отдельного раздела о нормализации на странице нет.
+  https://docs.rs/url/latest/url/struct.Url.html
+- `rust-testing/references/unit-tests.md`, «Проверяй публичное поведение»,
+  и пункт ядра о тестах. Rust Book: о тестах приватных функций в
+  сообществе спорят, Rust их позволяет и не заставляет. Решение автора
+  (вариант A+): unit test вызывает API модуля (`pub`, `pub(crate)`), логику,
+  которую хочется проверить отдельно, выносят в свой модуль.
+  https://doc.rust-lang.org/book/ch11-03-test-organization.html
+- `rust-dependency-selection/references/preferred-crates.md`, карточка
+  Strum. Исходники `strum_macros` 0.28.0: `#[strum(serialize = "...")]`
+  задаёт текст варианта для разбора и `Display`, `#[strum(to_string =
+  "...")]` — текст `Display` с полями варианта (`"saturation is {sat}"`).
+  https://docs.rs/strum/latest/strum/derive.Display.html

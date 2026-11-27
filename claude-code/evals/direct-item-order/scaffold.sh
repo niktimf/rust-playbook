@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Eval runs get an isolated HOME, where rustup finds no toolchain. Link the
+# user's real rustup and cargo homes into it.
+set -euo pipefail
+real_home=$(getent passwd "$(id -un)" | cut -d: -f6)
+for dir in .rustup .cargo; do
+    [ -e "$HOME/$dir" ] || ln -s "$real_home/$dir" "$HOME/$dir"
+done
+
+mkdir -p src
+
+cat > Cargo.toml <<'TOML'
+[package]
+name = "billing"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+thiserror = "2"
+TOML
+
+cat > src/lib.rs <<'RUST'
+//! Billing domain of the shop.
+
+pub mod invoice;
+RUST
+
+cat > src/invoice.rs <<'RUST'
+//! Invoices parsed from text, their totals and coupons.
+RUST

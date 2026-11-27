@@ -11,9 +11,14 @@ cargo test --workspace --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 cargo deny --locked check
 cargo machete
-# Copy templates/ci/file-size.sh to ci/: no source file over 250 code lines
-# or with more than 5 items visible outside it, tests and comments not counted.
-bash ci/file-size.sh 250 5
+# Copy templates/ci/file-size.sh and item-order.sh to ci/. file-size.sh: no
+# source file over 250 code lines or with more than 5 items visible outside
+# it, tests and comments not counted. item-order.sh: a type or helper is
+# declared above its first use, an impl follows its type. The plugin hook
+# runs both without arguments, so a project changes a limit in the default
+# at the top of the script.
+bash ci/file-size.sh
+bash ci/item-order.sh
 
 # A workspace with a functional core crate checks its dependency graph too
 # (templates/core-deny.toml):

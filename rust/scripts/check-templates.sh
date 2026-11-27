@@ -15,7 +15,10 @@
 #   unsafe_code relaxed to deny and uses cbindgen.toml.
 # - ci/file-size.sh passes on reference/, rejects a file over the line limit
 #   and one over the API limit, and accepts them again with the
-#   `// file-size:` and `// file-api:` markers.
+#   `// file-size:` and `// file-api:` markers;
+# - ci/item-order.sh passes on reference/, rejects a type declared below its
+#   first use and an impl apart from its type, and accepts the file again
+#   with the `// item-order:` marker.
 # Needs cargo, jq and cargo-deny. Exits non-zero on the first mismatch report.
 set -euo pipefail
 
@@ -126,6 +129,39 @@ if bash "$size_check" 250 5 "$work/size" 2> /dev/null; then
 fi
 echo "// file-api: one function per operation" >> "$work/size/src/wide.rs"
 bash "$size_check" 250 5 "$work/size" || status=1
+
+echo "== ci/item-order.sh"
+order_check="$rust/templates/ci/item-order.sh"
+bash "$order_check" "$rust/reference" || status=1
+mkdir -p "$work/order/src"
+cat > "$work/order/src/late.rs" <<'RUST'
+pub struct Invoice;
+
+impl Invoice {
+    pub fn total(&self) -> Result<u64, TotalError> {
+        Err(TotalError)
+    }
+}
+
+pub struct TotalError;
+RUST
+cat > "$work/order/src/apart.rs" <<'RUST'
+pub struct Invoice;
+
+pub struct Line;
+
+impl Invoice {}
+RUST
+order_report=$(bash "$order_check" "$work/order" 2>&1 || true)
+for file in late apart; do
+    if grep -q "$file.rs" <<< "$order_report"; then
+        echo "// item-order: kept as written" >> "$work/order/src/$file.rs"
+    else
+        echo "item-order.sh accepted $file.rs" >&2
+        status=1
+    fi
+done
+bash "$order_check" "$work/order" || status=1
 
 if [ "$status" -eq 0 ]; then
     echo "templates: OK"

@@ -264,6 +264,14 @@ check_root() {
     run_check cargo clippy --workspace --all-targets --all-features --quiet \
         -- -D warnings
     run_check cargo test --workspace --quiet
+    # Checks copied from templates/ci into the project; they only read the
+    # sources, and their limits are the defaults inside the scripts.
+    local script
+    for script in ci/file-size.sh ci/item-order.sh; do
+        if [ -f "$script" ]; then
+            run_check bash "$script"
+        fi
+    done
 
     if $root_failed; then
         rm -f "$started"

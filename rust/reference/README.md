@@ -23,8 +23,9 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
   - rust-code-style: `src/stock.rs` (`Order::check`), константы в
     `src/transaction.rs`, rustdoc в `src/value_types/percentage.rs`.
 - `cli/` — бинарник `credits`, imperative shell над `domain`: `main.rs`
-  включает `tracing` и переводит исход в код выхода, `app.rs` ведёт прогон,
-  `cli.rs` разбирает аргументы, `ledger.rs` читает и пишет файл баланса.
+  только вызывает `app::run()`; `app.rs` включает `tracing` (`telemetry.rs`),
+  ведёт прогон и выбирает код выхода, `cli.rs` разбирает аргументы,
+  `ledger.rs` читает и пишет файл баланса.
   - rust-application-architecture: `src/`.
   - rust-testing: `tests/cli.rs` (black-box тест бинарника).
 - `ffi/` — C ABI над набором правил, единственный крейт с `unsafe`; его тесты

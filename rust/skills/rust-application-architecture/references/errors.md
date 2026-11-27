@@ -24,7 +24,7 @@ source error и контекст не теряются.
 
 **Эталон:** [`reference/cli/src/ledger.rs`](../../../reference/cli/src/ledger.rs) (`LedgerError` с source),
 [`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (`anyhow` с контекстом операции) и
-[`reference/cli/src/main.rs`](../../../reference/cli/src/main.rs) (код выхода в одном месте).
+[`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (`run`: код выхода в одном месте).
 
 ## Ошибка элемента набора
 

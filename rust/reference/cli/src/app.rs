@@ -1,17 +1,22 @@
-//! One run: read the ledger, decide, store the new balance, report.
+//! The application: installs logging, handles the request from the command
+//! line (read the ledger, decide, store the new balance, report) and chooses
+//! the exit code. `main` only calls [`run`].
 
 use std::io::{self, Write as _};
+use std::process::ExitCode;
 
 use anyhow::Context as _;
+use clap::Parser as _;
 use rust_playbook_reference_domain::credits::{Decision, decide};
 use tracing::{info, info_span};
 
 use crate::cli::Args;
 use crate::ledger::Ledger;
+use crate::telemetry;
 
-/// How a run ended; `main` turns it into the exit code.
+/// How a run ended; [`run`] turns it into the exit code.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Outcome {
+enum Outcome {
     /// The credits were granted and the new balance stored.
     Granted,
     /// The balance does not cover the request; the ledger is unchanged.
@@ -24,7 +29,7 @@ pub(crate) enum Outcome {
 ///
 /// Returns the reason when the ledger cannot be read or written, has no row
 /// for the user, or stdout is closed.
-pub(crate) fn run(args: &Args) -> anyhow::Result<Outcome> {
+fn handle(args: &Args) -> anyhow::Result<Outcome> {
     let command = args.request();
     let _span = info_span!("credits", user = command.user_id.get()).entered();
     let ledger = Ledger::read(args.ledger())
@@ -60,6 +65,27 @@ pub(crate) fn run(args: &Args) -> anyhow::Result<Outcome> {
                 "rejected: {requested} credits requested, {available} available"
             )?;
             Ok(Outcome::Rejected)
+        }
+    }
+}
+
+/// Runs the binary: installs the subscriber, handles the request from the
+/// command line and chooses the exit code. Every exit code of the binary is
+/// chosen here.
+pub(crate) fn run() -> ExitCode {
+    /// Exit code of a rejected request: the ledger is unchanged.
+    const REJECTED: u8 = 1;
+    /// Exit code of a run that failed before reaching a decision.
+    const FAILED: u8 = 2;
+
+    telemetry::init();
+    let args = Args::parse();
+    match handle(&args) {
+        Ok(Outcome::Granted) => ExitCode::SUCCESS,
+        Ok(Outcome::Rejected) => ExitCode::from(REJECTED),
+        Err(error) => {
+            tracing::error!(error = %format_args!("{error:#}"), "credits failed");
+            ExitCode::from(FAILED)
         }
     }
 }

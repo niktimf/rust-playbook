@@ -1238,6 +1238,19 @@ with-without` сам гоняет baseline без плагина и показы
    `src/main.rs`, удалены: эти правила проверяют другие кейсы. Регрессию
    держит regex-грейдер `thin-main`: в `src/main.rs` нет работы с
    файлами, тестов и своих типов ошибок.
+   Решение автора 2026-11-27: `main` только вызывает `app::run()`.
+   Subscriber (модуль `telemetry` бинарника), разбор аргументов и конфига
+   и выбор кода выхода переходят в `app::run`; работа над одним запросом —
+   приватная функция рядом (`handle` в `rust/reference/cli/src/app.rs`).
+   Имя `app::run`, а не `app::main`: вторая функция `main` выглядит как
+   точка входа. Subscriber ставится глобально один раз, поэтому тесты
+   вызывают не `run`, а функции под ним. У сервиса `main` создаёт сигнал
+   остановки и передаёт его future-ом: `app::run(shutdown_signal()).await`,
+   тест передаёт свой future (карточка «Graceful shutdown сервиса»; эталона
+   нет, пока в reference нет сервиса). Обновлены карточки в `boundaries.md`,
+   `observability.md`, `errors.md` и `runtime.md`; грейдер `thin-main`
+   теперь запрещает в `src/main.rs` и `tracing_subscriber` и
+   `ExitCode::from`. Прогон `direct-new-cli` с этим грейдером не делался.
 
 7. Сверка `rust/reference/` с карточками (2026-11-19). `rust-reviewer` прочитал
    все файлы `domain`, `cli` и `ffi` и нашёл 34 места, где эталон

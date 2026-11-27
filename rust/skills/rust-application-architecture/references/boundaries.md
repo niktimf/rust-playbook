@@ -33,13 +33,16 @@ CLI и repository переноси в чистую функцию или дом�
 инварианты, решения и вычисления. `domain` синхронный и не зависит от HTTP,
 SQL, файловой системы, окружения, процессов и async runtime. Его
 `clippy.toml` и `deny.toml` берутся из шаблонов по шагам 3 и 5 «Базовой
-настройки» rust-project-tooling. Корневой пакет — бинарник приложения:
-`main`, конфиг, инициализация `tracing`, адаптеры модулями, async runtime.
+настройки» rust-project-tooling. Корневой пакет — бинарник приложения.
+Его `main` только вызывает `app::run()`; `app::run` включает `tracing`
+(модуль `telemetry`), собирает конфиг, запускает работу и выбирает код
+выхода; адаптеры — модули рядом.
 Он зависит от `domain`, обратной зависимости нет.
 
 ```text
 Cargo.toml   # [package] linecount, [workspace] members = [".", "domain"]
-src/main.rs  # composition root, адаптеры — модули рядом
+src/main.rs  # fn main() -> ExitCode { app::run() }
+src/app.rs   # composition root: tracing, конфиг, запуск, код выхода
 domain/      # [package] linecount-domain: типы, решения, вычисления
 ```
 
@@ -91,7 +94,7 @@ DTO. Используй `Parse, don't validate`. HTTP handler разбирает
 
 **Делай:** вынеси его в типизированную структуру конфига. Структура раздела
 (`DatabaseConfig`, `JwtConfig`) лежит в модуле, который её использует.
-Composition root (`main`) один раз собирает `Settings` из всех источников
+Composition root (`app::run`) один раз собирает `Settings` из всех источников
 крейтом `config` и передаёт каждому модулю его раздел. Значения по умолчанию
 задаются там же, в одном месте. Модули не читают окружение и файлы конфига
 по ходу работы.
@@ -105,7 +108,7 @@ Composition root (`main`) один раз собирает `Settings` из вс�
 пересборкой.
 
 **Эталон:** для CLI — [`reference/cli/src/cli.rs`](../../../reference/cli/src/cli.rs): путь к ledger из `--ledger`
-или `CREDITS_LEDGER`, разобран один раз в `main`. Конфиг сервиса из
+или `CREDITS_LEDGER`, разобран один раз в `app::run`. Конфиг сервиса из
 нескольких источников описывает карточка «Config и dotenvy» в
 `rust-dependency-selection`.
 

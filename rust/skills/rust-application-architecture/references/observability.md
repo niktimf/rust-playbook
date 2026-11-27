@@ -9,7 +9,8 @@
 span-ом с request/task/resource ID. Логируй ошибку один раз там, где принято
 окончательное решение: retry, response, skip или shutdown. Нижние слои
 сохраняют контекст в error chain. Subscriber, filters и формат вывода
-собирай один раз в composition root; библиотека global subscriber не
+собирай в модуле `telemetry` бинарника и включай один раз в точке входа
+приложения `app::run`, а не в `main`; библиотека global subscriber не
 инициализирует. Correlation/request id храни полем span-а, а не в тексте
 сообщения.
 
@@ -24,6 +25,6 @@ span-ом с request/task/resource ID. Логируй ошибку один ра
 **Почему:** структурные поля и единая точка записи сохраняют контекст без
 дублирования одной ошибки на каждом `?`.
 
-**Эталон:** [`reference/cli/src/main.rs`](../../../reference/cli/src/main.rs) (subscriber и одна запись ошибки с
-цепочкой причин) и [`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (span с id пользователя,
-значения полями).
+**Эталон:** [`reference/cli/src/telemetry.rs`](../../../reference/cli/src/telemetry.rs) (subscriber) и
+[`reference/cli/src/app.rs`](../../../reference/cli/src/app.rs) (`run`: одна запись ошибки с цепочкой причин;
+`handle`: span с id пользователя, значения полями).

@@ -7,8 +7,11 @@ set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 hook="$repo/rust/hooks/rust-hook.sh"
-work=$(mktemp -d)
+work=$(mktemp -d) || exit 1
 trap 'rm -rf "$work"' EXIT
+# The hook prints workspace roots as cargo reports them, with symlinks
+# resolved; on macOS mktemp returns a path under the symlink /var.
+work=$(cd "$work" && pwd -P) || exit 1
 
 export RUST_PLAYBOOK_HOOK_DATA="$work/data"
 export CARGO_TARGET_DIR="$work/target"
@@ -245,6 +248,22 @@ run "$(payload Stop "$mono")"
 check "Stop above the workspaces passes after the fix" \
     bash -c '[ "$1" -eq 0 ] && grep -q "check: passed: $3/backend" <<< "$2"' \
     _ "$rc" "$err" "$mono"
+
+# A session above a workspace with a member crate, started through a
+# symlink: cargo reports the root with the symlink resolved, and the member
+# has to fall under that root instead of adding it a second time.
+cargo new --lib --quiet --vcs none --name app "$work/linked/app" \
+    || { echo "cannot create the test crate" >&2; exit 1; }
+cargo new --lib --quiet --vcs none --name member "$work/linked/app/member" \
+    || { echo "cannot create the test crate" >&2; exit 1; }
+printf '\n[workspace]\nmembers = ["member"]\n\n%s\nhooks = true\n' \
+    '[workspace.metadata.rust-playbook]' >> "$work/linked/app/Cargo.toml"
+ln -s "$work/linked" "$work/link"
+run "$(payload SessionStart "$work/link")"
+run "$(payload Stop "$work/link")"
+check "Stop through a symlink checks a workspace with a member once" \
+    bash -c '[ "$1" -eq 0 ] &&
+        [ "$(grep -c "skip: no changes" <<< "$2")" -eq 1 ]' _ "$rc" "$err"
 
 # A session that starts in an empty directory gets the core rules after the
 # first tool call that touches Rust. A separate session: the one above has

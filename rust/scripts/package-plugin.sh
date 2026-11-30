@@ -32,4 +32,11 @@ if [[ "$stage" == "$repo/"* ]]; then
 fi
 cat -- "$repo/rust/package-files" "$files" \
     | rsync -ar "${excludes[@]}" --files-from=- -- "$repo/" "$stage/"
-mv -T -- "$stage" "$output"
+# A directory may appear at $output while rsync runs. mv would then move the
+# stage into it. rename(2), which GNU mv -T calls, never does that: it fails
+# or, for an empty directory, replaces it. The mv of macOS has no -T, so
+# perl makes the call on both systems.
+perl -e '
+    my ($from, $to) = @ARGV;
+    rename $from, $to or do { warn "cannot move $from to $to: $!\n"; exit 1 };
+' -- "$stage" "$output"

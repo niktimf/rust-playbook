@@ -128,7 +128,7 @@ hooks = true
 ## Разработка
 
 Самостоятельные пакеты собираются из `rust/package-files` и списка файлов
-выбранной интеграции. Для сборки нужны Bash, `rsync` и GNU `mv`.
+выбранной интеграции. Для сборки нужны Bash, `rsync` и `perl`.
 Eval-наборы лежат в `evals/` каждого клиента, отчёты — в его `reports/`. Кейсы из
 `rust/evals/shared/` использует оба клиента. Полный набор Claude Code запускается
 через `bash claude-code/eval.sh` с флагами `claude plugin eval`.

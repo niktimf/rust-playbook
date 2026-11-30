@@ -19,4 +19,6 @@ for option in "$@"; do
         --output-dir|--output-dir=*) output_options=(); break ;;
     esac
 done
-claude plugin eval "$plugin" "${output_options[@]}" "$@"
+# bash before 4.4, /bin/bash of macOS among them, stops on an empty array
+# under set -u, hence ${output_options[@]+...}.
+claude plugin eval "$plugin" ${output_options[@]+"${output_options[@]}"} "$@"

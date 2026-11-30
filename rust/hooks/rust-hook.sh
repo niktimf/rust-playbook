@@ -103,9 +103,13 @@ else
     # crates, and the members are skipped without asking cargo. Hidden
     # directories, build output and node_modules are not searched.
     while IFS= read -r manifest; do
-        dir=$(cd "$(dirname "$manifest")" 2> /dev/null && pwd) || continue
+        # pwd -P: cargo reports roots with symlinks resolved, so a member
+        # crate lies under its root only by its physical path.
+        dir=$(cd "$(dirname "$manifest")" 2> /dev/null && pwd -P) || continue
         known=false
-        for root in "${roots[@]}"; do
+        # bash before 4.4, /bin/bash of macOS among them, stops on an empty
+        # array under set -u, hence ${roots[@]+...}.
+        for root in ${roots[@]+"${roots[@]}"}; do
             case "$dir/" in
                 "$root"/*) known=true ;;
             esac

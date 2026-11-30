@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-real_home=$(getent passwd "$(id -un)" | cut -d: -f6)
+# macOS has no getent; getpwuid in perl reads the user database on Linux
+# and macOS alike.
+real_home=$(perl -e 'print +(getpwuid $<)[7]')
 for dir in .rustup .cargo; do
     [ -e "$HOME/$dir" ] || ln -s "$real_home/$dir" "$HOME/$dir"
 done

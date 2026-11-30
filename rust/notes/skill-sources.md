@@ -740,3 +740,25 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   Baseline 2026-12-01 (`direct-transfer-ids` и `-plain`): 0 из 6 ответов
   взяли `impl Into<..>`, правило не пишется.
   https://www.lurklurk.org/effective-rust/casts.html
+
+## Пункт 9 спеки: проход по rust-code-style (2026-12-01)
+
+- `SKILL.md`, «Builder собирается цепочкой»: шаг поглощающего builder-а по
+  условию. Effective Rust, рекомендация 7, переприсваивает builder внутри
+  `if`; baseline `direct-optional-header` (2026-12-01) дал три формы на три
+  ответа, `opt.map_or(request, |x| request.m(x))` не скомпилировался.
+  Проверка rustc и clippy 1.100.1 (`pedantic`, `nursery`, 2026-12-01):
+  затенение через `if let`, `match` и `into_iter().fold` компилируется без
+  предупреждений; `map_or_else` и `map(..).unwrap_or(..)` дают E0382;
+  `and_then` возвращает `Option` и теряет builder при `None`. Решение
+  автора 2026-12-01: `if let` или `match`, для нескольких значений `fold`.
+  https://www.lurklurk.org/effective-rust/builders.html
+- `SKILL.md`, «Builder собирается цепочкой»: устройство своего builder-а.
+  Rust API Guidelines, C-BUILDER: non-consuming builder предпочтителен,
+  consuming — когда завершающему методу нужно владение; компромисс: с
+  `&mut` удобна сложная настройка, с `self` — цепочка в одну строку. Rust
+  Design Patterns, Builder. Решение автора 2026-12-01: свой builder
+  поглощающий (условный шаг — затенением), `&mut`-builder — когда один
+  builder порождает несколько значений, как `std::process::Command`.
+  https://rust-lang.github.io/api-guidelines/type-safety.html#c-builder
+  https://rust-unofficial.github.io/patterns/patterns/creational/builder.html

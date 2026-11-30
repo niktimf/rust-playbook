@@ -369,6 +369,155 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
 уже есть в
 [runtime.md](../skills/rust-application-architecture/references/runtime.md).
 
+## notes/materials/rust-telemetry-workshop.md (пункт 8, 2026-11-30)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8.
+Карточек не добавлено. Источники проверены 2026-11-30:
+
+- tracing 0.1.44, `Span::record` и `Span::follows_from`:
+  https://docs.rs/tracing/0.1.44/tracing/struct.Span.html
+- tracing 0.1.44, связи span-ов и закрытие:
+  https://docs.rs/tracing/0.1.44/tracing/span/index.html
+- tracing-subscriber 0.3.23, ссылка span-а на родителя:
+  https://docs.rs/tracing-subscriber/0.3.23/src/tracing_subscriber/registry/sharded.rs.html
+- tracing-subscriber 0.3.23, JSON-формат без `record_error`:
+  https://docs.rs/tracing-subscriber/0.3.23/src/tracing_subscriber/fmt/format/json.rs.html
+- tracing-subscriber 0.3.23, `LogTracer` в `init`:
+  https://docs.rs/tracing-subscriber/0.3.23/src/tracing_subscriber/util.rs.html
+- tracing-core 0.1.36, `Visit::record_error` по умолчанию:
+  https://docs.rs/tracing-core/0.1.36/src/tracing_core/field.rs.html
+- tracing-opentelemetry 0.34.0, `record_error`, `on_exit`, `on_close`,
+  `on_follows_from`:
+  https://docs.rs/tracing-opentelemetry/0.34.0/src/tracing_opentelemetry/layer.rs.html
+- opentelemetry_sdk 0.33.1, сброс при `shutdown` и пример с явным вызовом:
+  https://docs.rs/opentelemetry_sdk/0.33.1/opentelemetry_sdk/trace/struct.SdkTracerProvider.html
+- tower-http 0.7.1, `TraceLayer`, уровни по умолчанию и пример с
+  `field::Empty`:
+  https://docs.rs/tower-http/0.7.1/tower_http/trace/index.html
+- anyhow 1.0.105, `{:#}` и `{:?}` с цепочкой:
+  https://docs.rs/anyhow/1.0.105/anyhow/struct.Error.html
+- Практикум целиком и решение `02_failures/01_error_trait`:
+  https://rust-exercises.com/telemetry/print.html
+  https://github.com/mainmatter/rust-telemetry-workshop/blob/cff3a0164699d509083b9e366ad156b80e4ee43a/exercises/02_failures/01_error_trait/src/lib.rs
+
+## notes/materials/rust-performance-book.md (пункт 8, 2026-11-30)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8.
+Карточек не добавлено. Источники проверены 2026-11-30:
+
+- The Rust Performance Book, исходники на коммите конспекта:
+  https://github.com/nnethercote/perf-book/tree/bc7cb0d1bca9561dda9effd0f3d86112eab3e948/src
+- Criterion.rs FAQ, «How Should I Run Criterion.rs Benchmarks In A CI
+  Pipeline?»: https://bheisler.github.io/criterion.rs/book/faq.html
+- D. G. Reichelt, R. Jung, A. van Hoorn, «Overhead Measurement Noise in
+  Different Runtime Environments», 2024: https://arxiv.org/abs/2411.05491
+- CodSpeed о разбросе на GitHub-hosted runner-ах (данные вендора, только
+  для сведения): https://codspeed.io/blog/benchmarks-in-ci-without-noise
+- Gungraun 0.20.1, crate и `Callgrind::soft_limits`:
+  https://docs.rs/gungraun/0.20.1/gungraun/
+  https://docs.rs/gungraun/0.20.1/gungraun/struct.Callgrind.html
+- Gungraun guide: флаги baseline, установка в CI, требования:
+  https://gungraun.github.io/gungraun/latest/html/cli_and_env/basics.html
+  https://gungraun.github.io/gungraun/latest/html/installation/ci.html
+  https://gungraun.github.io/gungraun/latest/html/installation/prerequisites.html
+- std 1.100, `HashMap` и защита от HashDoS:
+  https://doc.rust-lang.org/std/collections/struct.HashMap.html
+- foldhash 0.2.0: https://docs.rs/foldhash/0.2.0/foldhash/
+- rustc-hash 2.1.3: https://docs.rs/rustc-hash/2.1.3/rustc_hash/
+- ahash 0.8.15: https://docs.rs/ahash/0.8.15/ahash/
+- hashbrown 0.17.2, feature `default-hasher`:
+  https://docs.rs/crate/hashbrown/0.17.2/features
+- tikv-jemalloc-sys 0.7.1, README (`JEMALLOC_SYS_WITH_MALLOC_CONF`,
+  префикс `_rjem_`): https://docs.rs/crate/tikv-jemalloc-sys/0.7.1
+- Cargo Book, Profiles (`debug`, `split-debuginfo`):
+  https://doc.rust-lang.org/cargo/reference/profiles.html
+- Kobzol, «Disable debuginfo to improve Rust compile times», 2025:
+  https://kobzol.github.io/rust/rustc/2025/05/20/disable-debuginfo-to-improve-rust-compile-times.html
+- Clippy, группы lint-ов (`assigning_clones`, `format_push_string`,
+  `or_fun_call`, `needless_collect`):
+  https://rust-lang.github.io/rust-clippy/stable/index.html
+- tracing 0.1.44, проверено своим замером (выражения полей выключенного
+  события не вычисляются): https://docs.rs/tracing/0.1.44/tracing/
+
+## notes/materials/rust-design-patterns.md (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8;
+признаки для пункта 9 — там же, пункт 9. Карточек не добавлено. Источники
+проверены 2026-12-01:
+
+- Rust Design Patterns, исходники на коммите конспекта:
+  https://github.com/rust-unofficial/patterns/tree/36fdd17cdebfffd7af94479a4caa9375e40bde80/src
+- Rust Book (std 1.100.1), гл. 18.2: enum для набора типов, известного при
+  компиляции, trait-объекты для набора, который расширяет пользователь:
+  https://doc.rust-lang.org/book/ch18-02-trait-objects.html
+- Rust API Guidelines, C-DEREF («String is a smart pointer to str») и
+  C-CTOR: https://rust-lang.github.io/api-guidelines/predictability.html
+- Rust API Guidelines, C-BUILDER (non-consuming builder предпочтителен,
+  consuming — когда завершающему методу нужно владение):
+  https://rust-lang.github.io/api-guidelines/type-safety.html#c-builder
+- std 1.100.1, `mem::take`: https://doc.rust-lang.org/std/mem/fn.take.html
+- std 1.100.1, `FromUtf8Error::into_bytes` («so that a copy of the bytes
+  does not need to be made»):
+  https://doc.rust-lang.org/std/string/struct.FromUtf8Error.html#method.into_bytes
+- std 1.100.1, `TrySendError::Full(T)`:
+  https://doc.rust-lang.org/std/sync/mpsc/enum.TrySendError.html
+- Clippy 0.1.100, lint-ы `ptr_arg`, `borrowed_box`,
+  `mem_replace_with_default`, `mem_replace_option_with_none`,
+  `new_without_default`, `derivable_impls`, `field_reassign_with_default`,
+  `return_self_not_must_use`, `manual_non_exhaustive`, `clone_on_ref_ptr`,
+  `format_push_string`, `iter_over_hash_type`, `redundant_clone`,
+  `clone_on_copy`: https://rust-lang.github.io/rust-clippy/stable/index.html
+- rustc 1.100.1, `dangling_pointers_from_temporaries` и `CString::new` с
+  NUL на конце: проверено своим примером.
+- assert2 0.4.1, «Capturing variables» (`assert!(let ..)` делает
+  переменные образца доступными дальше): https://docs.rs/assert2/0.4.1/assert2/
+
+## notes/materials/effective-rust.md (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8;
+признаки для пункта 9 — там же, пункт 9. Карточек не добавлено. Источники
+проверены 2026-12-01:
+
+- Effective Rust, полная версия:
+  https://www.lurklurk.org/effective-rust/print.html
+- Effective Rust, рекомендация 9, раздел «When Explicit Is Better»:
+  https://www.lurklurk.org/effective-rust/iterators.html
+- Effective Rust, рекомендация 7, поглощающий и `&mut`-builder:
+  https://www.lurklurk.org/effective-rust/builders.html
+- Effective Rust, рекомендация 17, «Put data structures that must be kept
+  consistent with each other under a single lock»:
+  https://www.lurklurk.org/effective-rust/deadlock.html
+- Effective Rust, рекомендация 35, bindgen и крейт `xyzzy-sys`:
+  https://www.lurklurk.org/effective-rust/bindgen.html
+- Effective Rust, рекомендация 32, шаги CI:
+  https://www.lurklurk.org/effective-rust/ci.html
+- Effective Rust, рекомендация 12, когда trait object:
+  https://www.lurklurk.org/effective-rust/generics.html
+- Effective Rust, рекомендация 5, `Into` в trait bound:
+  https://www.lurklurk.org/effective-rust/casts.html
+- Rust release notes (локальные docs 1.100.1): 1.81 — «Abort on
+  uncaught panics in extern "C" functions», `core::error` стабилен; 1.86 —
+  upcasting trait object к supertrait:
+  https://doc.rust-lang.org/stable/releases.html
+- std, `String::from_utf8_unchecked` (`unsafe`, невалидный UTF-8 —
+  проблема памяти, а не паника):
+  https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8_unchecked
+- bindgen 0.73.2 (crates.io, 2026-11-12); требования (libclang, Clang 9
+  и новее) и `build.rs`:
+  https://rust-lang.github.io/rust-bindgen/requirements.html
+  https://rust-lang.github.io/rust-bindgen/tutorial-3.html
+- reqwest 0.12.28, `RequestBuilder::query`; пропуск пары с `None`
+  проверен своим примером:
+  https://docs.rs/reqwest/0.12.28/reqwest/struct.RequestBuilder.html#method.query
+- Clippy, lint-ы из пробы (`manual_map`, `option_if_let_else`,
+  `question_mark`, `map_unwrap_or`, `cast_possible_truncation`,
+  `cast_sign_loss`, `cast_lossless`, `from_over_into`,
+  `needless_range_loop`, `derived_hash_with_manual_eq`,
+  `derive_partial_eq_without_eq`, `let_underscore_must_use`,
+  `unused_result_ok`, `unwrap_used`, `wildcard_imports`, `enum_glob_use`,
+  `needless_lifetimes`, `missing_panics_doc`):
+  https://rust-lang.github.io/rust-clippy/stable/index.html
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка
@@ -397,3 +546,161 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   задаёт текст варианта для разбора и `Display`, `#[strum(to_string =
   "...")]` — текст `Display` с полями варианта (`"saturation is {sat}"`).
   https://docs.rs/strum/latest/strum/derive.Display.html
+
+## Пункт 9 спеки: проход по rust-domain-modeling (2026-11-30)
+
+- `value-types.md`, «Parse, don't validate» и «Валидируемый newtype»;
+  `entities-and-states.md`, «Стандартные traits». Документация `From` в std
+  1.100.1, раздел «When to implement From»: преобразование «obvious», то
+  есть единственное разумное между двумя типами, иначе именованный метод
+  или конструктор (`u32::from_be_bytes`). Rust API Guidelines, C-CTOR:
+  `From` уместен, только если тип входа однозначно задаёт смысл значения,
+  для «bag of bits» нужен конструктор с именем (`String::from_utf8`). В std
+  1.100.1 `From` и `TryFrom` помечены «const: unstable», `NonZero::new` —
+  `const fn` с 1.47.
+  https://doc.rust-lang.org/std/convert/trait.From.html#when-to-implement-from
+  https://rust-lang.github.io/api-guidelines/predictability.html#c-ctor
+  https://doc.rust-lang.org/std/num/struct.NonZero.html#method.new
+- `value-types.md`, «`Option` и булевы флаги»: исключение для пропущенного
+  поля, значение которого задаёт контракт источника. Документация protobuf,
+  Field Presence: у поля с implicit presence значение по умолчанию не
+  сериализуется и может означать явно заданный ноль, очищенное или ни разу
+  не заданное поле. Механизм подстановки — атрибут `default` в serde.
+  https://protobuf.dev/programming-guides/field_presence/
+  https://serde.rs/field-attrs.html#default
+- `value-types.md`, «Инварианты коллекций»: выбор множества и словаря по
+  тому, итерируют ли по ним. Документация `std::collections` (когда брать
+  `BTreeMap` и `HashMap`), clippy `iter_over_hash_type` (порядок обхода
+  hash-коллекции не определён; lint ловит только `for`), indexmap 2.14.2
+  (порядок вставки не зависит от хеша). В шаблоне
+  `iter_over_hash_type = "warn"` с `-D warnings`.
+  https://doc.rust-lang.org/std/collections/index.html#use-a-btreemap-when
+  https://rust-lang.github.io/rust-clippy/master/index.html#iter_over_hash_type
+  https://docs.rs/indexmap/latest/indexmap/set/struct.IndexSet.html
+- `value-types.md`, «Непустые значения и коллекции» и «Parse, don't
+  validate»: карточки противоречили друг другу (свой newtype над `Vec<T>`
+  против готового `NonEmpty`). `nonempty` 0.12.0: `pub struct NonEmpty<T> {
+  pub head: T, pub tail: Vec<T> }`, множества и словаря нет, срез `&[T]`
+  не отдаёт (нет `as_slice` и `Deref`). `nonempty-collections` 1.5.0 даёт
+  `NESet<T, S = RandomState>` на hash-множестве. `vec1` 1.12.1 отдаёт
+  `Deref` к `[T]`. crates.io на 2026-12-01: `nonempty` 64 млн загрузок,
+  релиз 2025-07-19; `vec1` 16 млн, релиз 2024-05-25. Решение автора
+  2026-12-01: один `nonempty`, срез собирать на месте вызова; операции со
+  срезом в домене редки, второй crate на одно понятие не окупается.
+  https://docs.rs/nonempty/0.12.0/nonempty/struct.NonEmpty.html
+  https://docs.rs/nonempty-collections/1.5.0/nonempty_collections/set/struct.NESet.html
+  https://docs.rs/vec1/1.12.1/vec1/struct.Vec1.html
+- `entities-and-states.md`, «Поведение принадлежит сущности»: кортеж в
+  составном результате. Rust Book, гл. 5.2 «Refactoring with Tuples»:
+  у элементов кортежа нет имён, ширину и высоту `(u32, u32)` легко
+  перепутать. std возвращает кортеж, когда роль видна из типа (`(&K, &V)`
+  у `HashMap::iter`). Эталон возвращает `(Working, Submitted)` по карточке
+  «Event sourcing».
+  https://doc.rust-lang.org/book/ch05-02-example-structs.html#refactoring-with-tuples
+  https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.iter
+- `value-types.md`, «Единицы и время»: `tokio::time::Instant` для дедлайнов
+  таймеров tokio. Документация tokio 1.54.1, `time::pause`: «This only
+  affects the Instant type in Tokio, and the Instant in std continues to
+  work as normal».
+  https://docs.rs/tokio/1.54.1/tokio/time/fn.pause.html
+  https://docs.rs/tokio/1.54.1/tokio/time/struct.Instant.html
+- `value-types.md`, «Арифметика и сужающие преобразования»: float -> int.
+  rustc 1.100.1: `i64: TryFrom<f64>` не реализован (E0277, проверено
+  компиляцией); `f64::to_int_checked` есть только в nightly
+  (`float_conversions`, #159913). Rust Reference: `as` из float в целое
+  округляет к нулю, NaN даёт 0, значения вне диапазона насыщаются.
+  num-traits 0.2.19, `ToPrimitive`: `None`, если значение не помещается в
+  целевой тип, дробная часть отбрасывается. Решение автора 2026-12-01:
+  `num_traits::ToPrimitive`.
+  https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast
+  https://doc.rust-lang.org/std/primitive.f64.html#method.to_int_checked
+  https://docs.rs/num-traits/0.2.19/num_traits/cast/trait.ToPrimitive.html
+- `value-types.md`, «Точные числа, float и секреты»: целые минимальные
+  единицы вместо decimal. TigerBeetle: суммы — `u128`, наименьшая полезная
+  единица валюты отображается в 1, расчёты идут на целых. Stripe передаёт
+  суммы в API в minor units. Решение автора 2026-12-01: decimal по
+  умолчанию, целые — при двух признаках (контракт отдаёт минимальные
+  единицы, операции только сложение, вычитание и сравнение одной валюты).
+  https://docs.tigerbeetle.com/coding/data-modeling/#fractional-amounts-and-asset-scale
+  https://docs.stripe.com/currencies
+- `advanced-composition.md`, «Phantom types»: форма поля маркера.
+  Rustonomicon, таблица PhantomData: `PhantomData<T>` наследует `Send` и
+  `Sync` от `T` и «владеет» `T` для drop check, `PhantomData<fn() -> T>`
+  всегда `Send + Sync`; обе формы ковариантны по `T`. Решение автора
+  2026-12-01: свои маркеры -> `PhantomData<Tag>`, маркеры пользователей
+  библиотеки -> `PhantomData<fn() -> Tag>` с `#[expect]`. Эталон `Id<Tag>`
+  и `Valid<Checks>` переведён на `PhantomData<Tag>`, оба `#[expect]` сняты;
+  clippy с `-D warnings`, тесты и doctest `compile_fail` проходят.
+  https://doc.rust-lang.org/nomicon/phantom-data.html#table-of-phantomdata-patterns
+- `value-types.md`, «Ненулевые и ограниченные числа»: индекс `u32` в
+  массово хранимом типе. The Rust Performance Book, «Type Sizes», раздел
+  «Smaller Integers»: индексы часто можно хранить как `u32`, `u16` или
+  `u8` и приводить к `usize` в месте использования. В std нет
+  `From<u32> for usize`. Решение автора 2026-12-01: исключение при замере
+  размера массово хранимого типа.
+  https://nnethercote.github.io/perf-book/type-sizes.html#smaller-integers
+- `value-types.md`, «Валидируемый newtype», и `entities-and-states.md`,
+  «Стандартные traits»: запрет `Deref` у newtype оставлен. Rust Design
+  Patterns, «Collections are smart pointers», и C-DEREF («String is a smart
+  pointer to str») допускают `Deref` от владеющего контейнера к
+  заимствованному виду; так устроены `vec1::Vec1<T>` и `smol_str::SmolStr`.
+  Решение автора 2026-12-01: правки нет. Это контейнеры общего назначения,
+  а доменный newtype контейнером не является, контейнеры playbook берёт из
+  crates (`nonempty`). `Deref` у доменного newtype открыл бы весь API
+  внутреннего типа; чтение даётся явно через `as_str()` и `AsRef`.
+  https://rust-unofficial.github.io/patterns/idioms/deref.html
+  https://rust-lang.github.io/api-guidelines/predictability.html#c-deref
+- `contracts.md`, «Собственный trait» и «Несколько реализаций одного
+  поведения»; пункт ядра о собственном trait. Одна функция -> `impl Fn`:
+  Rust Design Patterns, Strategy (замыкание `F: Fn(u8, u8) -> u8`), std
+  (`sort_by_key`, `retain`). Закрытый набор с поведением вариантов в
+  нескольких методах: Rust Book, гл. 18.3, «Why Not An Enum?» («every place
+  that checks the value of the enum will need a match expression … This
+  could get more repetitive than this trait object solution»), паттерн
+  State на trait-объектах; ripgrep, `enum Printer` над типами
+  `Standard`, `Summary`, `JSON` с однострочными ветками. Решение автора
+  2026-12-01: оба признака в карточке, исключение в ядре. `enum_dispatch`
+  (0.3.13) не упомянут: однострочные ветки читаются и без него.
+  https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html#why-not-an-enum
+  https://rust-unofficial.github.io/patterns/patterns/behavioural/strategy.html
+  https://github.com/BurntSushi/ripgrep/blob/master/crates/core/search.rs
+- `contracts.md`, «Собственный trait»: trait с blanket impl, который
+  называет повторяющийся bound. Rust Design Patterns, «Use custom traits to
+  avoid complex type bounds»; futures 0.3.34, `impl<F, T, E> TryFuture for
+  F where F: Future<Output = Result<T, E>>`. Замер clippy 1.100.1 с
+  `type-complexity-threshold = 125` (2026-12-01): bound с `Fn` в `where` и
+  `impl Fn(..)` lint не видит; `Box<dyn FnMut() -> Result<Vec<u64>,
+  io::Error>>` в параметре и поле ловит, `type`-alias и `Box<dyn Fetch>`
+  проходят. Поэтому признак записан без `type_complexity`. Решение автора
+  2026-12-01.
+  https://rust-unofficial.github.io/patterns/patterns/structural/trait-for-bounds.html
+  https://docs.rs/futures/0.3.34/futures/future/trait.TryFuture.html
+- `entities-and-states.md`, «Поведение принадлежит сущности», и Typestate:
+  перенос данных через `mem::take` при переходе за `&mut self` не записан.
+  Rust Design Patterns, «`mem::{take(_), replace(_)}` to keep owned values
+  in changed enums»; baseline `direct-upload-complete` и `-plain`
+  (2026-12-01): 6 из 6 ответов пишут `mem::take` без карточки. Решение
+  автора 2026-12-01: модель решение соблюдает, правило не пишется.
+  https://rust-unofficial.github.io/patterns/idioms/mem-replace.html
+- `contracts.md`, «Собственный trait» и «Несколько реализаций одного
+  поведения»: самый общий подходящий `Fn*`-bound для одной функции.
+  Effective Rust, рекомендация 2; Rust Book, гл. 13.1, «Moving Captured
+  Values Out of Closures and the Fn Traits». В std 1.100.1 `retain` и
+  `sort_by_key` принимают `FnMut`, `Option::unwrap_or_else` — `FnOnce`.
+  Решение автора 2026-12-01.
+  https://www.lurklurk.org/effective-rust/use-types-2.html
+  https://doc.rust-lang.org/book/ch13-01-closures.html#moving-captured-values-out-of-closures-and-the-fn-traits
+- `contracts.md`, «Собственный trait»: generic или `dyn` при раздутии
+  кода. Effective Rust, рекомендация 12, «Trade-Offs»: «if generated code
+  size or compilation time is a concern, then trait objects will perform
+  better». The Rust Performance Book, Compile Times: не-generic часть
+  выносится во внутреннюю функцию, которая инстанцируется один раз, как в
+  `std::fs::read`. Решение автора 2026-12-01: обе формы при замере.
+  https://www.lurklurk.org/effective-rust/generics.html
+  https://nnethercote.github.io/perf-book/compile-times.html
+- `value-types.md`, «Валидируемый newtype»: параметр `impl Into<Newtype>`
+  не записан. Effective Rust, рекомендация 5, советует bound `T: Into<X>`;
+  у newtype с `From<u64>` такой параметр снова принимает голый `u64`.
+  Baseline 2026-12-01 (`direct-transfer-ids` и `-plain`): 0 из 6 ответов
+  взяли `impl Into<..>`, правило не пишется.
+  https://www.lurklurk.org/effective-rust/casts.html

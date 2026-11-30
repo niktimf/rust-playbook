@@ -6,11 +6,7 @@ use std::marker::PhantomData;
 
 pub struct Id<Tag> {
     raw: u64,
-    #[expect(
-        clippy::type_complexity,
-        reason = "the fn pointer only sets the variance and auto traits of the marker"
-    )]
-    marker: PhantomData<fn() -> Tag>,
+    marker: PhantomData<Tag>,
 }
 
 impl<Tag> Id<Tag> {

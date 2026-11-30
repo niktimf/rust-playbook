@@ -10,11 +10,7 @@ use super::rules::{NonZeroQuantity, RiskLimit, RunChecks};
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Valid<Checks> {
     order: IncomingOrder,
-    #[expect(
-        clippy::type_complexity,
-        reason = "the fn pointer only sets the variance and auto traits of the marker"
-    )]
-    checks: PhantomData<fn() -> Checks>,
+    checks: PhantomData<Checks>,
 }
 
 impl<Checks: RunChecks> Valid<Checks> {

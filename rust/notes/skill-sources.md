@@ -518,6 +518,42 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   `needless_lifetimes`, `missing_panics_doc`):
   https://rust-lang.github.io/rust-clippy/stable/index.html
 
+## notes/materials/high-assurance-rust.md (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8;
+признаки для пункта 9 — там же, пункт 9. Карточек не добавлено. Источники
+проверены 2026-12-01:
+
+- High Assurance Rust, v0.4.3-alpha, снимок исходников конспекта:
+  https://github.com/tnballo/high-assurance-rust/tree/bd59fb1562affebb88c2d24f34a4b5d930ad3fa0
+- Тестовые векторы как «ground truth» (RC4, глава 2):
+  https://highassurance.rs/chp2/dynamic_assurance_3.html
+- Три подхода к ошибкам и паника на индексе:
+  https://highassurance.rs/chp3/rust_6_error.html
+- Стек и рекурсия, MISRA 17.2:
+  https://highassurance.rs/chp4/assure_stack_1.html
+- `BTreeMap::get` с `Borrow<Q>` и `?Sized`:
+  https://highassurance.rs/chp7/traits.html
+- Тип nonce без `Copy` и `Clone`:
+  https://highassurance.rs/chp14/tactical_trust_1.html
+- Модель угроз, replay attack:
+  https://highassurance.rs/chp2/limits.html
+- Статическая линковка:
+  https://highassurance.rs/chp2/operational_assurance_2.html
+- Differential fuzzing и минимизация (`cargo fuzz tmin`):
+  https://tiemoko.com/blog/diff-fuzz/
+- Rust Reference, `must_use` («Using `let` or `_ =` with a pattern of `_`
+  when a must-used value is purposely discarded is idiomatic»):
+  https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-must_use-attribute
+- Tokio tutorial, Channels (`// Ignore errors`, `let _ = resp.send(res);`):
+  https://tokio.rs/tokio/tutorial/channels
+- Clippy 0.1.100, lint-ы пробы (`let_underscore_must_use`,
+  `let_underscore_untyped`, `unused_result_ok`, `equatable_if_let`,
+  `drop_non_drop`, `no_effect_underscore_binding`):
+  https://rust-lang.github.io/rust-clippy/stable/index.html
+- cargo-auditable: https://github.com/rust-secure-code/cargo-auditable
+- cargo-vet: https://mozilla.github.io/cargo-vet/
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка

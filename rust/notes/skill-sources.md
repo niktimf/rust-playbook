@@ -554,6 +554,31 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
 - cargo-auditable: https://github.com/rust-secure-code/cargo-auditable
 - cargo-vet: https://mozilla.github.io/cargo-vet/
 
+## notes/materials/async-book.md, сверка (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками без baseline, вопросы автору — §8 спеки,
+пункт 8. Источники проверены 2026-12-01:
+
+- Async Book, полная версия (Guide, «More async/await topics», раздел о
+  cancellation safety):
+  https://rust-lang.github.io/async-book/print.html
+  https://rust-lang.github.io/async-book/part-guide/more-async-await.html
+- tokio 1.54.1, `select!`, раздел «Cancellation safety»:
+  https://docs.rs/tokio/1.54.1/tokio/macro.select.html
+- tokio 1.54.1, `AsyncReadExt::read_exact` («This method is not cancel
+  safe»), `read_u8` (cancel safe):
+  https://docs.rs/tokio/1.54.1/tokio/io/trait.AsyncReadExt.html
+- tokio 1.54.1, `spawn_blocking` («tasks spawned using spawn_blocking
+  cannot be aborted because they are not async»):
+  https://docs.rs/tokio/1.54.1/tokio/task/fn.spawn_blocking.html
+- tokio 1.54.1, `JoinHandle` («detaches the associated task when it is
+  dropped»): https://docs.rs/tokio/1.54.1/tokio/task/struct.JoinHandle.html
+- futures 0.3.34, `StreamExt::for_each_concurrent`:
+  https://docs.rs/futures/0.3.34/futures/stream/trait.StreamExt.html
+- tokio-util, `FramedRead`, и tokio-stream, `StreamExt::next`:
+  https://docs.rs/tokio-util/latest/tokio_util/codec/struct.FramedRead.html
+  https://docs.rs/tokio-stream/latest/tokio_stream/trait.StreamExt.html
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка

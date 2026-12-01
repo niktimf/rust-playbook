@@ -1123,3 +1123,9 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   сбой). Guard проверен на tokio 1.54.1: паника после `.await` и `abort`
   дают «ошибку», обычное завершение — «готово». Решение автора
   2026-12-01.
+- `value-types.md`, «Арифметика и сужающие преобразования»: `try_update`
+  вместо `fetch_update`. std 1.100.1: `fetch_update` «Deprecated since
+  1.99.0: renamed to try_update for consistency», `try_update` и `update`
+  стабильны с 1.95.0. Разбор Rust Atomics and Locks: 6 из 6 ответов взяли
+  `fetch_update`. Решение автора 2026-12-01 (вопрос 1 разбора закрыт).
+  https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.try_update

@@ -611,6 +611,39 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   `significant_drop_in_scrutinee`, `declare_interior_mutable_const`:
   https://rust-lang.github.io/rust-clippy/stable/index.html
 
+## notes/materials/rustonomicon.md (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8.
+Карточек не добавлено. Источники проверены 2026-12-01:
+
+- The Rustonomicon (онлайн-версия и копия в документации toolchain
+  1.100.1): работа с unsafe, layout и transmute, `PhantomData` и drop
+  check, неинициализированная память, exception safety и утечки, `Vec`,
+  `Send` и `Sync`, `Arc`, FFI:
+  https://doc.rust-lang.org/nomicon/working-with-unsafe.html
+  https://doc.rust-lang.org/nomicon/transmutes.html
+  https://doc.rust-lang.org/nomicon/phantom-data.html
+  https://doc.rust-lang.org/nomicon/unchecked-uninit.html
+  https://doc.rust-lang.org/nomicon/exception-safety.html
+  https://doc.rust-lang.org/nomicon/leaking.html
+  https://doc.rust-lang.org/nomicon/send-and-sync.html
+  https://doc.rust-lang.org/nomicon/ffi.html
+- Rust Reference 1.100.1, валидность ссылки («must point to a valid
+  value», пункт обсуждается) и неинициализированная память:
+  https://doc.rust-lang.org/reference/behavior-considered-undefined.html
+- Rust Reference 1.100.1, раскрутка через границу FFI (`"C-unwind"`,
+  `-fno-exceptions`, перехват чужого исключения):
+  https://doc.rust-lang.org/reference/panic.html#unwinding-across-ffi-boundaries
+- std 1.100.1, `mem::forget`, раздел «Relationship with ManuallyDrop»:
+  https://doc.rust-lang.org/std/mem/fn.forget.html#relationship-with-manuallydrop
+- std 1.100.1, `array::from_fn` (порядок вызовов, drop построенных
+  элементов при панике): https://doc.rust-lang.org/std/array/fn.from_fn.html
+- Clippy 1.100.1: `cast_ptr_alignment`, `ptr_as_ptr`,
+  `transmute_ptr_to_ptr`, `uninit_assumed_init`, `uninit_vec`,
+  `mem_forget`, `non_send_fields_in_send_ty`:
+  https://rust-lang.github.io/rust-clippy/stable/index.html
+- Miri 0.1.0 (2be539647f 2026-11-29), nightly-aarch64-apple-darwin.
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка
@@ -860,3 +893,14 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   Решение автора 2026-12-01: `cargo add --dev assert2`, захват только
   через `assert!`, в doctest std-макросы.
   https://docs.rs/assert2/0.4.1/assert2/#capturing-variables
+
+## Пункт 9 спеки: проход по rust-dependency-selection (2026-12-01)
+
+- `preferred-crates.md`, «Parking_lot и crossbeam»: секция, которая меняет
+  связанные значения за несколько шагов. parking_lot 0.13.0, `Mutex`: «No
+  poisoning, the lock is released normally on panic». Rust Atomics and
+  Locks, гл. 1, Lock Poisoning. Расхождение с карточкой «Poisoning
+  std-замка» нашёл разбор конспекта №10 (пункт 8). Решение автора
+  2026-12-01.
+  https://docs.rs/parking_lot/0.13.0/parking_lot/type.Mutex.html
+  https://marabos.nl/atomics/basics.html#lock-poisoning

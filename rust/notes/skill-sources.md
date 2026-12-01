@@ -739,6 +739,21 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
 - cargo-mutants (то же, что делает проба кейса, автоматически):
   https://mutants.rs/
 
+## notes/materials/khorikov-unit-testing.md, сверка (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8;
+признаки для пункта 9 — там же, пункт 9. Карточек не добавлено:
+
+- В. Хориков, «Принципы юнит-тестирования», Питер, 2021 (перевод
+  «Unit Testing: Principles, Practices, and Patterns», Manning, 2020);
+  конспект сделан по локальному PDF, путь записан в конспекте:
+  https://www.manning.com/books/unit-testing
+- Карточки, с которыми сверялись главы: `rust/skills/rust-testing/`
+  (`unit-tests.md`, `test-doubles.md`, `integration-tests.md`,
+  `tooling.md`), `rust/skills/rust-domain-modeling/references/
+  entities-and-states.md`, `rust/skills/rust-application-architecture/
+  references/boundaries.md`, `rust/rules/rust.md` на `c2433b8`.
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка

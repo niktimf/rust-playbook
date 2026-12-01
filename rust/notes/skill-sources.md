@@ -644,6 +644,51 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   https://rust-lang.github.io/rust-clippy/stable/index.html
 - Miri 0.1.0 (2be539647f 2026-11-29), nightly-aarch64-apple-darwin.
 
+## notes/materials/ergonomic-approach.md (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8;
+признаки для пункта 9 — там же, пункт 9. Карточек не добавлено. Источники
+проверены 2026-12-01:
+
+- А. Жидков, «Разработка эргономичного кода» (черновик):
+  https://azhidkov.pro/book/ergo/
+- Эрговики, Архитектура v3: «Операции не могут быть связаны с другими
+  операциями», раскладка кода: домен на первом уровне делится по
+  ресурсам: https://ergowiki.azhidkov.pro/docs/models/ergo-arch/
+- Эрговики, императивы рабочего кода: «допускай императивные for-ы,
+  локальную мутацию и исключения, когда они делают код понятнее или
+  производительнее»:
+  https://ergowiki.azhidkov.pro/docs/production-code/ergo-code-imperatives/
+- Ленивые вычисления для функциональной архитектуры (`lazy { fetchFile }`
+  в логике): https://azhidkov.pro/posts/22/05/lazy-eval-for-func-arch/
+- Trainer Advisor, тестовые дубли: мок для отказа Minio после удаления в
+  Postgres, потому что ToxiProxy «долго и дорого»:
+  https://azhidkov.pro/posts/24/05/trainer-advisor-testing-test-setup-test-doubles/
+- Эрговики, шаблоны: UUIDv7 для идентификаторов сущностей, хранение зоны
+  отдельно от `TIMESTAMPTZ`, кодировщик паролей без хеширования в тестах,
+  Problem Details и выбор статуса:
+  https://ergowiki.azhidkov.pro/docs/patterns/domain-modeling/uuidv7/
+  https://ergowiki.azhidkov.pro/docs/patterns/rdbms/postgres-timestamp-with-tz/
+  https://ergowiki.azhidkov.pro/docs/patterns/testing/use-noop-password-encoder/
+  https://ergowiki.azhidkov.pro/docs/patterns/http-json-api/error-response-body-format/
+  https://ergowiki.azhidkov.pro/docs/patterns/http-json-api/status-code-choosing/
+- Project Mariotte, операция бронирования (`SELECT ... FOR UPDATE`) и
+  API-тест одновременных запросов:
+  https://github.com/ergonomic-code/Project-Mariotte/blob/master/src/main/kotlin/mariotte/app/reservations/ReserveRoomOp.kt
+  https://github.com/ergonomic-code/Project-Mariotte/blob/master/src/test/kotlin/cases/app/reservations/ReserveRoomApiOpTest.kt
+- PostgreSQL 19 Documentation, Transaction Isolation (READ COMMITTED видит
+  снимок на начало запроса) и Date/Time Types (`timestamptz` хранится в
+  UTC, исходная зона не сохраняется):
+  https://www.postgresql.org/docs/current/transaction-iso.html
+  https://www.postgresql.org/docs/current/datatype-datetime.html
+- RFC 9562, UUIDs: у v4 плохая локальность индекса, для любых операций
+  безопасности RFC советует v4: https://www.rfc-editor.org/rfc/rfc9562
+- uuid 1.29.3, `Uuid::now_v7`:
+  https://docs.rs/uuid/1.29.3/uuid/struct.Uuid.html#method.now_v7
+- В. Хориков, «Принципы юнит-тестирования», гл. 7: трилемма и разбиение
+  решения на шаги (CanExecute/Execute) — конспект в
+  `rust/notes/materials/khorikov-unit-testing.md`.
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка

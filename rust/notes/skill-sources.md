@@ -1101,3 +1101,16 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   (`rust/evals/results/2026-12-01-export-span-link-plain-tracker/` и
   `-tracker-span/`). Решение автора 2026-12-01.
   https://docs.rs/tokio-util/0.7.20/tokio_util/task/task_tracker/struct.TaskTracker.html
+- `runtime.md`, «Выбор async»: признак «`spawn_blocking` не прервать» не
+  записан. tokio 1.54.1, `spawn_blocking`: «tasks spawned using
+  spawn_blocking cannot be aborted … runtime shutdown will wait
+  indefinitely for all started spawn_blocking to finish running». Кейс
+  `direct-blocking-deadline` (2026-12-01): без правки 3 из 3 ответов сами
+  останавливают разбор проверкой `Instant::now() >= deadline` в цикле, с
+  правкой 3 из 3 через `Arc<AtomicBool>` и guard, поднимающий флаг при
+  drop. Решение автора 2026-12-01: правка откачена, модель решение
+  соблюдает. Флаг отмены: в коде на tokio `CancellationToken`
+  (`is_cancelled()` и `cancelled().await`, дочерние токены); `&AtomicBool`
+  в функции `domain`, которому `core-deny.toml` запрещает tokio (его тянет
+  `tokio-util`), и в синхронном коде без tokio.
+  https://docs.rs/tokio/1.54.1/tokio/task/fn.spawn_blocking.html

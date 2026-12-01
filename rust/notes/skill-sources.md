@@ -1151,3 +1151,14 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   для ключей БД. Решение автора 2026-12-01.
   https://docs.rs/uuid/latest/uuid/struct.Uuid.html#method.now_v7
   https://www.rfc-editor.org/rfc/rfc9562
+- `preferred-crates.md`, «Argon2 и jsonwebtoken»: параметры Argon2
+  хешер получает при создании, тест передаёт `Params::MIN_*`. Замер
+  argon2 0.6.0 на этой машине: один хеш в debug 0,96 с при 64 MiB, t=3,
+  p=4, 0,4 мс с минимальными параметрами; хеш с минимальными
+  параметрами проверяет экземпляр с боевыми (`verify_password` читает
+  параметры из PHC-строки). SKILL.md rust-dependency-selection: каталог
+  читается и для crate, уже объявленного в `Cargo.toml`. Кейс
+  `direct-password-tests`: 0 из 3 без правок, 0 из 3 с одним абзацем
+  (каталог не прочитан), 3 из 3 с обеими. Решение автора 2026-12-01
+  (вопрос 5 разбора «Эргономичного подхода»).
+  https://docs.rs/argon2/latest/argon2/struct.Params.html

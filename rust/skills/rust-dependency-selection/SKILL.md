@@ -10,9 +10,11 @@ description: Use when starting a new Rust project, application, or command-line 
 парсеры протоколов, синхронизацию и сериализацию с неочевидными edge cases.
 
 Когда задача требует async runtime, HTTP-клиента, обработки ошибок или другого
-типового компонента, сначала прочитай
-[references/preferred-crates.md](references/preferred-crates.md). Это список
-осознанно выбранных crates, а не исчерпывающий каталог экосистемы.
+типового компонента, а также когда код начинает использовать crate, уже
+объявленный в `Cargo.toml`, сначала прочитай
+[references/preferred-crates.md](references/preferred-crates.md): карточки
+описывают не только выбор, но и настройку (параметры Argon2, API rand). Это
+список осознанно выбранных crates, а не исчерпывающий каталог экосистемы.
 
 Перед добавлением конкретной версии или рекомендацией crate сверь его
 активность, MSRV и features с актуальными официальными сведениями: они

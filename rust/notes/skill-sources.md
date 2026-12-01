@@ -847,3 +847,16 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   baseline: ядро прямо отправляло к `for`, который предела не даёт.
   https://docs.rs/futures/0.3.34/futures/stream/trait.StreamExt.html#method.for_each_concurrent
   https://docs.rs/futures/0.3.34/futures/stream/trait.TryStreamExt.html#method.try_for_each_concurrent
+
+## Пункт 9 спеки: проход по rust-testing (2026-12-01)
+
+- `unit-tests.md`, «Assert2 — проверки в тестах»: версия, захват
+  переменных и doctest. assert2 0.4.1, «Capturing variables»: захватывает
+  только `assert!(let ..)`, `check!` не может, потому что код после него
+  выполняется и при провале; несколько проверок пишут цепочкой `let ... &&`
+  внутри `check!`. Обе формы собраны с assert2 0.4.1 (2026-12-01). Провалы
+  baseline: `assert2 = "0.3"` в разборах Design Patterns (3 из 15 ответов),
+  Effective Rust и High Assurance Rust (E0425 от `check!(let ..)`).
+  Решение автора 2026-12-01: `cargo add --dev assert2`, захват только
+  через `assert!`, в doctest std-макросы.
+  https://docs.rs/assert2/0.4.1/assert2/#capturing-variables

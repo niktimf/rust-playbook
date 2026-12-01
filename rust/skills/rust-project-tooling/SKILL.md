@@ -51,12 +51,13 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
 group.
 
 **Делай:** запускай тесты командой `cargo nextest run` локально и в CI, а
-настройку храни в `.config/nextest.toml` в корне workspace.
+настройку храни в `.config/nextest.toml` в корне workspace; начни её с
+шаблона [nextest.toml](../../templates/nextest.toml).
 
-Если включаешь повторы (`retries`), ставь рядом `flaky-result = "fail"`
-(nextest 0.9.131 и новее): тест, который прошёл только при повторе,
+Шаблон ставит `flaky-result = "fail"` в `[profile.default]` (nextest
+0.9.131 и новее): тест, который прошёл только при повторе (`retries`),
 роняет прогон и помечен как нестабильный; без этой строки он
-засчитывается как прошедший.
+засчитывается как прошедший. Не убирай её, когда добавляешь повторы.
 
 **Не делай, когда:** integration tests с внешними ресурсами нет и тесты
 собираются в один-два бинарника. Тогда оставь `cargo test` из

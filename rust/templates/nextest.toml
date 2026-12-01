@@ -1,0 +1,10 @@
+# Copy to .config/nextest.toml at the root of the workspace.
+#
+# flaky-result needs nextest 0.9.131: an older nextest stops with an error
+# here instead of ignoring the key.
+nextest-version = { required = "0.9.131" }
+
+[profile.default]
+# A test that passed only on a retry fails the run, so retries added later
+# show a flaky test instead of turning it green.
+flaky-result = "fail"

@@ -1063,3 +1063,9 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   настройки тест, прошедший при повторе, считается прошедшим. Признак из
   разбора Full Stack Testing (пункт 8). Решение автора 2026-12-01.
   https://nexte.st/docs/features/retries/
+- `rust/templates/nextest.toml` и «Cargo-nextest»: шаблон вместо одной
+  прозы. Baseline `direct-nextest-flaky-retries` (2026-12-01): 0 из 6 с
+  `flaky-result` до правки карточки и после, skill не загружался. Минимальная
+  версия nextest задаётся `nextest-version` (поддерживается с 0.9.55).
+  Решение автора 2026-12-01.
+  https://nexte.st/docs/configuration/minimum-versions/

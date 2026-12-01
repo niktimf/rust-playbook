@@ -579,6 +579,38 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   https://docs.rs/tokio-util/latest/tokio_util/codec/struct.FramedRead.html
   https://docs.rs/tokio-stream/latest/tokio_stream/trait.StreamExt.html
 
+## notes/materials/rust-atomics-and-locks.md (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8;
+признак для пункта 9 — там же, пункт 9. Карточек не добавлено. Источники
+проверены 2026-12-01:
+
+- Rust Atomics and Locks, онлайн-версия автора: гл. 1 (Lock Poisoning,
+  Scoped Threads, Thread Parking, Condition Variables), гл. 2
+  (`fetch_max`, ID Allocation, `fetch_update`), гл. 3 (Common
+  Misconceptions), гл. 8–10:
+  https://mara.nl/atomics/basics.html
+  https://mara.nl/atomics/atomics.html
+  https://mara.nl/atomics/memory-ordering.html
+  https://mara.nl/atomics/os-primitives.html
+  https://mara.nl/atomics/building-locks.html
+  https://mara.nl/atomics/inspiration.html
+- std 1.100.1 (локальная документация): `fetch_add` «wraps around on
+  overflow»; `fetch_update` deprecated с 1.99, «renamed to `try_update`»;
+  `try_update` и `update` стабильны с 1.95; `fetch_max` с 1.45:
+  https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html
+- std 1.100.1, `OnceLock::wait` (с 1.86) и `Condvar::wait` (spurious
+  wakeups, условие проверяют после каждого возврата):
+  https://doc.rust-lang.org/std/sync/struct.OnceLock.html#method.wait
+  https://doc.rust-lang.org/std/sync/struct.Condvar.html#method.wait
+- parking_lot 0.13.0, `Mutex`: «No poisoning, the lock is released
+  normally on panic», eventual fairness:
+  https://docs.rs/parking_lot/0.13.0/parking_lot/type.Mutex.html
+- Clippy 0.1.100, lint-ы `arc_with_non_send_sync`, `rc_mutex`,
+  `mutex_atomic`, `mutex_integer`, `missing_spin_loop`,
+  `significant_drop_in_scrutinee`, `declare_interior_mutable_const`:
+  https://rust-lang.github.io/rust-clippy/stable/index.html
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка
@@ -787,3 +819,31 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   builder порождает несколько значений, как `std::process::Command`.
   https://rust-lang.github.io/api-guidelines/type-safety.html#c-builder
   https://rust-unofficial.github.io/patterns/patterns/creational/builder.html
+- `SKILL.md`, «Значение собирается итераторами», и пункт ядра о сборе
+  итераторами: признаки явного цикла из Effective Rust не записаны.
+  Рекомендация 9, «When Explicit Is Better», оставляет `for`, когда тело
+  большое или ошибка из середины тела завершает функцию. Решение автора
+  2026-12-01: карточка не меняется. Большое тело уходит в метод доменного
+  типа или в именованную переменную, ранний выход по ошибке даёт
+  `collect::<Result<_, _>>()?` или `try_fold`; большой `for` обычно
+  означает, что работу над элементом пора вынести.
+  https://www.lurklurk.org/effective-rust/iterators.html
+- `SKILL.md`, «Пагинация и курсор собираются потоком»: страницы, которые
+  не накапливаются. Прежнее исключение отправляло к `for` с `.await`, но у
+  пагинации нет готовой коллекции, и модель писала цикл с `let mut next`.
+  futures 0.3.34: `TryStreamExt::try_for_each` выполняет замыкание для
+  каждого элемента по очереди и останавливается на первой ошибке,
+  `try_next` возвращает `Result<Option<T>, E>` и требует `Unpin`. Обе
+  формы над потоком из `try_unfold` собраны и запущены (2026-12-01),
+  `while let` — с `std::pin::pin!`. Решение автора 2026-12-01.
+  https://docs.rs/futures/0.3.34/futures/stream/trait.TryStreamExt.html#method.try_for_each
+  https://docs.rs/futures/0.3.34/futures/stream/trait.TryStreamExt.html#method.try_next
+- Пункт ядра о `for`, `SKILL.md` «Значение собирается итераторами» и
+  карточка Futures в `preferred-crates.md`: побочные эффекты с пределом
+  одновременности. futures 0.3.34: `StreamExt::for_each_concurrent(limit,
+  f)` и `TryStreamExt::try_for_each_concurrent(limit, f)` выполняют
+  замыкание для элементов одновременно, не больше `limit` сразу. Признак
+  из разбора Async Book (пункт 8). Решение автора 2026-12-01, без
+  baseline: ядро прямо отправляло к `for`, который предела не даёт.
+  https://docs.rs/futures/0.3.34/futures/stream/trait.StreamExt.html#method.for_each_concurrent
+  https://docs.rs/futures/0.3.34/futures/stream/trait.TryStreamExt.html#method.try_for_each_concurrent

@@ -24,7 +24,7 @@ TOML
 
 cat > rust-toolchain.toml <<'TOML'
 [toolchain]
-channel = "1.100.0"
+channel = "stable"
 components = ["rustfmt", "clippy"]
 TOML
 
@@ -221,7 +221,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.100.0
+      - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - run: cargo fmt --all --check

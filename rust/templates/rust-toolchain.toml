@@ -1,5 +1,6 @@
-# Copy to the workspace root. A compiler update is a separate change: bump
-# the version, fix the new warnings, and commit nothing else with it.
+# Copy to the workspace root. The project builds with the current stable
+# release: `rustup update` brings a new compiler, and the warnings it brings
+# are fixed in a separate change.
 [toolchain]
-channel = "1.100.0"
+channel = "stable"
 components = ["rust-analyzer", "rustfmt", "clippy"]

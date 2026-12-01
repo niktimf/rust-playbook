@@ -1054,3 +1054,12 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   привязать список нет, в PostgreSQL массив привязывается целиком и
   пишется `= ANY($1)`. Решение автора 2026-12-01.
   https://github.com/launchbadge/sqlx/blob/main/FAQ.md
+
+## Пункт 9 спеки: проход по rust-project-tooling (2026-12-01)
+
+- `SKILL.md`, «Cargo-nextest»: повторы и `flaky-result`. Документация
+  nextest, Retries: «To fail a test run on flaky tests ... set up retries
+  in configuration ... flaky-result = "fail"» (с 0.9.131); без этой
+  настройки тест, прошедший при повторе, считается прошедшим. Признак из
+  разбора Full Stack Testing (пункт 8). Решение автора 2026-12-01.
+  https://nexte.st/docs/features/retries/

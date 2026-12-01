@@ -24,7 +24,7 @@ FFI не теряется: функция возвращает код (`c_int`, 
 **Почему:** unsafe-инвариант должен быть локальным и проверяемым, а не
 распространяться по приложению.
 
-**Эталон:** крейты `domain` и `application` наследуют `unsafe_code = "forbid"`
+**Эталон:** крейты `domain` и `cli` наследуют `unsafe_code = "forbid"`
 из [`reference/Cargo.toml`](../../../reference/Cargo.toml). Отдельный крейт с
 `unsafe` показан в
 [`reference/ffi/Cargo.toml`](../../../reference/ffi/Cargo.toml): своя таблица

@@ -14,8 +14,9 @@
 # - reference/ffi, the crate with unsafe code, copies the lint tables with
 #   unsafe_code relaxed to deny and uses cbindgen.toml.
 # - ci/file-size.sh passes on reference/, rejects a file over the line limit
-#   and one over the API limit, and accepts them again with the
-#   `// file-size:` and `// file-api:` markers;
+#   and one over the API limit, also when that file is a mod.rs, accepts a
+#   mod.rs that only declares and re-exports, and accepts the files again
+#   with the `// file-size:` and `// file-api:` markers;
 # - ci/item-order.sh passes on reference/, rejects a type declared below its
 #   first use and an impl apart from its type, and accepts the file again
 #   with the `// item-order:` marker.
@@ -129,6 +130,20 @@ if bash "$size_check" 250 5 "$work/size" 2> /dev/null; then
 fi
 echo "// file-api: one function per operation" >> "$work/size/src/wide.rs"
 bash "$size_check" 250 5 "$work/size" || status=1
+mkdir -p "$work/module/src/grown"
+{
+    awk 'BEGIN { for (i = 0; i < 6; i++) printf "pub mod part%d;\n", i }'
+    awk 'BEGIN {
+        for (i = 0; i < 6; i++) printf "pub use part%d::P%d;\n", i, i
+    }'
+} > "$work/module/src/grown/mod.rs"
+bash "$size_check" 250 5 "$work/module" || status=1
+awk 'BEGIN { for (i = 0; i < 6; i++) printf "pub(crate) fn g%d() {}\n", i }' \
+    >> "$work/module/src/grown/mod.rs"
+if bash "$size_check" 250 5 "$work/module" 2> /dev/null; then
+    echo "file-size.sh accepted a mod.rs with 6 visible items" >&2
+    status=1
+fi
 
 echo "== ci/item-order.sh"
 order_check="$rust/templates/ci/item-order.sh"

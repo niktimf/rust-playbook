@@ -7,8 +7,10 @@
 # - Code lines: lines that are neither blank nor comments (`//`, `///`, `//!`).
 # - API: top-level items visible outside the file, that is functions, types,
 #   traits, constants and statics with `pub`, `pub(crate)` or `pub(super)`.
-#   Methods belong to their type and are not counted; `lib.rs`, `main.rs` and
-#   `mod.rs`, which only declare modules and re-export, are not checked.
+#   Methods belong to their type and are not counted, and neither are module
+#   declarations and re-exports (`pub mod`, `pub use`): a `lib.rs` or
+#   `mod.rs` that only declares and re-exports passes, one that holds code is
+#   checked like any other file.
 #
 # A file that has to stay larger names the reason on its own line:
 #
@@ -42,7 +44,6 @@ while IFS= read -r -d '' file; do
         echo "$file: $lines code lines, the limit is $line_limit" >&2
         status=1
     fi
-    case ${file##*/} in lib.rs | main.rs | mod.rs) continue ;; esac
     if [ "$api" -gt "$api_limit" ] \
         && ! grep -qE '^[[:space:]]*// file-api: [^[:space:]]' "$file"; then
         echo "$file: $api visible items, the limit is $api_limit" >&2

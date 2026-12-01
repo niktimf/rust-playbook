@@ -689,6 +689,33 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   решения на шаги (CanExecute/Execute) — конспект в
   `rust/notes/materials/khorikov-unit-testing.md`.
 
+## notes/materials/postgresql-antipatterns.md (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8.
+Карточек не добавлено. Источники проверены 2026-12-01:
+
+- Конспект книги и код примеров:
+  https://github.com/vyruss/postgresql-mistakes
+- PostgreSQL wiki, «Don't Do This» (правка 2026-11-11): NOT IN, BETWEEN
+  с timestamp, timestamp без зоны, money, serial, char(n), varchar(n):
+  https://wiki.postgresql.org/wiki/Don%27t_Do_This
+- PostgreSQL 19, Constraints, `UNIQUE NULLS NOT DISTINCT`:
+  https://www.postgresql.org/docs/current/ddl-constraints.html
+- PostgreSQL 19, Client Connection Defaults,
+  `idle_in_transaction_session_timeout`:
+  https://www.postgresql.org/docs/current/runtime-config-client.html
+- PostgreSQL 19, Transaction Isolation, повтор при serialization failure:
+  https://www.postgresql.org/docs/current/transaction-iso.html
+- PostgreSQL 19, Privileges (право менять объект у владельца):
+  https://www.postgresql.org/docs/current/ddl-priv.html
+- PostgreSQL 17, подзапросы, NOT IN и NULL (версия книги):
+  https://www.postgresql.org/docs/17/functions-subquery.html
+- Squawk v2.74.0 (2026-11-23), README и правила (`prefer-identity`,
+  `prefer-text-field`, `require-concurrent-index-creation`,
+  `constraint-missing-not-valid`):
+  https://github.com/sbdchd/squawk
+  https://squawkhq.com/docs/rules
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка

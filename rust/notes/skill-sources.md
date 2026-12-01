@@ -1142,3 +1142,12 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   крейта — 0 из 3); с фразой 0 из 3
   (`rust/evals/results/2026-12-01-library-domain-errors/`). Решение
   автора 2026-12-01.
+- `preferred-crates.md`, «UUID, URL, время, decimal и secrets»: UUIDv7
+  для первичного ключа, который генерирует приложение. Кейс
+  `direct-order-ids`: без фразы 2 из 3, с ней 3 из 3
+  (`rust/evals/results/2026-12-01-order-ids-card/`). uuid 1.29.3:
+  feature `v7`, `Uuid::now_v7()` собран, последовательные значения
+  растут. RFC 9562 описывает v7 как версию с упорядочением по времени
+  для ключей БД. Решение автора 2026-12-01.
+  https://docs.rs/uuid/latest/uuid/struct.Uuid.html#method.now_v7
+  https://www.rfc-editor.org/rfc/rfc9562

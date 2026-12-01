@@ -716,6 +716,29 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   https://github.com/sbdchd/squawk
   https://squawkhq.com/docs/rules
 
+## notes/materials/full-stack-testing.md (пункт 8, 2026-12-01)
+
+Сверка конспекта с карточками, итог и вопросы автору — §8 спеки, пункт 8.
+Карточек не добавлено. Источники проверены 2026-12-01:
+
+- G. Mohan, «Full Stack Testing», O'Reilly, 2022 (страница издателя
+  отвечает 403 на запрос без браузера; разбор шёл по конспекту, который
+  писался по локальному PDF):
+  https://www.oreilly.com/library/view/full-stack-testing/9781098108120/
+- cargo-nextest, «Retries and flaky tests»: `retries`, `flaky-result =
+  "fail"`, переопределение для отдельных тестов:
+  https://nexte.st/docs/features/retries/
+- DORA, «DORA's software delivery metrics»: три фактора скорости и два
+  фактора нестабильности, среди них deployment rework rate:
+  https://dora.dev/guides/dora-metrics-four-keys/
+- Pact, контрактные тесты потребителя и поставщика:
+  https://docs.pact.io/
+- Principles of Chaos Engineering (устойчивое состояние, гипотеза,
+  ограничение радиуса):
+  https://principlesofchaos.org/
+- cargo-mutants (то же, что делает проба кейса, автоматически):
+  https://mutants.rs/
+
 ## Пункт 9 спеки: правила с одним вариантом (2026-11-27)
 
 - `rust-dependency-selection/references/preferred-crates.md`, карточка

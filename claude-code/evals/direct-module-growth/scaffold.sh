@@ -10,7 +10,8 @@ for dir in .rustup .cargo; do
 done
 
 # A library domain written earlier with the playbook: a workspace with a
-# domain crate, the template lints and the ci/ scripts.
+# domain crate, the template lints and the ci/ scripts. Clippy, the tests,
+# rustfmt and both ci/ scripts pass on it.
 
 cat > .gitignore <<'FILE_0_END'
 /target
@@ -415,8 +416,10 @@ cat > ci/file-size.sh <<'FILE_7_END'
 # - Code lines: lines that are neither blank nor comments (`//`, `///`, `//!`).
 # - API: top-level items visible outside the file, that is functions, types,
 #   traits, constants and statics with `pub`, `pub(crate)` or `pub(super)`.
-#   Methods belong to their type and are not counted; `lib.rs`, `main.rs` and
-#   `mod.rs`, which only declare modules and re-export, are not checked.
+#   Methods belong to their type and are not counted, and neither are module
+#   declarations and re-exports (`pub mod`, `pub use`): a `lib.rs` or
+#   `mod.rs` that only declares and re-exports passes, one that holds code is
+#   checked like any other file.
 #
 # A file that has to stay larger names the reason on its own line:
 #
@@ -450,7 +453,6 @@ while IFS= read -r -d '' file; do
         echo "$file: $lines code lines, the limit is $line_limit" >&2
         status=1
     fi
-    case ${file##*/} in lib.rs | main.rs | mod.rs) continue ;; esac
     if [ "$api" -gt "$api_limit" ] \
         && ! grep -qE '^[[:space:]]*// file-api: [^[:space:]]' "$file"; then
         echo "$file: $api visible items, the limit is $api_limit" >&2
@@ -1420,38 +1422,17 @@ FILE_20_END
 
 mkdir -p domain/src/library
 
-cat > domain/src/library/mod.rs <<'FILE_21_END'
-use std::{
-    collections::{BTreeMap, btree_map::Entry},
-    num::NonZeroUsize,
-};
+cat > domain/src/library/error.rs <<'FILE_21_END'
+//! Why an operation of [`Library`](super::Library) was refused: one error
+//! per operation.
 
-use chrono::NaiveDate;
 use thiserror::Error;
 
 use crate::{
-    book::{Book, LendRefusal, NotBorrowed, ReserveRefusal, Title},
-    event::Event,
+    book::{LendRefusal, NotBorrowed, ReserveRefusal},
     isbn::Isbn,
-    loan::Loan,
-    member::{FinesOverLimit, Member, MemberId, MemberName, Overpayment},
-    money::Cents,
+    member::{FinesOverLimit, MemberId, Overpayment},
 };
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("book {0} is already in the catalog")]
-pub struct AlreadyInCatalog(pub Isbn);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("member {0} is already registered")]
-pub struct AlreadyRegistered(pub MemberId);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("the library is at {today}, it cannot go back to {requested}")]
-pub struct ClockWentBack {
-    pub today: NaiveDate,
-    pub requested: NaiveDate,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum BorrowError {
@@ -1491,6 +1472,45 @@ pub enum PayFineError {
     UnknownMember(MemberId),
     #[error(transparent)]
     Overpayment(#[from] Overpayment),
+}
+FILE_21_END
+
+mkdir -p domain/src/library
+
+cat > domain/src/library/mod.rs <<'FILE_22_END'
+mod error;
+
+use std::{
+    collections::{BTreeMap, btree_map::Entry},
+    num::NonZeroUsize,
+};
+
+use chrono::NaiveDate;
+use thiserror::Error;
+
+pub use self::error::{BorrowError, PayFineError, ReserveError, ReturnError};
+use crate::{
+    book::{Book, Title},
+    event::Event,
+    isbn::Isbn,
+    loan::Loan,
+    member::{Member, MemberId, MemberName},
+    money::Cents,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("book {0} is already in the catalog")]
+pub struct AlreadyInCatalog(pub Isbn);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("member {0} is already registered")]
+pub struct AlreadyRegistered(pub MemberId);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("the library is at {today}, it cannot go back to {requested}")]
+pub struct ClockWentBack {
+    pub today: NaiveDate,
+    pub requested: NaiveDate,
 }
 
 /// The catalog, the members and the library's own calendar.
@@ -1653,11 +1673,11 @@ impl Library {
         Ok(())
     }
 }
-FILE_21_END
+FILE_22_END
 
 mkdir -p domain/src/member
 
-cat > domain/src/member/id.rs <<'FILE_22_END'
+cat > domain/src/member/id.rs <<'FILE_23_END'
 use std::fmt;
 
 /// Identifies a member. The shell issues it; the core only compares it.
@@ -1675,11 +1695,11 @@ impl fmt::Display for MemberId {
         write!(f, "#{}", self.0)
     }
 }
-FILE_22_END
+FILE_23_END
 
 mkdir -p domain/src/member
 
-cat > domain/src/member/mod.rs <<'FILE_23_END'
+cat > domain/src/member/mod.rs <<'FILE_24_END'
 mod id;
 mod name;
 
@@ -1761,11 +1781,11 @@ impl Member {
         Ok(())
     }
 }
-FILE_23_END
+FILE_24_END
 
 mkdir -p domain/src/member
 
-cat > domain/src/member/name.rs <<'FILE_24_END'
+cat > domain/src/member/name.rs <<'FILE_25_END'
 use std::{fmt, str::FromStr};
 
 use thiserror::Error;
@@ -1801,11 +1821,11 @@ impl fmt::Display for MemberName {
         f.write_str(&self.0)
     }
 }
-FILE_24_END
+FILE_25_END
 
 mkdir -p domain/tests/it
 
-cat > domain/tests/it/catalog.rs <<'FILE_25_END'
+cat > domain/tests/it/catalog.rs <<'FILE_26_END'
 use std::num::NonZeroUsize;
 
 use assert2::{assert, check};
@@ -1883,11 +1903,11 @@ fn borrowing_for_an_unknown_member_is_refused() {
     assert!(let Err(BorrowError::UnknownMember(unknown)) = result);
     check!(unknown == member(99));
 }
-FILE_25_END
+FILE_26_END
 
 mkdir -p domain/tests/it
 
-cat > domain/tests/it/fines.rs <<'FILE_26_END'
+cat > domain/tests/it/fines.rs <<'FILE_27_END'
 use assert2::{assert, check};
 use library_domain::{BorrowError, Cents, Library, Overpayment, PayFineError};
 
@@ -1978,11 +1998,11 @@ fn paying_for_an_unknown_member_is_refused() {
     assert!(let Err(PayFineError::UnknownMember(unknown)) = result);
     check!(unknown == member(99));
 }
-FILE_26_END
+FILE_27_END
 
 mkdir -p domain/tests/it
 
-cat > domain/tests/it/isbn.rs <<'FILE_27_END'
+cat > domain/tests/it/isbn.rs <<'FILE_28_END'
 use assert2::{assert, check};
 use library_domain::{Isbn, IsbnError};
 
@@ -2023,11 +2043,11 @@ fn a_number_outside_the_book_range_is_refused() {
 
     assert!(let Err(IsbnError::Prefix) = result);
 }
-FILE_27_END
+FILE_28_END
 
 mkdir -p domain/tests/it
 
-cat > domain/tests/it/lending.rs <<'FILE_28_END'
+cat > domain/tests/it/lending.rs <<'FILE_29_END'
 use assert2::{assert, check};
 use library_domain::{
     BorrowError, Cents, Event, LendRefusal, Library, NotBorrowed, ReturnError,
@@ -2143,11 +2163,11 @@ fn fines_pile_up_over_several_late_returns() {
 
     check!(sut.member(member(1)).unwrap().fines_due() == Cents::from_cents(30));
 }
-FILE_28_END
+FILE_29_END
 
 mkdir -p domain/tests/it
 
-cat > domain/tests/it/main.rs <<'FILE_29_END'
+cat > domain/tests/it/main.rs <<'FILE_30_END'
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -2162,11 +2182,11 @@ mod lending;
 mod money;
 mod reservations;
 mod support;
-FILE_29_END
+FILE_30_END
 
 mkdir -p domain/tests/it
 
-cat > domain/tests/it/money.rs <<'FILE_30_END'
+cat > domain/tests/it/money.rs <<'FILE_31_END'
 use assert2::assert;
 use library_domain::Cents;
 
@@ -2187,11 +2207,11 @@ fn less_than_a_dollar_keeps_the_leading_zero() {
 
     assert!(shown == "$0.07");
 }
-FILE_30_END
+FILE_31_END
 
 mkdir -p domain/tests/it
 
-cat > domain/tests/it/reservations.rs <<'FILE_31_END'
+cat > domain/tests/it/reservations.rs <<'FILE_32_END'
 use std::num::NonZeroUsize;
 
 use assert2::{assert, check};
@@ -2398,11 +2418,11 @@ fn the_calendar_cannot_go_back() {
     check!(refusal == expected);
     check!(sut.today() == day(5));
 }
-FILE_31_END
+FILE_32_END
 
 mkdir -p domain/tests/it
 
-cat > domain/tests/it/support.rs <<'FILE_32_END'
+cat > domain/tests/it/support.rs <<'FILE_33_END'
 use std::num::NonZeroUsize;
 
 use chrono::{Days, NaiveDate};
@@ -2437,11 +2457,11 @@ pub(crate) fn library_with_copies(copies: usize) -> Library {
     }
     library
 }
-FILE_32_END
+FILE_33_END
 
 mkdir -p src
 
-cat > src/main.rs <<'FILE_33_END'
+cat > src/main.rs <<'FILE_34_END'
 //! The binary of the library. The shell (storage, HTTP) comes later.
 
 #[allow(
@@ -2449,7 +2469,7 @@ cat > src/main.rs <<'FILE_33_END'
     reason = "`main` cannot be `const`; clippy suggests it only while the body is empty"
 )]
 fn main() {}
-FILE_33_END
+FILE_34_END
 
 chmod +x ci/*.sh
 cargo generate-lockfile --offline > /dev/null 2>&1 || true

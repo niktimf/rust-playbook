@@ -1162,3 +1162,15 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   (каталог не прочитан), 3 из 3 с обеими. Решение автора 2026-12-01
   (вопрос 5 разбора «Эргономичного подхода»).
   https://docs.rs/argon2/latest/argon2/struct.Params.html
+- Ядро, пункт о порядке элементов: ошибки операций типа, которые не
+  помещаются в лимит видимых элементов `ci/file-size.sh`, уходят в
+  подмодуль типа. Лимит 5 и `multiple_inherent_impl` — решения пункта
+  17; общий `error.rs` крейта запрещён правкой 37. Раскладка модулей по
+  понятиям: PingCAP Rust style guide (модуль — одно понятие, `util` —
+  признак плохого кода), стиль rust-analyzer (без лишних реэкспортов),
+  вики Эргономичного подхода «Архитектура v3» (мягкая рекомендация,
+  раскладка по фичам и ресурсам). Кейсы `direct-module-growth` и
+  `direct-library-domain`, 3 из 3. Решение автора 2026-12-01.
+  https://pingcap.github.io/style-guide/rust/modules.html
+  https://github.com/rust-lang/rust-analyzer/blob/master/docs/book/src/contributing/style.md
+  https://ergowiki.azhidkov.pro/docs/models/ergo-arch/

@@ -1174,3 +1174,9 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   https://pingcap.github.io/style-guide/rust/modules.html
   https://github.com/rust-lang/rust-analyzer/blob/master/docs/book/src/contributing/style.md
   https://ergowiki.azhidkov.pro/docs/models/ergo-arch/
+- `test-doubles.md`, «Логирование в тестах»: проверка служебных записей
+  по тому, куда они уходят (свой файл или таблица — тест читает их;
+  внешняя система — дубль адаптера на границе). Источник: Хориков, «Unit
+  Testing», гл. 8 (служебное логирование — наблюдаемое поведение) и
+  карточка «Что мокировать» (управляемая зависимость — настоящий
+  экземпляр). Решение автора 2026-12-01.

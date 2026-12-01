@@ -28,6 +28,66 @@
 - https://github.com/trailofbits/dylint/tree/master/examples/restriction/non_topologically_sorted_functions
 - https://crates.io/crates/cargo-dylint
 
+## Сравнение механизмов (2026-12-02)
+
+Задача автора (спека, пункт 19): заменить `ci/file-size.sh` и
+`ci/item-order.sh` своей открытой библиотекой lint-ов. Проверено на
+машине автора (macOS, stable 1.100.1):
+
+- Dylint 6.4.0 (релиз 2026-11-10). `cargo install cargo-dylint
+  dylint-link` собирается из исходников. `cargo dylint new` закрепляет в
+  библиотеке `nightly-2026-08-20` с `rustc-dev` и `llvm-tools-preview`
+  (1,9 ГБ на диске) и ревизию `clippy_utils` из git. Первая сборка
+  пустого lint-а 71 с, первый запуск на `rust/reference/` 32 с (драйвер
+  и проверка крейтов), повторный без изменений — меньше секунды.
+  Проверяемый проект собирается тем же nightly: на `rust/reference/`
+  он уже не знает таблицу `[lints.cargo]` из шаблона и пишет «unused
+  manifest key». Проект, которому нужно что-то стабилизированное позже
+  закреплённого nightly, не соберётся, поэтому nightly библиотеки надо
+  поднимать вслед за stable и чинить lint-ы под изменения внутренних
+  API rustc. Lint видит HIR, типы и раскрытые макросы; подавление —
+  `#[cfg_attr(dylint_lib = "имя", allow(lint))]`; тесты —
+  `dylint_testing` (ui-тесты). Библиотека подключается через
+  `[workspace.metadata.dylint] libraries` из git или пути, с crates.io
+  не ставится; каждый пользователь собирает её сам.
+- Своя cargo-подкоманда на `syn` 3.0.10 (stable). Проба: `syn::parse_file`
+  с `proc-macro2/span-locations` отдаёт элементы файла с видимостью и
+  строками начала и конца (`rust/reference/domain/src/stock.rs`:
+  `struct pub OrderLine` 9–13, `impl OrderLine` 15–20 и так далее).
+  Работает на stable, ставится `cargo install` или готовым бинарником,
+  запускается за доли секунды и без сборки проекта. Видит только
+  синтаксис одного файла: макросы не раскрыты, типов нет. Подавление —
+  комментарием, как сейчас (`// file-size:`), потому что неизвестный
+  атрибут инструмента на stable запрещён. Похожий открытый инструмент —
+  `cargo-stern4rust` 0.26.0 (ноябрь 2026, `syn`, 39 правил, в том числе
+  порядок функций в `impl`).
+- rust-marker: API нестабилен (README), последние релизы 0.4.3 и 0.5.0
+  (декабрь 2023 по датам ассетов) — не подходит.
+- ast-grep: правила на YAML по синтаксическому дереву tree-sitter; счёт
+  строк и элементов и порядок «тип выше первого использования» в
+  документации не выражаются — не подходит.
+- Clippy: внешних lint-ов без форка нет; общеполезный lint можно
+  предложить в upstream (`cargo dev new_lint`), личные правила туда не
+  берут.
+- Свой драйвер rustc (`rustc_private`): те же nightly и внутренние API,
+  что у Dylint, без его инфраструктуры — не подходит.
+
+Кандидаты 1, 1a, 2 и 3 ниже и длина файла синтаксические: им хватает
+того, что видит `syn`. Кандидату 4 нужен индекс всего workspace, его не
+закрывает ни Dylint, ни `syn`.
+
+Источники:
+- https://github.com/trailofbits/dylint
+- https://github.com/trailofbits/dylint/blob/master/CHANGELOG.md
+- https://github.com/trailofbits/dylint/tree/master/utils/testing
+- https://docs.rs/syn/latest/syn/
+- https://docs.rs/proc-macro2/latest/proc_macro2/struct.Span.html
+- https://lib.rs/crates/cargo-stern4rust
+- https://github.com/rust-marker/marker
+- https://ast-grep.github.io/reference/rule.html
+- https://doc.rust-lang.org/nightly/clippy/development/adding_lints.html
+- https://rustc-dev-guide.rust-lang.org/rustc-driver/external-rustc-drivers.html
+
 ## 1. `impl` сразу за своим типом
 
 - Правило: собственный `impl` типа стоит сразу после объявления типа, без

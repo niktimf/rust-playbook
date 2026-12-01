@@ -290,7 +290,8 @@ jitter для retry.
 или `try_join_all` над коллекцией futures, ограниченный параллелизм через
 `stream::iter(..).buffered(n)` или `buffer_unordered(n)`,
 `stream::try_unfold` для постраничной выдачи, методы
-`StreamExt`/`TryStreamExt`, `select` над набором futures.
+`StreamExt`/`TryStreamExt`, `for_each_concurrent(n, ..)` для побочных
+эффектов с пределом одновременности, `select` над набором futures.
 
 **Делай:** добавь `futures` (или `futures-util`, если нужны только
 комбинаторы) и возьми готовый комбинатор вместо ручного цикла, канала,

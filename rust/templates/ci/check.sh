@@ -1,8 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
-# Needs cargo-deny and cargo-machete:
+# Needs cargo-deny, cargo-machete and cargo-playbook:
 #     cargo install --locked cargo-deny cargo-machete
+#     cargo install --locked --git https://github.com/niktimf/cargo-playbook --tag v0.1.0
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --locked
@@ -11,14 +12,12 @@ cargo test --workspace --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 cargo deny --locked check
 cargo machete
-# Copy templates/ci/file-size.sh and item-order.sh to ci/. file-size.sh: no
-# source file over 250 code lines or with more than 5 items visible outside
-# it, tests and comments not counted. item-order.sh: a type or helper is
-# declared above its first use, an impl follows its type. The plugin hook
-# runs both without arguments, so a project changes a limit in the default
-# at the top of the script.
-bash ci/file-size.sh
-bash ci/item-order.sh
+# The shape of the files under src/: no file over 250 code lines or with
+# more than 5 items visible outside it, tests and comments not counted; a
+# type or helper declared above its first use, an impl right after its
+# type. A project changes a limit in [workspace.metadata.playbook] of the
+# root Cargo.toml; the plugin hook runs the same command.
+cargo playbook
 
 # A workspace with a functional core crate checks its dependency graph too
 # (templates/core-deny.toml):

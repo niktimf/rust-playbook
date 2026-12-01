@@ -9,7 +9,7 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
     `src/contracts.rs`, `src/advanced/` (`id.rs`, `checks/`, `events/`),
     `src/transaction.rs`, `src/stock.rs`, `src/sku.rs`. Модули-каталоги
     реэкспортируют элементы в `mod.rs`; каждый файл внутри отдаёт не больше
-    5 элементов (`ci/file-size.sh`).
+    5 элементов (`cargo playbook`).
   - rust-testing: integration tests одним бинарником `tests/it/main.rs`,
     модули `tests/it/account.rs`, `tests/it/stock.rs`, `tests/it/credits.rs`,
     `tests/it/orders.rs`, `tests/it/proofs.rs`, `tests/it/tags.rs`,

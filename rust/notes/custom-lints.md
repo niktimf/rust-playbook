@@ -88,6 +88,14 @@
 - https://doc.rust-lang.org/nightly/clippy/development/adding_lints.html
 - https://rustc-dev-guide.rust-lang.org/rustc-driver/external-rustc-drivers.html
 
+## cargo-playbook 0.1.0 (2026-12-02)
+
+Своя подкоманда на `syn` выпущена: проверяет длину файла и его API
+(кандидат 3), `impl` сразу за типом и тип или помощник выше первого
+использования (кандидаты 1 и 1a). Скрипты `templates/ci/` удалены. Не
+сделаны кандидаты 2 (публичные методы выше приватных) и 4 (`pub` без
+вызовов).
+
 ## cargo-stern4rust 0.26.0 (разбор 2026-12-02)
 
 Cargo-подкоманда на `syn` (MIT, 39 правил) с домашним стилем своего

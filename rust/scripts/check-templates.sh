@@ -13,14 +13,10 @@
 #   and core-deny.toml;
 # - reference/ffi, the crate with unsafe code, copies the lint tables with
 #   unsafe_code relaxed to deny and uses cbindgen.toml.
-# - ci/file-size.sh passes on reference/, rejects a file over the line limit
-#   and one over the API limit, also when that file is a mod.rs, accepts a
-#   mod.rs that only declares and re-exports, and accepts the files again
-#   with the `// file-size:` and `// file-api:` markers;
-# - ci/item-order.sh passes on reference/, rejects a type declared below its
-#   first use and an impl apart from its type, and accepts the file again
-#   with the `// item-order:` marker.
-# Needs cargo, jq and cargo-deny. Exits non-zero on the first mismatch report.
+# - cargo playbook passes on reference/ and rejects a type declared below
+#   its first use; its own tests cover the rest of its rules.
+# Needs cargo, jq, cargo-deny and cargo-playbook. Exits non-zero on the
+# first mismatch report.
 set -euo pipefail
 
 rust=$(cd "$(dirname "$0")/.." && pwd)
@@ -111,43 +107,8 @@ diff -u \
 diff -u "$rust/templates/cbindgen.toml" "$rust/reference/ffi/cbindgen.toml" \
     || status=1
 
-echo "== ci/file-size.sh"
-size_check="$rust/templates/ci/file-size.sh"
-bash "$size_check" 250 5 "$rust/reference" || status=1
-mkdir -p "$work/size/src"
-awk 'BEGIN { for (i = 0; i < 251; i++) printf "const C%d: u8 = 0;\n", i }' \
-    > "$work/size/src/long.rs"
-if bash "$size_check" 250 99 "$work/size" 2> /dev/null; then
-    echo "file-size.sh accepted a file of 251 code lines" >&2
-    status=1
-fi
-echo "// file-size: generated table" >> "$work/size/src/long.rs"
-awk 'BEGIN { for (i = 0; i < 6; i++) printf "pub(crate) fn f%d() {}\n", i }' \
-    > "$work/size/src/wide.rs"
-if bash "$size_check" 250 5 "$work/size" 2> /dev/null; then
-    echo "file-size.sh accepted a file with 6 visible items" >&2
-    status=1
-fi
-echo "// file-api: one function per operation" >> "$work/size/src/wide.rs"
-bash "$size_check" 250 5 "$work/size" || status=1
-mkdir -p "$work/module/src/grown"
-{
-    awk 'BEGIN { for (i = 0; i < 6; i++) printf "pub mod part%d;\n", i }'
-    awk 'BEGIN {
-        for (i = 0; i < 6; i++) printf "pub use part%d::P%d;\n", i, i
-    }'
-} > "$work/module/src/grown/mod.rs"
-bash "$size_check" 250 5 "$work/module" || status=1
-awk 'BEGIN { for (i = 0; i < 6; i++) printf "pub(crate) fn g%d() {}\n", i }' \
-    >> "$work/module/src/grown/mod.rs"
-if bash "$size_check" 250 5 "$work/module" 2> /dev/null; then
-    echo "file-size.sh accepted a mod.rs with 6 visible items" >&2
-    status=1
-fi
-
-echo "== ci/item-order.sh"
-order_check="$rust/templates/ci/item-order.sh"
-bash "$order_check" "$rust/reference" || status=1
+echo "== cargo playbook"
+cargo playbook --root "$rust/reference" > /dev/null || status=1
 mkdir -p "$work/order/src"
 cat > "$work/order/src/late.rs" <<'RUST'
 pub struct Invoice;
@@ -160,23 +121,10 @@ impl Invoice {
 
 pub struct TotalError;
 RUST
-cat > "$work/order/src/apart.rs" <<'RUST'
-pub struct Invoice;
-
-pub struct Line;
-
-impl Invoice {}
-RUST
-order_report=$(bash "$order_check" "$work/order" 2>&1 || true)
-for file in late apart; do
-    if grep -q "$file.rs" <<< "$order_report"; then
-        echo "// item-order: kept as written" >> "$work/order/src/$file.rs"
-    else
-        echo "item-order.sh accepted $file.rs" >&2
-        status=1
-    fi
-done
-bash "$order_check" "$work/order" || status=1
+if cargo playbook --root "$work/order" > /dev/null; then
+    echo "cargo playbook accepted a type declared below its first use" >&2
+    status=1
+fi
 
 if [ "$status" -eq 0 ]; then
     echo "templates: OK"

@@ -175,16 +175,14 @@ run "$(payload SubagentStop "$crate" writer true)"
 check "SubagentStop with stop_hook_active lets the subagent stop" \
     test "$rc" -eq 0 -a -z "$out"
 
-# A workspace with the scripts of templates/ci gets them checked too.
-mkdir -p "$crate/ci"
-cp "$repo/rust/templates/ci/item-order.sh" "$crate/ci/"
+# With cargo-playbook installed, the shape of the files is checked too.
 write_lib 'pub const fn answer() -> Answer {
     Answer(42)
 }
 
 pub struct Answer(pub u32);'
 run "$(payload Stop "$crate")"
-check "Stop runs ci/item-order.sh of the workspace" \
+check "Stop runs cargo playbook" \
     bash -c '[ "$1" -eq 2 ] &&
         grep -q "Answer is declared below its first use" <<< "$2"' \
     _ "$rc" "$err"
@@ -195,10 +193,9 @@ pub const fn answer() -> Answer {
     Answer(42)
 }'
 run "$(payload Stop "$crate")"
-check "Stop passes once ci/item-order.sh is satisfied" \
+check "Stop passes once cargo playbook is satisfied" \
     bash -c '[ "$1" -eq 0 ] && grep -q "check: passed" <<< "$2"' \
     _ "$rc" "$err"
-rm -r "$crate/ci"
 
 run "$(payload SessionStart "$foreign")" --inject-rules
 check "a workspace without the opt-in still gets the core rules" \

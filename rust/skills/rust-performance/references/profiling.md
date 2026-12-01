@@ -4,13 +4,15 @@
 неизвестного bottleneck ещё не проверен сравнительным прогоном этого skill.
 
 - **Дорога работа на CPU.** Что исследовать: горячие стеки, вызываемые
-  функции, долю исследуемого участка. Инструменты: perf, samply, flamegraph.
+  функции, долю исследуемого участка. Инструменты: samply (macOS и Linux),
+  perf (Linux), flamegraph.
 - **Высокая задержка при небольшом CPU time.** Что исследовать: ожидание I/O,
   locks, очередей и планировщика; связь с запросом. Метод: Off-CPU Analysis
   (Brendan Gregg).
 - **Горячие malloc/free или частые копирования.** Что исследовать: места
   выделений, число alloc/realloc, объём и время жизни памяти. Инструменты:
-  DHAT, heaptrack и другие heap profilers.
+  на Linux DHAT (Valgrind) и heaptrack; на macOS Instruments (Allocations)
+  или crate `dhat`, который работает на любой платформе внутри процесса.
 - **Нужно сравнить время готовой команды.** Что исследовать: полный сценарий
   CLI, одинаковые аргументы и режим cache. Инструмент: hyperfine.
 - **Нужно сравнить функцию.** Что исследовать: повторяемая работа и подготовка
@@ -37,7 +39,7 @@ CPU-профиль показывает выполнявшуюся работу.
 и входного файла заменяются на реальные. Сборка выполняется вне замера:
 
 ```sh
-CARGO_PROFILE_RELEASE_DEBUG=true cargo build --release --locked
+CARGO_PROFILE_RELEASE_DEBUG=line-tables-only cargo build --release --locked
 samply record ./target/release/my_app input.dat
 ```
 

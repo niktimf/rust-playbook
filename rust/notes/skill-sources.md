@@ -1038,3 +1038,19 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   второй клиент рядом с `reqwest` не добавляется.
   https://docs.rs/reqwest/0.13.5/reqwest/blocking/index.html
   https://docs.rs/ureq/3.5.2/ureq/
+
+## Пункт 9 спеки: проход по rust-performance (2026-12-01)
+
+- `profiling.md`: инструменты по платформе и пример сборки. dhat 0.3.3:
+  «This crate works on any platform, while DHAT only works on some
+  platforms (Linux, mostly)»; samply: «works on macOS, Linux, and
+  Windows». Пример собирал полную debug info, а текст советует
+  `line-tables-only` (вопрос 5 разбора Performance Book). Решение автора
+  2026-12-01.
+  https://docs.rs/dhat/0.3.3/dhat/
+  https://github.com/mstange/samply
+- `architecture-changes.md`, N+1: пример Diesel заменён на SQLx. SQLx FAQ,
+  «How can I do a SELECT ... WHERE foo IN (...) query?»: общего способа
+  привязать список нет, в PostgreSQL массив привязывается целиком и
+  пишется `= ANY($1)`. Решение автора 2026-12-01.
+  https://github.com/launchbadge/sqlx/blob/main/FAQ.md

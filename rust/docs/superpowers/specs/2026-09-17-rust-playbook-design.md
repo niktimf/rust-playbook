@@ -4333,10 +4333,22 @@ with-without` сам гоняет baseline без плагина и показы
    - вне темы: два ответа из трёх взяли для времени crate `time`, хотя
      карточка по умолчанию называет `chrono`; rust-dependency-selection
      в этих прогонах не загружался.
-   Следующие skills: rust-performance, rust-project-tooling и последним
-   rust-application-architecture (в нём ждут вопросы по телеметрии,
-   наблюдение о фоновых задачах, признак о `spawn_blocking` и вопрос о
-   `fetch_update`).
+   Проход по rust-performance (2026-12-01), черновой skill: списки
+   кандидатов уже привязаны к признакам профиля. Решения автора:
+   - `profiling.md`: пример сборки собирает `line-tables-only`, как
+     советует текст, а не полную debug info; heap-профайлеры по
+     платформе (на Linux DHAT и heaptrack, на macOS Instruments или crate
+     `dhat`), samply — macOS и Linux (вопрос 5 разбора Performance Book);
+   - `architecture-changes.md`, N+1: вместо `belonging_to` из Diesel —
+     `WHERE id = ANY($1)` с массивом в SQLx на PostgreSQL (SQLx FAQ).
+   Следующие skills: rust-project-tooling (в нём ждут `retries` с
+   `flaky-result` у nextest) и последним rust-application-architecture
+   (в нём ждут вопросы по телеметрии, наблюдение о фоновых задачах,
+   признаки о `spawn_blocking`, FC/IS и миграциях под ролью владельца и
+   вопрос о `fetch_update`). После них — признаки, которые разборы
+   пункта 8 нашли для уже пройденных skills: UUIDv7 и зона времени
+   (rust-dependency-selection), отказ управляемой зависимости и
+   «Логирование в тестах» (rust-testing).
 
 10. Порядок и размер файла (наблюдение автора 2026-11-21 на своём
     проекте, не разобрано). Агент написал структуру, после неё другой

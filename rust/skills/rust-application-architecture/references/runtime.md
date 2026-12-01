@@ -226,6 +226,19 @@ fn fill_missing(recorded: Vec<CheckResult>, deadline: Duration) -> Vec<CheckResu
 работы, затем отменяет или дожидается текущей и освобождает ресурсы в заданном
 порядке.
 
+Если задачу запускает каждый запрос (обработчик ответил `202 Accepted`, а
+работа идёт дальше), владелец — `tokio_util::task::TaskTracker` в
+состоянии приложения вместе с `CancellationToken`. Обработчик запускает
+задачу через `tracker.spawn(..)` и `JoinHandle` не хранит; задача сама
+логирует свою ошибку в конце тела и следит за токеном. Shutdown вызывает
+`token.cancel()` и `tracker.close()` и ждёт `tracker.wait()` с
+ограничением по времени. Если у приложения ещё нет graceful shutdown,
+`TaskTracker` всё равно заводи: shutdown добавит карточка «Graceful
+shutdown сервиса». Span задачи создавай без родителя
+(`info_span!(parent: None, ..)`) и связывай с запросом через
+`follows_from`: span-потомок не даст span-у запроса закрыться, пока идёт
+работа.
+
 **Не делай, когда:** задача структурно awaited в том же scope и её результат
 уже не может потеряться.
 

@@ -1069,3 +1069,35 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   версия nextest задаётся `nextest-version` (поддерживается с 0.9.55).
   Решение автора 2026-12-01.
   https://nexte.st/docs/configuration/minimum-versions/
+
+## Пункт 9 спеки: проход по rust-application-architecture (2026-12-01)
+
+- `boundaries.md`, «Functional core / imperative shell»: ненаблюдаемое
+  исключение «разделение только усложняет» заменено шагами решения.
+  Хориков, «Принципы юнит-тестирования», гл. 7: тестируемость домена,
+  простота контроллера и быстродействие конкурируют, разбиение решения
+  на мелкие шаги с CanExecute/Execute и доменными событиями — обычно
+  лучший компромисс (конспект `materials/khorikov-unit-testing.md`).
+  Жидков, «Разработка эргономичного кода»: ленивое значение (разбор
+  пункта 8). Решение автора 2026-12-01.
+- `boundaries.md`, «Решения, которые принимает проект», миграции под
+  ролью без прав владельца. Документация PostgreSQL, Privileges: «The
+  right to modify or destroy an object is inherent in being the object's
+  owner, and cannot be granted or revoked in itself»; Row Security
+  Policies: «Table owners normally bypass row security». Ангелакос,
+  «Антипаттерны PostgreSQL», гл. 8. Решение автора 2026-12-01; сама
+  рекомендация двух ролей ушла в кандидаты пункта 18.
+  https://www.postgresql.org/docs/current/ddl-priv.html
+  https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+- `runtime.md`, «Lifecycle фоновой задачи»: задача, которую запускает
+  каждый запрос. tokio-util 0.7.20, `TaskTracker`: «usually used together
+  with CancellationToken to implement graceful shutdown»; в отличие от
+  `JoinSet` не требует `&mut`, клонируется и сразу освобождает память
+  завершённой задачи. Span задачи без родителя и `follows_from` — тема 4
+  разбора телеметрии (tracing 0.1.44, tracing-subscriber 0.3.23).
+  Кейс `direct-export-span-link-plain` с грейдером `task-has-owner`:
+  до правки 0 из 9 ответов с владельцем; с фразой о `TaskTracker` 2 из 3,
+  но span-потомок в 2 из 3; с обеими фразами 3 из 3 по всем грейдерам
+  (`rust/evals/results/2026-12-01-export-span-link-plain-tracker/` и
+  `-tracker-span/`). Решение автора 2026-12-01.
+  https://docs.rs/tokio-util/0.7.20/tokio_util/task/task_tracker/struct.TaskTracker.html

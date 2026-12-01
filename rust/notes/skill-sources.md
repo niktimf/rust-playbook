@@ -904,3 +904,27 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   2026-12-01.
   https://docs.rs/parking_lot/0.13.0/parking_lot/type.Mutex.html
   https://marabos.nl/atomics/basics.html#lock-poisoning
+- `preferred-crates.md`, шапка, «Argon2 и jsonwebtoken» и «Rand»:
+  устаревший API. password-hash 0.6.1 без `SaltString` (есть
+  `generate_salt`); argon2 0.6.0, `PasswordHasher::hash_password(&self,
+  password: &[u8])` при feature `getrandom` (по умолчанию) генерирует соль,
+  `hash_password_with_salt` принимает свою; rand 0.10.4 без `OsRng`,
+  системный источник — `SysRng` (`TryRng`, `try_fill_bytes`), методы вроде
+  `random_range` в трейте `RngExt`. Пример с `Params::new(65_536, 3, 4,
+  Some(32))`, `hash_password`, `verify_password`, `SysRng` и
+  `StdRng::seed_from_u64` собран и запущен (2026-12-01). Решение автора
+  2026-12-01.
+  https://docs.rs/argon2/0.6.0/argon2/struct.Argon2.html
+  https://docs.rs/password-hash/0.6.1/password_hash/
+  https://docs.rs/rand/0.10.4/rand/rngs/struct.SysRng.html
+  https://docs.rs/rand/0.10.4/rand/trait.RngExt.html
+- `preferred-crates.md`, «Reqwest»: блокирующий клиент для синхронного
+  приложения. reqwest 0.13.5, `reqwest::blocking`: «must not be executed
+  within an async runtime, or it will panic when attempting to block»;
+  tokio и hyper остаются в графе зависимостей и с feature `blocking`.
+  ureq 3.5.2: чистый Rust, блокирующий I/O ради простого API и минимума
+  зависимостей, `unsafe` запрещён, TLS через rustls или native-tls.
+  Решение автора 2026-12-01: `ureq` для синхронного приложения без tokio,
+  второй клиент рядом с `reqwest` не добавляется.
+  https://docs.rs/reqwest/0.13.5/reqwest/blocking/index.html
+  https://docs.rs/ureq/3.5.2/ureq/

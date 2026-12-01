@@ -1129,3 +1129,10 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
   стабильны с 1.95.0. Разбор Rust Atomics and Locks: 6 из 6 ответов взяли
   `fetch_update`. Решение автора 2026-12-01 (вопрос 1 разбора закрыт).
   https://doc.rust-lang.org/std/sync/atomic/struct.Atomic.html#method.try_update
+- Ядро, первый пункт: functional core — отдельный крейт `domain`.
+  Карточка «Границы крейтов» требует крейт, но
+  rust-application-architecture в кейсе `direct-library-domain` не
+  загружался; отсылка из «Как работать» rust-domain-modeling тоже не
+  помогла (0 из 3). С фразой в ядре крейт `domain` в 3 из 3
+  (`rust/evals/results/2026-12-01-library-domain-core/`). Решение автора
+  2026-12-01.

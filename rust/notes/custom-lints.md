@@ -88,6 +88,48 @@
 - https://doc.rust-lang.org/nightly/clippy/development/adding_lints.html
 - https://rustc-dev-guide.rust-lang.org/rustc-driver/external-rustc-drivers.html
 
+## cargo-stern4rust 0.26.0 (разбор 2026-12-02)
+
+Cargo-подкоманда на `syn` (MIT, 39 правил) с домашним стилем своего
+автора. Правила включаются и выключаются (`--rule`, `--skip`), числом
+настраиваются только лимиты файлов и подпапок в каталоге. Есть отчёт в
+JSON, `--baseline` для старых нарушений, `--fix` для порядка в тестах и
+`--rules` с примером «плохо / хорошо» на каждое правило. На
+`rust/reference/` (59 файлов) — 375 нарушений по 19 правилам.
+
+- Совпадает с решениями playbook или уже закрыто lint-ами:
+  `implemented-in-one-file` (`multiple_inherent_impl`), `injected-time`
+  (`disallowed-methods` в `core-clippy.toml`), `timeless-tests` (тест без
+  часов и `sleep`), `typed-errors`, `records-and-objects`
+  (`partial_pub_fields`), `imported-paths` (частично
+  `unused_qualifications`), `ordered-imports` (rustfmt),
+  `arrange-act-assert` (один act), `tests-layout` (одна точка входа
+  тестов). `tested-public-api` близок к кандидату 4 ниже: публичный
+  элемент без вызова из тестов.
+- Противоречит решениям playbook: `public-or-private` (у нас
+  `pub(crate)` обязателен через `unreachable_pub`), `test-naming` (у нас
+  без имени функции), `test-free-source`, `test-file-name-postfix` и
+  `paired-test-file` (у нас тесты в `#[cfg(test)]` и `tests/it/`),
+  `ordered-impl-functions` (у нас методы в осмысленном порядке, у него
+  по алфавиту), `module-registry` (у нас код модуля с подмодулями лежит
+  в `mod.rs`), `leading-constants` и `shared-constants` (у нас константа
+  внутри функции или `impl`), `single-implemented-type`,
+  `named-subject`, `owned-functions` и `record-home` (один тип на файл;
+  у нас связанные типы в одном файле допустимы).
+- Наших правил в нём нет: длина файла в строках кода, лимит API файла,
+  `impl` сразу за типом, тип и помощник выше первого использования,
+  публичные методы выше приватных без алфавитного порядка.
+
+Вывод: целиком не подходит, а наших правил в нём нет, поэтому
+библиотека пишется своя на `syn`. Из него стоит взять устройство CLI
+(JSON-отчёт, baseline, список правил с примерами) и кандидатов для
+пункта 19: `tested-public-api`, `timeless-tests`, `arrange-act-assert`,
+`workspace-dependencies`, `distinct-dev-dependencies`.
+
+Источники:
+- https://crates.io/crates/cargo-stern4rust
+- https://github.com/umbgtt10/stern4rust
+
 ## 1. `impl` сразу за своим типом
 
 - Правило: собственный `impl` типа стоит сразу после объявления типа, без

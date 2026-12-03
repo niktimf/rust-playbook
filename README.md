@@ -109,6 +109,25 @@ bash claude-code/render-agents.sh
 bash codex/install-agents.sh
 ```
 
+`rust-dependency-scout` берёт факты о crate из сети: `cargo info`,
+`cargo search`, docs.rs и crates.io. Если эти команды не разрешены
+заранее, Claude Code спрашивает подтверждение на каждую, а в `claude -p`
+отказывает, и скаут остаётся без проверенных фактов; непроверенную замену
+роль не предлагает. Разрешения для `settings.json`:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(cargo info:*)",
+      "Bash(cargo search:*)",
+      "WebFetch(domain:docs.rs)",
+      "WebFetch(domain:crates.io)"
+    ]
+  }
+}
+```
+
 ## Hooks
 
 Перед тем как агент или субагент закончит работу, hook запускает

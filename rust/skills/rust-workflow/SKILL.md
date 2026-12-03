@@ -68,7 +68,9 @@ description: Use when starting a new Rust project, crate, binary, or service, ad
 Замечания `rust-reviewer` уровня `blocking` возвращай
 `rust-implementer`. Замену из отчёта `rust-dependency-scout` тоже
 возвращай `rust-implementer`. Если замена добавляет crate, которого нет в
-утверждённом проекте, сначала покажи её автору.
+утверждённом проекте, сначала покажи её автору. Пробел без замены (свой
+код не покрывает случай стандарта, протокола или crate) покажи автору в
+итоге задачи; `rust-implementer` исправляет его после решения автора.
 
 ## Проверка репозитория
 

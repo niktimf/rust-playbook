@@ -10,7 +10,8 @@ functional core / imperative shell, ФП-стиль, фиксированный 
 и черновик `rust-performance`,
 always-on правила, toolchain templates с самопроверкой, hooks с проверками
 перед завершением работы агента и компилируемый reference-крейт.
-Агенты `rust-implementer` и `rust-reviewer` и eval-наборы обоих клиентов
+Роли `rust-architect`, `rust-critic`, `rust-implementer` и `rust-reviewer`
+ведут работу от проекта до ревью, а eval-наборы обоих клиентов
 проверяют, что правила доходят до субагентов. Дизайн,
 дорожная карта и открытые вопросы — в
 [спеке](rust/docs/superpowers/specs/2026-09-17-rust-playbook-design.md).
@@ -96,7 +97,8 @@ Always-on ядро `rust/rules/rust.md` оба клиента получают �
 сессии может попасть в контекст дважды, поэтому его лучше удалить:
 `rm ~/.claude/rules/rust-playbook.md`.
 
-Декларации `rust-implementer` и `rust-reviewer` находятся в `rust/agents/`.
+Декларации ролей `rust-architect`, `rust-critic`, `rust-implementer` и
+`rust-reviewer` находятся в `rust/agents/`.
 После изменения деклараций обнови формы агентов Claude Code и роли Codex.
 Перегенерируй роли Codex также при переносе каталога skills: в ролях записаны
 абсолютные пути.

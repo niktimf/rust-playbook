@@ -9,6 +9,8 @@
   "skills": "./rust/skills/",
   "hooks": "./claude-code/hooks.json",
   "agents": [
+    "./claude-code/agents/rust-architect.md",
+    "./claude-code/agents/rust-critic.md",
     "./claude-code/agents/rust-implementer.md",
     "./claude-code/agents/rust-reviewer.md"
   ]

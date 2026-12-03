@@ -1,6 +1,6 @@
 ---
 name: rust-dependency-scout
-description: Use to choose or check crates for a Rust design, or to find Rust code that repeats std or an existing crate in a diff or a whole repository, as a step of the rust-workflow skill. Read-only.
+description: Use to choose or check crates for a Rust design, or to find Rust code in a diff that repeats std or an existing crate, as a step of the rust-workflow skill. Read-only.
 skills:
   - rust-dependency-selection
 readOnly: true
@@ -33,14 +33,13 @@ readOnly: true
 
 ## Код
 
-Задача приходит с diff или с просьбой проверить весь репозиторий. Сначала
-прочитай `Cargo.toml` всех крейтов: какие crate и features уже
-подключены. По каждому подключённому crate и его features выпиши, что
-он даёт из того, что проект мог написать сам: типы, функции, трейты.
-Этот список проверь по коду так же, как std. Затем прочитай целиком
-каждый `.rs` из diff или, при проверке репозитория, каждый `.rs` вне
-`target/`: место может быть в любом модуле, и при выборочном чтении его
-не найти. Ищи код, который повторяет:
+Задача приходит с diff. Сначала прочитай `Cargo.toml` всех крейтов:
+какие crate и features уже подключены. По каждому подключённому crate и
+его features, а также по crate из `Cargo.lock`, подключённым
+транзитивно, выпиши, что он даёт из того, что проект мог написать сам:
+типы, функции, трейты. Этот список проверь по коду так же, как std.
+Затем прочитай целиком каждый `.rs` из diff. Ищи код, который
+повторяет:
 
 - функцию или тип std;
 - crate или feature, которые уже подключены, но код их не использует;

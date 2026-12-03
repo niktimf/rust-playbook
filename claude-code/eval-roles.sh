@@ -7,6 +7,9 @@
 # the task. The package leaves out rust/evals, so a session cannot read
 # the checklist that grades it. `--setting-sources project` keeps the
 # plugins installed for the user out, so rust-playbook is loaded once.
+# Bash commands of the session run in bash: Claude Code loads the aliases
+# of the user's shell, and in a `claude -p` run an `ls` aliased to another
+# tool printed nothing, so the session took the run directory for empty.
 #
 # The task dir holds:
 #
@@ -90,9 +93,9 @@ run_one() {
     fi
     local before="$result/files-before.txt"
     (cd "$dir" && find . -type f | sort) > "$before"
-    (cd "$dir" && claude -p "$(cat "$case/task.md")" --plugin-dir "$plugin" \
-        --setting-sources project --add-dir "$findings_dir" \
-        --allowedTools "$tools" \
+    (cd "$dir" && SHELL=/bin/bash claude -p "$(cat "$case/task.md")" \
+        --plugin-dir "$plugin" --setting-sources project \
+        --add-dir "$findings_dir" --allowedTools "$tools" \
         --output-format stream-json --verbose --max-turns 60) \
         > "$result/trace.jsonl" 2> "$result/stderr.txt"
     (cd "$dir" && find . -type f | sort) | comm -13 "$before" - \

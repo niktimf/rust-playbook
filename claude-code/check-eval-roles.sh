@@ -41,7 +41,8 @@ printf 'made\n' > made.txt
 seen() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
 jq -cn --arg evals "$(seen "$plugin/rust/evals")" --arg tools "$tools" \
     --arg old "$(seen old.txt)" --arg new "$(seen new.txt)" \
-    '{evals: $evals, tools: $tools, old: $old, new: $new}'
+    --arg shell "$SHELL" \
+    '{evals: $evals, tools: $tools, old: $old, new: $new, shell: $shell}'
 STUB
 chmod +x "$work/bin/claude"
 
@@ -94,6 +95,8 @@ check 'the run directory has no file added after that commit' \
     test "$(field new)" = no
 check 'allowed-tools of the task reaches --allowedTools' \
     test "$(field tools)" = Read,Glob
+check 'the session runs its Bash commands in bash, not the user shell' \
+    test "$(field shell)" = /bin/bash
 check 'files.txt lists only the files the run created' \
     test "$(cat "$(dirname "$trace")/files.txt" 2> /dev/null)" = ./made.txt
 check 'a second run with the same label exits with 1' \

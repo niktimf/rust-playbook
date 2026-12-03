@@ -416,6 +416,37 @@ check "UserPromptExpansion prints nothing" allowed
 run_gate "$(gate_payload gate-3 Write "$(write_of "$crate/src/lib.rs")")"
 check "a skill typed as a slash command unlocks writing Rust" allowed
 
+# A fork inherits the context of the main session with its skills.
+run_gate "$(gate_payload gate-1 Write "$(write_of "$crate/src/lib.rs")" \
+    fork-1 fork)"
+check "a fork writes Rust once the main session has a topic skill" allowed
+
+run_gate "$(gate_payload gate-5 Write "$(write_of "$crate/src/lib.rs")" \
+    fork-2 fork)"
+check "a fork of a session without a topic skill is denied" denied
+
+# The gate cannot tell whether an agent of the user or of another plugin
+# can load a skill or has one preloaded, so it does not judge such agents.
+run_gate "$(gate_payload gate-5 Write "$(write_of "$crate/src/lib.rs")" \
+    custom-1 team:rust-writer)"
+check "an agent the gate cannot judge writes Rust" allowed
+
+mkdir -p "$work/readonly-data/stamps"
+chmod 555 "$work/readonly-data/stamps"
+out=$(gate_payload gate-6 Write "$(write_of "$crate/src/lib.rs")" \
+    | RUST_PLAYBOOK_HOOK_DATA="$work/readonly-data" bash "$gate" \
+        2> "$work/err")
+rc=$?
+check "the gate lets writes through when it cannot record a skill" allowed
+chmod 755 "$work/readonly-data/stamps"
+
+mkdir -p "$work/broken/claude-code"
+cp "$gate" "$work/broken/claude-code/skill-gate.sh"
+out=$(gate_payload gate-6 Write "$(write_of "$crate/src/lib.rs")" \
+    | bash "$work/broken/claude-code/skill-gate.sh" 2> "$work/err")
+rc=$?
+check "the gate lets writes through when the plugin has no skills" allowed
+
 check_claude_gate() {
     local config="$repo/claude-code/hooks.json" command result
     jq -e '.hooks.PreToolUse[]

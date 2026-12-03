@@ -13,14 +13,24 @@
 # command) record that a topic skill was loaded: a stamp per session and
 # per subagent, next to the stamps of rust-hook.sh.
 #
-# Roles of the plugin (agent_type rust-playbook:*) get their skills
-# preloaded from the frontmatter and write without a stamp. The gate does
-# not see files written through the shell. It runs no cargo and no code of
-# the project, so it needs no opt-in. Codex has no such gate: its
-# PreToolUse input names neither the role nor a loaded skill.
+# The gate judges the main session, forks and the built-in subagents that
+# can call Skill (general-purpose, claude). A fork inherits the context of
+# the main session, so the stamp of the main session counts for it. Roles
+# of the plugin (agent_type rust-playbook:*) get their skills preloaded
+# from the frontmatter and write without a stamp. Any other agent, of the
+# user or of another plugin, may lack the Skill tool or preload the skills
+# itself, which no hook sees; the gate lets it write rather than deny it
+# for good.
+#
+# The gate does not see files written through the shell or MCP tools. It
+# runs no cargo and no code of the project, so it needs no opt-in. When it
+# cannot record a stamp or finds no skills of the plugin, it lets writes
+# through. Codex has no such gate: its PreToolUse input names neither the
+# role nor a loaded skill.
 set -uo pipefail
 
 plugin_root=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd) || exit 0
+[ -d "$plugin_root/rust/skills" ] || exit 0
 command -v jq > /dev/null 2>&1 || exit 0
 
 input=$(cat)
@@ -38,9 +48,11 @@ sanitize() {
 data=${RUST_PLAYBOOK_HOOK_DATA:-${XDG_STATE_HOME:-$HOME/.local/state}/rust-playbook}
 stamps="$data/stamps"
 mkdir -p "$stamps" 2> /dev/null || exit 0
+[ -w "$stamps" ] || exit 0
 session=$(sanitize "${session:-none}")
 agent=$(sanitize "${agent:-main}")
 skill_flag="$stamps/$session.skill.$agent"
+main_flag="$stamps/$session.skill.main"
 
 # topic_skill NAME: a rust-* skill of this plugin other than rust-workflow.
 topic_skill() {
@@ -84,7 +96,9 @@ case "$path" in
     *) exit 0 ;;
 esac
 case "$agent_type" in
-    rust-playbook:*) exit 0 ;;
+    '' | general-purpose | claude) ;;
+    fork) [ -e "$main_flag" ] && exit 0 ;;
+    *) exit 0 ;;
 esac
 [ -e "$skill_flag" ] && exit 0
 in_cargo_project "$path" || exit 0

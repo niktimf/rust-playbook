@@ -327,6 +327,95 @@ check "Stop checks the workspace that appeared during the session" \
     bash -c '[ "$1" -eq 2 ] && grep -q "needless_return" <<< "$2"' \
     _ "$rc" "$err"
 
+# The skill gate of Claude Code: a .rs write in a Cargo project waits for
+# a topic skill of rust-playbook in the same context.
+gate="$repo/claude-code/skill-gate.sh"
+
+# gate_payload SESSION TOOL INPUT_JSON [AGENT_ID] [AGENT_TYPE]
+gate_payload() {
+    jq -n --arg session "$1" --arg tool "$2" --argjson input "$3" \
+        --arg agent "${4:-}" --arg type "${5:-}" '
+        {hook_event_name: "PreToolUse", cwd: "/", session_id: $session,
+         tool_name: $tool, tool_input: $input}
+        + (if $agent == "" then {} else {agent_id: $agent} end)
+        + (if $type == "" then {} else {agent_type: $type} end)'
+}
+write_of() {
+    jq -n --arg path "$1" '{file_path: $path, content: "pub fn f() {}"}'
+}
+skill_of() {
+    jq -n --arg skill "$1" '{skill: $skill}'
+}
+run_gate() {
+    out=$(printf '%s' "$1" | bash "$gate" 2> "$work/err")
+    rc=$?
+    err=$(cat "$work/err")
+}
+denied() {
+    [ "$rc" -eq 0 ] && jq -e '.hookSpecificOutput
+        | .hookEventName == "PreToolUse"
+            and .permissionDecision == "deny"
+            and (.permissionDecisionReason
+                 | contains("rust-playbook:rust-implementer"))' \
+        <<< "$out" > /dev/null
+}
+allowed() {
+    [ "$rc" -eq 0 ] && [ -z "$out" ]
+}
+
+run_gate "$(gate_payload gate-1 Write "$(write_of "$crate/src/lib.rs")")"
+check "the gate denies a .rs write in a Cargo project before any skill" denied
+
+run_gate "$(gate_payload gate-1 Edit "$(write_of "$crate/src/lib.rs")")"
+check "the gate denies an Edit of a .rs file the same way" denied
+
+run_gate "$(gate_payload gate-1 Write "$(write_of "$crate/README.md")")"
+check "the gate lets a file that is not Rust through" allowed
+
+run_gate "$(gate_payload gate-1 Write "$(write_of "$plain/scratch.rs")")"
+check "the gate lets a .rs file outside a Cargo project through" allowed
+
+run_gate "$(gate_payload gate-1 Write \
+    "$(write_of "$crate/src/new dir/deep/mod.rs")")"
+check "a .rs file in a missing directory of a Cargo project is denied" denied
+
+for skill in rust-playbook:rust-workflow rust-playbook:rust-foo \
+    superpowers:brainstorming; do
+    run_gate "$(gate_payload gate-1 Skill "$(skill_of "$skill")")"
+    check "the gate lets the Skill call $skill through" allowed
+    run_gate "$(gate_payload gate-1 Write "$(write_of "$crate/src/lib.rs")")"
+    check "$skill does not unlock writing Rust" denied
+done
+
+run_gate "$(gate_payload gate-1 Skill \
+    "$(skill_of rust-playbook:rust-code-style)")"
+check "the gate lets the Skill call of a topic skill through" allowed
+run_gate "$(gate_payload gate-1 Write "$(write_of "$crate/src/lib.rs")")"
+check "a topic skill unlocks writing Rust in the same context" allowed
+
+run_gate "$(gate_payload gate-2 Skill "$(skill_of rust-testing)")"
+run_gate "$(gate_payload gate-2 Write "$(write_of "$crate/src/lib.rs")")"
+check "a topic skill named without the plugin prefix also counts" allowed
+
+run_gate "$(gate_payload gate-1 Write "$(write_of "$crate/src/lib.rs")" \
+    helper general-purpose)"
+check "a skill of the main session does not unlock a subagent" denied
+
+run_gate "$(gate_payload gate-1 Write "$(write_of "$crate/src/lib.rs")" \
+    impl rust-playbook:rust-implementer)"
+check "a rust-playbook role writes Rust without loading a skill" allowed
+
+run_gate "$(gate_payload gate-3 Write "$(write_of "$crate/src/lib.rs")")"
+check "a skill of one session does not unlock another" denied
+
+run_gate "$(jq -n '{hook_event_name: "UserPromptExpansion",
+    session_id: "gate-3", expansion_type: "slash_command",
+    command_name: "rust-playbook:rust-testing", command_source: "plugin",
+    prompt: "/rust-playbook:rust-testing"}')"
+check "UserPromptExpansion prints nothing" allowed
+run_gate "$(gate_payload gate-3 Write "$(write_of "$crate/src/lib.rs")")"
+check "a skill typed as a slash command unlocks writing Rust" allowed
+
 if [ "$failures" -eq 0 ]; then
     echo "hooks: OK"
     exit 0

@@ -4,11 +4,20 @@
 #
 # Each run starts `claude -p` with a package of the plugin built from this
 # repository, in a fresh temporary directory that holds only the files of
-# the task (`scripts/`). The package leaves out rust/evals, so a session
-# cannot read the checklist that grades it. `--setting-sources project`
-# keeps the plugins installed for the user out, so rust-playbook is loaded
-# once. The runs go in parallel and write
-# rust/evals/results/<date>-roles-<task>/run-<i>/:
+# the task. The package leaves out rust/evals, so a session cannot read
+# the checklist that grades it. `--setting-sources project` keeps the
+# plugins installed for the user out, so rust-playbook is loaded once.
+#
+# The task dir holds:
+#
+#   task.md        the prompt (required)
+#   scripts/       copied into the run directory
+#   repo           one line `<path> <commit>`: the files of that commit of
+#                  a git repository go to the root of the run directory
+#   allowed-tools  one line for --allowedTools instead of the default
+#
+# The runs go in parallel and write
+# ${ROLES_RESULTS:-rust/evals/results}/<date>-roles-<task>[-<label>]/run-<i>/:
 #
 #   trace.jsonl  the session as stream-json, subagents included
 #   files.txt    every file the run created
@@ -19,22 +28,42 @@
 # copies it to findings-before.md first; if a run rewrote the file instead
 # of appending, the lost lines are put back and the script exits with 1.
 #
-# Usage: bash claude-code/eval-roles.sh <task dir> [--runs N]
-# The task dir holds task.md (the prompt) and optionally scripts/.
+# A result directory that already exists is not overwritten: the script
+# exits with 1 before any run. A label tells apart runs of one day.
+#
+# Usage: bash claude-code/eval-roles.sh <task dir> [--runs N] [--label NAME]
 set -uo pipefail
 
+usage='usage: eval-roles.sh <task dir> [--runs N] [--label NAME]'
 repo=$(cd "$(dirname "$0")/.." && pwd)
-case=${1:?usage: eval-roles.sh <task dir> [--runs N]}
+case=${1:?$usage}
 case=$(cd "$case" && pwd) || exit 1
+shift
 runs=3
-if [ "${2:-}" = "--runs" ]; then
-    runs=${3:?--runs needs a number}
+label=''
+while [ $# -gt 0 ]; do
+    case $1 in
+        --runs) runs=${2:?--runs needs a number} ;;
+        --label) label=${2:?--label needs a name} ;;
+        *) echo "$usage" >&2; exit 1 ;;
+    esac
+    shift 2
+done
+
+tools='Read,Write,Edit,Glob,Grep,Skill,Agent'
+if [ -f "$case/allowed-tools" ]; then
+    tools=$(head -n 1 "$case/allowed-tools")
 fi
 
 findings_dir="$HOME/.local/state/rust-playbook"
 findings="$findings_dir/playbook-findings.md"
 mkdir -p "$findings_dir"
-out="$repo/rust/evals/results/$(date +%F)-roles-$(basename "$case")"
+name="$(date +%F)-roles-$(basename "$case")${label:+-$label}"
+out="${ROLES_RESULTS:-$repo/rust/evals/results}/$name"
+if [ -e "$out" ]; then
+    echo "results already exist: $out" >&2
+    exit 1
+fi
 mkdir -p "$out"
 touch "$findings"
 cp "$findings" "$out/findings-before.md"
@@ -54,13 +83,21 @@ run_one() {
     if [ -d "$case/scripts" ]; then
         cp -R "$case/scripts" "$dir/scripts"
     fi
+    if [ -f "$case/repo" ]; then
+        local source commit
+        read -r source commit < "$case/repo"
+        git -C "$source" archive "$commit" | tar -x -C "$dir" || return 1
+    fi
+    local before="$result/files-before.txt"
+    (cd "$dir" && find . -type f | sort) > "$before"
     (cd "$dir" && claude -p "$(cat "$case/task.md")" --plugin-dir "$plugin" \
         --setting-sources project --add-dir "$findings_dir" \
-        --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Agent" \
+        --allowedTools "$tools" \
         --output-format stream-json --verbose --max-turns 60) \
         > "$result/trace.jsonl" 2> "$result/stderr.txt"
-    (cd "$dir" && find . -type f -not -path './scripts/*' | sort) \
+    (cd "$dir" && find . -type f | sort) | comm -13 "$before" - \
         > "$result/files.txt"
+    rm -f -- "$before"
     for sub in docs openspec; do
         if [ -d "$dir/$sub" ]; then
             cp -R "$dir/$sub" "$result/$sub"

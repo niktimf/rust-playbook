@@ -95,6 +95,8 @@ bash rust/scripts/check-hooks.sh
 bash rust/scripts/check-skills.sh
 # после правок rust/agents/ обнови файлы, которые загружает Claude Code
 bash claude-code/render-agents.sh
+# после правок claude-code/eval-roles.sh
+bash claude-code/check-eval-roles.sh
 
 # манифест, hooks и skills со стороны Codex
 bash codex/check-plugin.sh
@@ -138,6 +140,15 @@ bash claude-code/check-eval-probes.sh <case> <dir>
 `~/.rustup`, сеть закрыта): eval меряет форму кода, а не то, что он
 собирается. Правила, которым нужна сборка или новая зависимость, так не
 проверить (спека, §7).
+
+Роли меряются отдельно, `claude-code/eval-roles.sh`: `claude plugin
+eval` не запускает cargo, а ролям нужна обычная сессия. Каталог задачи
+содержит `task.md` и по желанию `scripts/`, `repo` (`<путь> <коммит>`
+репозитория, который копируется в каталог прогона) и `allowed-tools`.
+Прогоны идут параллельно в `claude -p` с собранным пакетом плагина,
+результаты пишутся в `rust/evals/results/<дата>-roles-<задача>[-<метка>]/`.
+Задачи на закрытых проектах автора лежат в `rust/evals/roles/local/`:
+каталог исключён через `.git/info/exclude`, в git его не добавлять.
 
 Для unsafe-кейсов есть отдельный запуск на Codex:
 

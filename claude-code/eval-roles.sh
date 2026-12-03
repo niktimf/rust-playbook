@@ -16,7 +16,10 @@
 #   task.md        the prompt (required)
 #   scripts/       copied into the run directory
 #   repo           one line `<path> <commit>`: the files of that commit of
-#                  a git repository go to the root of the run directory
+#                  a git repository go to the root of the run directory;
+#                  a relative path is taken from the current directory.
+#                  A commit the repository lacks stops the script with 1
+#                  before any run
 #   allowed-tools  one line for --allowedTools instead of the default
 #
 # The runs go in parallel and write
@@ -63,6 +66,14 @@ findings="$findings_dir/playbook-findings.md"
 mkdir -p "$findings_dir"
 name="$(date +%F)-roles-$(basename "$case")${label:+-$label}"
 out="${ROLES_RESULTS:-$repo/rust/evals/results}/$name"
+if [ -f "$case/repo" ]; then
+    read -r source commit < "$case/repo"
+    if ! git -C "$source" rev-parse --verify --quiet "$commit^{commit}" \
+        > /dev/null; then
+        echo "no commit $commit in $source" >&2
+        exit 1
+    fi
+fi
 if [ -e "$out" ]; then
     echo "results already exist: $out" >&2
     exit 1
@@ -109,12 +120,16 @@ run_one() {
     printf '%s\n' "$dir" > "$result/workdir.txt"
 }
 
+status=0
+pids=()
 for i in $(seq 1 "$runs"); do
     run_one "$i" &
+    pids+=("$!")
 done
-wait
+for pid in "${pids[@]}"; do
+    wait "$pid" || status=1
+done
 
-status=0
 before="$out/findings-before.md"
 if ! head -c "$(wc -c < "$before")" "$findings" | cmp -s - "$before"; then
     echo "a run rewrote $findings; its lines before the runs are restored" >&2
@@ -128,6 +143,10 @@ fi
 # /private/var, so the unique name of the directory is what matches.
 for i in $(seq 1 "$runs"); do
     result="$out/run-$i"
+    if [ ! -f "$result/workdir.txt" ]; then
+        echo "run $i did not start; see $result" >&2
+        continue
+    fi
     grep -F "$(basename "$(cat "$result/workdir.txt")")" "$findings" \
         > "$result/findings.md"
 done

@@ -106,4 +106,19 @@ check 'a run that rewrites the findings file exits with 1' \
 check 'the lines that were in the findings file before are restored' \
     grep -qxF -- '- before 2' "$findings"
 
+# A task whose repo file names a commit the source repository lacks.
+broken="$work/broken"
+mkdir -p "$broken"
+printf 'task\n' > "$broken/task.md"
+printf '%s %s\n' "$source" 0000000000000000000000000000000000000000 \
+    > "$broken/repo"
+broken_exit=$(env HOME="$work/home" PATH="$work/bin:$PATH" \
+    ROLES_RESULTS="$work/results" \
+    bash "$repo/claude-code/eval-roles.sh" "$broken" --runs 1 \
+    > /dev/null 2>&1; echo $?)
+check 'a repo file with a missing commit exits with 1' \
+    test "$broken_exit" = 1
+check 'a repo file with a missing commit leaves no result directory' \
+    test ! -e "$work/results/$day-roles-broken"
+
 exit "$status"

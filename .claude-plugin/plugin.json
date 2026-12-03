@@ -11,6 +11,7 @@
   "agents": [
     "./claude-code/agents/rust-architect.md",
     "./claude-code/agents/rust-critic.md",
+    "./claude-code/agents/rust-dependency-scout.md",
     "./claude-code/agents/rust-implementer.md",
     "./claude-code/agents/rust-reviewer.md"
   ]

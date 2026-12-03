@@ -2,16 +2,22 @@
 # Measures the roles of rust-playbook on one task outside `claude plugin
 # eval`: its sandbox cannot run cargo, and the roles need a real session.
 #
-# Each run starts `claude -p` with the plugin of this repository in a fresh
-# temporary directory that holds only the files of the task (`scripts/`).
-# `--setting-sources project` keeps the plugins installed for the user out,
-# so rust-playbook is loaded once, from this repository. The runs go in
-# parallel and write rust/evals/results/<date>-roles-<task>/run-<i>/:
+# Each run starts `claude -p` with a package of the plugin built from this
+# repository, in a fresh temporary directory that holds only the files of
+# the task (`scripts/`). The package leaves out rust/evals, so a session
+# cannot read the checklist that grades it. `--setting-sources project`
+# keeps the plugins installed for the user out, so rust-playbook is loaded
+# once. The runs go in parallel and write
+# rust/evals/results/<date>-roles-<task>/run-<i>/:
 #
 #   trace.jsonl  the session as stream-json, subagents included
 #   files.txt    every file the run created
 #   docs/, openspec/  copies of the design the run wrote, if any
 #   findings.md  lines the run added to the local file of playbook findings
+#
+# The runs write to the author's real file of playbook findings. The script
+# copies it to findings-before.md first; if a run rewrote the file instead
+# of appending, the lost lines are put back and the script exits with 1.
 #
 # Usage: bash claude-code/eval-roles.sh <task dir> [--runs N]
 # The task dir holds task.md (the prompt) and optionally scripts/.
@@ -30,6 +36,13 @@ findings="$findings_dir/playbook-findings.md"
 mkdir -p "$findings_dir"
 out="$repo/rust/evals/results/$(date +%F)-roles-$(basename "$case")"
 mkdir -p "$out"
+touch "$findings"
+cp "$findings" "$out/findings-before.md"
+
+package=$(mktemp -d) || exit 1
+trap 'rm -rf -- "$package"' EXIT
+plugin="$package/rust-playbook"
+bash "$repo/rust/scripts/package-plugin.sh" claude-code "$plugin" || exit 1
 
 # run_one I: one session in its own directory; writes run-I/.
 run_one() {
@@ -41,7 +54,7 @@ run_one() {
     if [ -d "$case/scripts" ]; then
         cp -R "$case/scripts" "$dir/scripts"
     fi
-    (cd "$dir" && claude -p "$(cat "$case/task.md")" --plugin-dir "$repo" \
+    (cd "$dir" && claude -p "$(cat "$case/task.md")" --plugin-dir "$plugin" \
         --setting-sources project --add-dir "$findings_dir" \
         --allowedTools "Read,Write,Edit,Glob,Grep,Skill,Agent" \
         --output-format stream-json --verbose --max-turns 60) \
@@ -53,11 +66,6 @@ run_one() {
             cp -R "$dir/$sub" "$result/$sub"
         fi
     done
-    # The findings file is shared by parallel runs; each line names the
-    # project it came from. The model may write the path through /var or
-    # /private/var, so the unique name of the directory is what matches.
-    grep -F "$(basename "$dir")" "$findings" > "$result/findings.md" \
-        2> /dev/null
     printf '%s\n' "$dir" > "$result/workdir.txt"
 }
 
@@ -65,4 +73,23 @@ for i in $(seq 1 "$runs"); do
     run_one "$i" &
 done
 wait
+
+status=0
+before="$out/findings-before.md"
+if ! head -c "$(wc -c < "$before")" "$findings" | cmp -s - "$before"; then
+    echo "a run rewrote $findings; its lines before the runs are restored" >&2
+    cp "$findings" "$out/findings-after.md"
+    { cat "$before"; grep -vxF -f "$before" "$out/findings-after.md"; } \
+        > "$findings"
+    status=1
+fi
+# The findings file is shared by parallel runs; each line names the
+# directory it came from. The model may write the path through /var or
+# /private/var, so the unique name of the directory is what matches.
+for i in $(seq 1 "$runs"); do
+    result="$out/run-$i"
+    grep -F "$(basename "$(cat "$result/workdir.txt")")" "$findings" \
+        > "$result/findings.md"
+done
 echo "results: $out"
+exit "$status"

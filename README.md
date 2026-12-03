@@ -42,6 +42,7 @@ codex/               hooks, установщик агентов, eval-кейсы
 
 Содержательные точки входа:
 
+- `rust-workflow` — цепочка ролей от проекта до ревью;
 - `rust-domain-modeling` — доменные значения, состояния и type-level contracts;
 - `rust-code-style` — сбор значений, константы, комментарии и rustdoc;
 - `rust-application-architecture` — core/shell, I/O, async, ошибки и логи;

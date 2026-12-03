@@ -23,6 +23,14 @@ report() {
 report "web links in the text for agents" 'https?://'
 report "pointers to private repositories" 'yp_project_work|chIP'
 
+# Every skill the core points to after "->" exists.
+for name in $(grep -oE -- '-> rust-[a-z-]+' rules/rust.md | cut -c4-); do
+    if [ ! -f "skills/$name/SKILL.md" ]; then
+        printf 'the core names a missing skill: %s\n' "$name" >&2
+        status=1
+    fi
+done
+
 if [ "$status" -eq 0 ]; then
     echo "skills: OK"
 fi

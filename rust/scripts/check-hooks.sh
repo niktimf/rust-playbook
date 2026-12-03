@@ -416,6 +416,27 @@ check "UserPromptExpansion prints nothing" allowed
 run_gate "$(gate_payload gate-3 Write "$(write_of "$crate/src/lib.rs")")"
 check "a skill typed as a slash command unlocks writing Rust" allowed
 
+check_claude_gate() {
+    local config="$repo/claude-code/hooks.json" command result
+    jq -e '.hooks.PreToolUse[]
+        | select(.matcher == "Write|Edit|Skill")' "$config" > /dev/null \
+        || return 1
+    jq -e '.hooks.UserPromptExpansion | length > 0' "$config" > /dev/null \
+        || return 1
+    command=$(jq -er '.hooks.PreToolUse[]
+        | select(.matcher == "Write|Edit|Skill") | .hooks[0].command' \
+        "$config") || return 1
+    result=$(gate_payload gate-4 Write "$(write_of "$crate/src/lib.rs")" \
+        | env -u RUST_PLAYBOOK_HOOK_DATA CLAUDE_PLUGIN_ROOT="$repo" \
+            CLAUDE_PLUGIN_DATA="$work/claude-gate" bash -c "$command") \
+        || return 1
+    out=$result rc=0 denied && [ -d "$work/claude-gate/stamps" ]
+}
+check "Claude Code sends Write, Edit and Skill through the skill gate" \
+    check_claude_gate
+check "the skill gate ships in the Claude Code package" \
+    grep -qxF claude-code/skill-gate.sh "$repo/claude-code/package-files"
+
 if [ "$failures" -eq 0 ]; then
     echo "hooks: OK"
     exit 0

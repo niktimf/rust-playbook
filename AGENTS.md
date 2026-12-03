@@ -88,7 +88,7 @@ bash rust/scripts/check-templates.sh
 (cd rust/reference && h=$(mktemp) && cbindgen --config ffi/cbindgen.toml \
     --crate rust-playbook-reference-ffi --output "$h" \
     && diff -u ffi/include/engine.h "$h")
-# после правок rust/hooks/ или rust/rules/
+# после правок rust/hooks/, rust/rules/ или claude-code/skill-gate.sh
 bash rust/scripts/check-hooks.sh
 # после правок rust/skills/, rust/rules/ или rust/agents/: в тексте нет URL и указаний на
 # приватные репозитории

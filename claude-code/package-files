@@ -2,3 +2,4 @@
 .claude-plugin/marketplace.json
 claude-code/agents/
 claude-code/hooks.json
+claude-code/skill-gate.sh

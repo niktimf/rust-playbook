@@ -1,6 +1,6 @@
 ---
 name: rust-workflow
-description: Use when starting a new Rust project, crate, binary, or service, adding a feature, fixing a bug, refactoring Rust code, or auditing a Rust repository for hand-written code that std or a crate already provides.
+description: Use when starting a new Rust project, crate, binary, or service, adding a feature, fixing a bug, refactoring Rust code, writing tests for existing Rust code, or auditing a Rust repository for hand-written code that std or a crate already provides.
 ---
 
 # Rust workflow
@@ -23,6 +23,9 @@ description: Use when starting a new Rust project, crate, binary, or service, ad
 модули. Иначе, в том числе для исправления ошибки и рефакторинга, идёт
 короткая цепочка.
 
+Если автор просит покрыть тестами готовый код, цепочки нет: работает
+`rust-tester` (раздел «Отчёт тестировщика»).
+
 ## Полная цепочка
 
 1. `rust-architect` пишет проект. Передай ему задачу словами автора и
@@ -41,9 +44,11 @@ description: Use when starting a new Rust project, crate, binary, or service, ad
    разметки сразу под заголовком файла проекта в `docs/design/` или
    `proposal.md` change-а.
 7. `rust-implementer` выполняет задачи проекта по одной.
-8. `rust-reviewer` и `rust-dependency-scout` проверяют diff каждой
-   задачи. Что возвращать `rust-implementer`, сказано в разделе «Отчёты
-   по diff».
+8. `rust-tester` пишет тесты к каждой задаче по проекту. Передай ему
+   путь проекта, номер задачи и файлы, которые она изменила.
+9. `rust-reviewer` и `rust-dependency-scout` проверяют diff каждой
+   задачи вместе с тестами. Что возвращать `rust-implementer`, сказано в
+   разделах «Отчёты по diff» и «Отчёт тестировщика».
 
 Проект лежит в `openspec/changes/<имя>/`, если в репозитории есть
 каталог `openspec/`, иначе в `docs/design/`. Если автор просит выполнить
@@ -53,15 +58,18 @@ description: Use when starting a new Rust project, crate, binary, or service, ad
 
 Если в сессии есть свой процесс проектирования, плана и исполнения,
 проект всё равно пишет `rust-architect` по шагам 1–6. План строится по
-утверждённому проекту, исполнитель в нём — `rust-implementer`, а diff
-задачи проверяют `rust-reviewer` и `rust-dependency-scout`.
+утверждённому проекту, исполнитель в нём — `rust-implementer`, тесты
+пишет `rust-tester`, а diff задачи проверяют `rust-reviewer` и
+`rust-dependency-scout`.
 
 ## Короткая цепочка
 
 1. Если правка добавляет зависимость, `rust-dependency-scout` сначала
    подбирает crate. Передай ему, что нужно и зачем.
 2. `rust-implementer` делает правку.
-3. `rust-reviewer` и `rust-dependency-scout` проверяют diff.
+3. `rust-tester` пишет тесты к правке. Передай ему задачу словами автора
+   и изменённые файлы.
+4. `rust-reviewer` и `rust-dependency-scout` проверяют diff.
 
 ## Отчёты по diff
 
@@ -71,6 +79,17 @@ description: Use when starting a new Rust project, crate, binary, or service, ad
 утверждённом проекте, сначала покажи её автору. Пробел без замены (свой
 код не покрывает случай стандарта, протокола или crate) покажи автору в
 итоге задачи; `rust-implementer` исправляет его после решения автора.
+
+## Отчёт тестировщика
+
+Ошибку с тестом-воспроизведением возвращай `rust-implementer`: он
+исправляет код и снимает с теста `#[ignore]`. Вопросы тестировщика
+покажи автору; после ответа тест пишет `rust-tester`.
+
+Если автор просит покрыть тестами готовый код, передай `rust-tester`
+текст задачи или путь проекта, пути кода и описание того, что код
+заменяет или повторяет. Ошибки и вопросы из его отчёта покажи автору:
+код меняется после решения автора, по короткой цепочке.
 
 ## Проверка репозитория
 

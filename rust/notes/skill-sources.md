@@ -1242,3 +1242,54 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
 есть описание поведения (проект, задача, заменяемый код). Ни один
 источник не говорит, сколько случаев достаточно, поэтому роль порогов не
 получает.
+
+## agents/rust-reviewer.md (пункт 12, шаг 6, 2026-12-04)
+
+Список проверок роли: пункты из полей «Когда» карточек и правил ядра,
+сгруппированы по области кода (типы, функции, тесты), ревьюер проходит
+их по порядку. Цитаты сверены 2026-12-04, кроме отмеченных.
+
+- Porter, Votta, Basili. Comparing Detection Methods for Software
+  Requirements Inspections: A Replicated Experiment. IEEE TSE, 1995.
+  Сверено по странице автора, не по статье: «the Scenario method had a
+  higher defect detection rate than either the Ad Hoc or Checklist
+  methods», «Checklist reviewers were no more effective than Ad Hoc
+  reviewers»; сценарий — узкая задача ревьюера на свой класс дефектов,
+  и такие ревьюеры «were more effective at detecting the defects their
+  scenarios were designed to uncover». Участники: 48 аспирантов (1993) и
+  21 разработчик Lucent (1995). Повтор Fusaro, Lanubile, Visaggio
+  (Empirical Software Engineering, 1997) преимущества сценариев не
+  нашёл; сверено только по аннотации.
+  https://www.cs.umd.edu/~aporter/html/scenarios.html
+  DOI 10.1023/A:1009742216007
+- Gonçalves, Fregnan, Baum, Schneider, Bacchelli. Do explicit review
+  strategies improve code review performance? Towards understanding the
+  role of cognitive load. Empirical Software Engineering 27, 99, 2022.
+  Полный текст не прочитан (страница издателя требует входа), выводы по
+  аннотации: три условия (ad hoc, список, направляемый список, где
+  пункты сгруппированы по области и идут по порядку); большинство
+  участников — новички в ревью; направляемый список помог на простой
+  задаче, простой список — на сложной, сильной связи между способом
+  ревью и результатом авторы не нашли.
+  DOI 10.1007/s10664-022-10123-8
+- Zeng и др. SWR-Bench: Assessing LLM Performance in Real-World Code
+  Review Comment Generation. arXiv 2509.01494 (FSE 2026). Несколько
+  независимых прогонов ревью одной моделью и их объединение «increasing
+  F1 scores by up to 43.67%». У Gemini-2.5-Flash без объединения recall
+  13,91% (табл. 8); 30,44% при десяти прогонах — по пересказу страницы,
+  дословно не сверено.
+  https://arxiv.org/abs/2509.01494
+- Li и др. Issue-Oriented Agent-Based Framework for Automated Review
+  Comment Generation (RevAgent). arXiv 2511.00517, 2025. Пять агентов,
+  каждый на свою категорию замечаний, против одного дообученного
+  агента: «using multiple specialized commentator agents significantly
+  improves the generation of category-aligned comments compared to a
+  single unified agent»; проверки значимости для этого сравнения нет.
+  https://arxiv.org/abs/2511.00517
+
+Применимость: в первых двух работах ревьюеры — люди, в двух последних —
+модели на своих наборах данных, и ни одна не мерила список проверок в
+тексте роли модели. Ни одна не называет допустимую длину списка.
+Список роли писался, когда классы пропущенных меток уже были известны,
+поэтому замер на `71610cc` показывает результат на этом же коде, а не
+на новом.

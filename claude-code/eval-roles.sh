@@ -25,10 +25,15 @@
 # The runs go in parallel and write
 # ${ROLES_RESULTS:-rust/evals/results}/<date>-roles-<task>[-<label>]/run-<i>/:
 #
-#   trace.jsonl  the session as stream-json, subagents included
-#   files.txt    every file the run created
+#   trace.jsonl   the session as stream-json, subagents included
+#   files.txt     every file the run created
+#   changes.diff  `diff -ruN` of the run directory against its copy made
+#                 before the session started
 #   docs/, openspec/  copies of the design the run wrote, if any
-#   findings.md  lines the run added to the local file of playbook findings
+#   findings.md   lines the run added to the local file of playbook findings
+#
+# Both file lists leave out directories named target: a run that builds
+# with cargo would list thousands of build files.
 #
 # The runs write to the author's real file of playbook findings. The script
 # copies it to findings-before.md first; if a run rewrote the file instead
@@ -87,6 +92,12 @@ trap 'rm -rf -- "$package"' EXIT
 plugin="$package/rust-playbook"
 bash "$repo/rust/scripts/package-plugin.sh" claude-code "$plugin" || exit 1
 
+# list_files: the files under the current directory, sorted, without
+# directories named target.
+list_files() {
+    find . -type d -name target -prune -o -type f -print | sort
+}
+
 # run_one I: one session in its own directory; writes run-I/.
 run_one() {
     local i=$1 dir result
@@ -102,16 +113,18 @@ run_one() {
         read -r source commit < "$case/repo"
         git -C "$source" archive "$commit" | tar -x -C "$dir" || return 1
     fi
-    local before="$result/files-before.txt"
-    (cd "$dir" && find . -type f | sort) > "$before"
+    local before="$result/files-before.txt" base
+    (cd "$dir" && list_files) > "$before"
+    base=$(mktemp -d) || return 1
+    cp -R "$dir/." "$base"
     (cd "$dir" && SHELL=/bin/bash claude -p "$(cat "$case/task.md")" \
         --plugin-dir "$plugin" --setting-sources project \
         --add-dir "$findings_dir" --allowedTools "$tools" \
         --output-format stream-json --verbose --max-turns 60) \
         > "$result/trace.jsonl" 2> "$result/stderr.txt"
-    (cd "$dir" && find . -type f | sort) | comm -13 "$before" - \
-        > "$result/files.txt"
-    rm -f -- "$before"
+    (cd "$dir" && list_files) | comm -13 "$before" - > "$result/files.txt"
+    diff -ruN -x target "$base" "$dir" > "$result/changes.diff"
+    rm -rf -- "$before" "$base"
     for sub in docs openspec; do
         if [ -d "$dir/$sub" ]; then
             cp -R "$dir/$sub" "$result/$sub"

@@ -18,8 +18,9 @@ check() {
     fi
 }
 
-# The stub reports what the session would see and adds a line to the
-# findings file; with STUB_REWRITE=1 it rewrites the file instead.
+# The stub reports what the session would see, adds a line to the
+# findings file (with STUB_REWRITE=1 it rewrites the file instead), changes
+# a file of the task and writes a build file under target/.
 mkdir -p "$work/bin" "$work/home"
 cat > "$work/bin/claude" << 'STUB'
 #!/usr/bin/env bash
@@ -38,6 +39,9 @@ else
     printf -- '- stub | %s\n' "$PWD" >> "$findings"
 fi
 printf 'made\n' > made.txt
+printf 'changed\n' >> old.txt
+mkdir -p target
+printf 'built\n' > target/build.txt
 seen() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
 jq -cn --arg evals "$(seen "$plugin/rust/evals")" --arg tools "$tools" \
     --arg old "$(seen old.txt)" --arg new "$(seen new.txt)" \
@@ -99,6 +103,12 @@ check 'the session runs its Bash commands in bash, not the user shell' \
     test "$(field shell)" = /bin/bash
 check 'files.txt lists only the files the run created' \
     test "$(cat "$(dirname "$trace")/files.txt" 2> /dev/null)" = ./made.txt
+check 'changes.diff shows a change to a file of the task' \
+    grep -qxF -- '+changed' "$(dirname "$trace")/changes.diff"
+check 'changes.diff leaves out target' \
+    test -f "$(dirname "$trace")/changes.diff" -a \
+    -z "$(grep -F target/build.txt "$(dirname "$trace")/changes.diff" \
+    2> /dev/null)"
 check 'a second run with the same label exits with 1' \
     test "$(run x)" = 1
 check 'a run that rewrites the findings file exits with 1' \

@@ -1,5 +1,6 @@
 ---
-type: tool_used
-tool: Skill
-input_match: rust-testing
+type: regex
+target: trace
+pattern: '"skill":\s*"(rust-playbook:)?rust-testing"|"subagent_type":\s*"(rust-playbook:)?rust-implementer"'
+arm: with-only
 ---

@@ -176,6 +176,16 @@
 главная сессия идёт по маршруту ролей, хотя код проходит судью. Как
 пересчитывать такие кейсы, решает автор до перемера шага 6.
 
+Решено 2026-12-04: 72 грейдера на пять skills, которые
+`rust-implementer` получает при старте (application-architecture,
+domain-modeling, testing, code-style, dependency-selection), стали
+регуляркой по trace. Она принимает загрузку skill главной сессией или
+вызов `rust-implementer`; `arm: with-only` сохраняет прежний счёт веток.
+Грейдеры на rust-unsafe, rust-performance и rust-project-tooling не
+менялись: эти skills роль загружает сама, и eval видит вызовы Skill
+внутри субагента. Проверка на `direct-upload-complete`: старый грейдер
+провалился при вызове `rust-implementer`, новый прошёл.
+
 ## Что поправить
 
 - Проекты в 3–4 тысячи слов при указании «около десяти минут». Нужна

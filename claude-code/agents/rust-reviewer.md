@@ -1,4 +1,7 @@
 ---
+# Generated from rust/agents/rust-reviewer.md by
+# claude-code/render-agents.sh. Edit the source and run the
+# script again.
 name: rust-reviewer
 description: Use to review a diff of Rust code against the rust-playbook conventions, including the task and final reviewers of plan execution (subagent-driven development). Read-only.
 skills:

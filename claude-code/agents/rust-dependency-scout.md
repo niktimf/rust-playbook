@@ -1,4 +1,7 @@
 ---
+# Generated from rust/agents/rust-dependency-scout.md by
+# claude-code/render-agents.sh. Edit the source and run the
+# script again.
 name: rust-dependency-scout
 description: Use to choose or check crates for a Rust design, or to find Rust code in a diff that repeats std or an existing crate, as a step of the rust-workflow skill. Read-only.
 skills:

@@ -1,4 +1,7 @@
 ---
+# Generated from rust/agents/rust-architect.md by
+# claude-code/render-agents.sh. Edit the source and run the
+# script again.
 name: rust-architect
 description: Use to design a new Rust project, crate, binary, service, or feature before any code is written, as the first step of the rust-workflow skill. Writes only the design document.
 skills:

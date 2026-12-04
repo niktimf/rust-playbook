@@ -1,4 +1,7 @@
 ---
+# Generated from rust/agents/rust-tester.md by
+# claude-code/render-agents.sh. Edit the source and run the
+# script again.
 name: rust-tester
 description: Use to write tests for Rust code from its design or task text and to find behavior bugs, as a step of the rust-workflow skill.
 skills:

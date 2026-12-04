@@ -11,9 +11,18 @@ case "$mode" in
     *) echo "Usage: bash claude-code/render-agents.sh [--write|--check]" >&2; exit 1 ;;
 esac
 
+# render SOURCE: the role in Claude Code's format. A YAML comment under the
+# opening line names the source: the frontmatter does not reach the prompt.
 render() {
-    awk '
-        NR == 1 && $0 == "---" { front = 1; print; next }
+    awk -v source="rust/agents/${1##*/}" '
+        NR == 1 && $0 == "---" {
+            front = 1
+            print
+            print "# Generated from " source " by"
+            print "# claude-code/render-agents.sh. Edit the source and run the"
+            print "# script again."
+            next
+        }
         front && $0 == "---" {
             if (read_only) print "disallowedTools: Edit, Write, NotebookEdit"
             front = 0

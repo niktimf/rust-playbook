@@ -1,4 +1,7 @@
 ---
+# Generated from rust/agents/rust-implementer.md by
+# claude-code/render-agents.sh. Edit the source and run the
+# script again.
 name: rust-implementer
 description: Use for any task that writes or changes Rust code, including the implementer subagent of plan execution (subagent-driven development). Prefer it over general-purpose for Rust work.
 skills:

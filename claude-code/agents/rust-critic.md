@@ -1,4 +1,7 @@
 ---
+# Generated from rust/agents/rust-critic.md by
+# claude-code/render-agents.sh. Edit the source and run the
+# script again.
 name: rust-critic
 description: Use to review a Rust design document before it goes to the author for approval, as a step of the rust-workflow skill. Read-only.
 skills:

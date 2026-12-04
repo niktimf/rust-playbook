@@ -20,6 +20,8 @@
 #                  a relative path is taken from the current directory.
 #                  A commit the repository lacks stops the script with 1
 #                  before any run
+#   files/         copied into the root of the run directory after the
+#                  files of repo, e.g. the diff a review task names
 #   allowed-tools  one line for --allowedTools instead of the default
 #
 # The runs go in parallel and write
@@ -112,6 +114,9 @@ run_one() {
         local source commit
         read -r source commit < "$case/repo"
         git -C "$source" archive "$commit" | tar -x -C "$dir" || return 1
+    fi
+    if [ -d "$case/files" ]; then
+        cp -R "$case/files/." "$dir" || return 1
     fi
     local before="$result/files-before.txt" base
     (cd "$dir" && list_files) > "$before"

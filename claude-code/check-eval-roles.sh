@@ -45,8 +45,9 @@ printf 'built\n' > target/build.txt
 seen() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
 jq -cn --arg evals "$(seen "$plugin/rust/evals")" --arg tools "$tools" \
     --arg old "$(seen old.txt)" --arg new "$(seen new.txt)" \
-    --arg shell "$SHELL" \
-    '{evals: $evals, tools: $tools, old: $old, new: $new, shell: $shell}'
+    --arg shell "$SHELL" --arg given "$(seen given.diff)" \
+    '{evals: $evals, tools: $tools, old: $old, new: $new, shell: $shell,
+      given: $given}'
 STUB
 chmod +x "$work/bin/claude"
 
@@ -68,6 +69,8 @@ mkdir -p "$task"
 printf 'task\n' > "$task/task.md"
 printf '%s %s\n' "$source" "$first" > "$task/repo"
 printf 'Read,Glob\n' > "$task/allowed-tools"
+mkdir -p "$task/files"
+printf 'diff\n' > "$task/files/given.diff"
 findings="$work/home/.local/state/rust-playbook/playbook-findings.md"
 mkdir -p "$(dirname "$findings")"
 printf -- '- before 1\n- before 2\n' > "$findings"
@@ -101,6 +104,8 @@ check 'allowed-tools of the task reaches --allowedTools' \
     test "$(field tools)" = Read,Glob
 check 'the session runs its Bash commands in bash, not the user shell' \
     test "$(field shell)" = /bin/bash
+check 'files/ of the task lands in the root of the run directory' \
+    test "$(field given)" = yes
 check 'files.txt lists only the files the run created' \
     test "$(cat "$(dirname "$trace")/files.txt" 2> /dev/null)" = ./made.txt
 check 'changes.diff shows a change to a file of the task' \

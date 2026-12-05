@@ -1392,3 +1392,51 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
 проверен вручную как настоящий; ложных срабатываний от #307 на них не
 было. Проверка не видит цикл, который идёт только через пути в телах
 функций (#219).
+
+## rust-application-architecture/references/boundaries.md (2026-12-05)
+
+Пункт «Как операция читает и пишет».
+
+Три шага по умолчанию и признаки отступления. Решение автора 2026-12-05
+после сравнения с другими архитектурами.
+
+- Seemann M. Impureim sandwich: «Gather data from impure sources», «Call
+  a pure function with that data», «Change state ... based on return
+  value»; «I never claimed that you can _always_ do this».
+  https://blog.ploeh.dk/2020/03/02/impureim-sandwich/
+- Seemann M. Recawr sandwich: read, calculate, write; после вычисления
+  «you shouldn't go back to reading in more data».
+  https://blog.ploeh.dk/2025/01/13/recawr-sandwich/
+- Seemann M. What's a sandwich: не больше двух нечистых фаз.
+  https://blog.ploeh.dk/2023/10/09/whats-a-sandwich/
+- Seemann M. A conditional sandwich example: решение о втором запросе;
+  сначала попытка прочитать всё заранее, затем два шага, чистая функция
+  возвращает значение-решение (`UpToDate | Update of 'a`).
+  https://blog.ploeh.dk/2022/02/14/a-conditional-sandwich-example/
+- Seemann M. Song recommendations: данные слишком велики для одного
+  сэндвича, pipes and filters, «each 'filter' is a small Recawr
+  Sandwich».
+  https://blog.ploeh.dk/2025/05/05/song-recommendations-as-a-c-impureim-sandwich/
+  https://blog.ploeh.dk/2025/07/14/song-recommendations-with-pipes-and-filters/
+- Bernhardt G. Boundaries: простые значения как границы между частями
+  системы.
+  https://www.destroyallsoftware.com/talks/boundaries
+- Жидков А. Структурный дизайн (ветка ввода, центральное преобразование,
+  ветка вывода под координатором).
+  https://azhidkov.pro/posts/24/11/structured-design/
+
+Что не взято: Clean Architecture и Hexagonal Architecture разрешают
+вызов хранилища через порт посреди логики use case (у Cockburn
+`rateRepository.getRate(amount)` внутри `discount`). Крейт логики
+playbook ввода-вывода не делает, и это проверяют `core-clippy.toml` и
+`core-deny.toml`.
+
+- Martin R. The Clean Architecture.
+  https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html
+- Cockburn A. Hexagonal Architecture.
+  https://alistair.cockburn.us/hexagonal-architecture
+- Wlaschin S. Moving IO to the edges (пересказ доклада, дословно не
+  сверено; книга Domain Modeling Made Functional на O'Reilly отдала 403):
+  сначала ввод-вывод на края, затем параметры, интерпретатор — только
+  если окупается.
+  https://l-lin.github.io/architecture/functional-core-imperative-shell

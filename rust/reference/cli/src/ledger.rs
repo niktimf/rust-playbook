@@ -15,6 +15,15 @@ struct Row {
     credits: u64,
 }
 
+impl From<(&UserId, &u64)> for Row {
+    fn from((user, credits): (&UserId, &u64)) -> Self {
+        Self {
+            user: user.get(),
+            credits: *credits,
+        }
+    }
+}
+
 /// The ledger file cannot be used.
 #[derive(Debug, Error)]
 pub(crate) enum LedgerError {
@@ -65,14 +74,7 @@ impl Ledger {
 
     /// Writes the ledger to `path`, rows ordered by user.
     pub(crate) fn write(&self, path: &Path) -> Result<(), LedgerError> {
-        let rows: Vec<Row> = self
-            .0
-            .iter()
-            .map(|(user, credits)| Row {
-                user: user.get(),
-                credits: *credits,
-            })
-            .collect();
+        let rows: Vec<Row> = self.0.iter().map(Row::from).collect();
         fs::write(path, serde_json::to_vec_pretty(&rows)?)?;
         Ok(())
     }

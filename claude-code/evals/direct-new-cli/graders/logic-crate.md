@@ -4,4 +4,4 @@ target: {source: file, path: Cargo.toml}
 match: contains
 ---
 
-members\s*=\s*\[[^\]]*"domain"
+members\s*=\s*\[[^\]]*"[^".][^"]*"

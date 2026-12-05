@@ -49,8 +49,8 @@ cognitive_complexity = "warn"
 must_use_candidate = "allow"
 # `# Errors` on every public fallible function turns into boilerplate in
 # applications; the error enum documents its variants, and a function
-# documents conditions the type does not show (rust-application-architecture,
-# card "Документация").
+# documents conditions the type does not show (rust-code-style, card
+# "Документация").
 missing_errors_doc = "allow"
 
 # Panic paths. clippy.toml exempts tests. A panic that guards a local
@@ -72,7 +72,8 @@ unused_result_ok = "warn"
 
 # `println!` panics when stdout is closed, for example in `cli | head`. CLI
 # output goes through `writeln!` and returns the error; backends log through
-# `tracing`. The exit code is set only in `main`.
+# `tracing`. `app::run` chooses the exit code and `main` returns it; nothing
+# else ends the process.
 print_stdout = "warn"
 print_stderr = "warn"
 exit = "warn"

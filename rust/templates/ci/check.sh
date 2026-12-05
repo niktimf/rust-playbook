@@ -14,9 +14,10 @@ cargo deny --locked check
 cargo machete
 # The shape of the files under src/: no file over 250 code lines or with
 # more than 5 items visible outside it, tests and comments not counted; a
-# type or helper declared above its first use, an impl right after its
-# type. A project changes a limit in [workspace.metadata.playbook] of the
-# root Cargo.toml; the plugin hook runs the same command.
+# type declared above its first use, a free function above the free
+# function that calls it, an impl right after its type. A project changes
+# a limit in [workspace.metadata.playbook] of the root Cargo.toml; the
+# plugin hook runs the same command.
 cargo playbook
 
 # A workspace with a functional core crate checks its dependency graph too

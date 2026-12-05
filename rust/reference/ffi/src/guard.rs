@@ -13,7 +13,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::ptr;
 use std::sync::Arc;
 
-use crate::abi::Engine;
+use crate::engine::Engine;
 use crate::raw;
 use crate::rules::{Rules, Visit};
 use crate::status::{ENGINE_ERR_PANIC, ENGINE_OK, EngineError};

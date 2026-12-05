@@ -4,8 +4,8 @@
 //! The only crate of the reference workspace with unsafe code. It is allowed
 //! in `raw` and `buffers`, which turn pointers from C into references and
 //! slices, in `guard`, whose wrappers run the body of every function with a C
-//! ABI, and in `abi`, which exports the symbols. `rules` and `status` are safe
-//! code.
+//! ABI, in `engine`, which calls the log handler of the host, and in `abi`,
+//! which exports the symbols. `rules` and `status` are safe code.
 
 // `catch_unwind` in `guard` catches nothing when panics abort, and a build
 // system may override the profile of Cargo.toml.
@@ -16,6 +16,8 @@ compile_error!("catch_unwind at the C ABI needs panic = \"unwind\"");
 pub mod abi;
 #[allow(unsafe_code, reason = "turns buffers from C into slices")]
 mod buffers;
+#[allow(unsafe_code, reason = "calls the log handler of the host")]
+mod engine;
 #[allow(unsafe_code, reason = "wrappers turn raw pointers into references")]
 mod guard;
 #[allow(unsafe_code, reason = "turns raw pointers from C into references")]

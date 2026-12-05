@@ -122,8 +122,8 @@ pub struct Engine {
 из своего callback-а, и две `&mut` на один объект — UB. Отравленный мьютекс
 не даёт работать с наполовину изменённым состоянием.
 
-**Эталон:** [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs)
-(`Engine`, `engine_scan`),
+**Эталон:** [`reference/ffi/src/engine.rs`](../../../reference/ffi/src/engine.rs)
+(`Engine`), [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs) (`engine_scan`),
 [`reference/ffi/src/guard.rs`](../../../reference/ffi/src/guard.rs) (`call`,
 `read`, `free`).
 

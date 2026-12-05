@@ -56,6 +56,6 @@ Callback на весь процесс, который ставят незави�
 `user_data`, пока другой поток ещё внутри старого callback-а. Это
 use-after-free на стороне C, и тесты Rust его не находят.
 
-**Эталон:** [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs)
-(`engine_set_log_handler`, `LogSink`, тест
+**Эталон:** [`reference/ffi/src/engine.rs`](../../../reference/ffi/src/engine.rs)
+(`LogSink`), [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs) (`engine_set_log_handler`, тест
 `handler_removed_during_its_call_is_destroyed_after_it_returns`).

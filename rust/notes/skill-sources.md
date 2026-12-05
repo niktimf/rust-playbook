@@ -1293,3 +1293,102 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
 Список роли писался, когда классы пропущенных меток уже были известны,
 поэтому замер на `71610cc` показывает результат на этом же коде, а не
 на новом.
+
+## Правка архитектора и критика (пункт 12, шаг 7, 2026-12-05)
+
+Схемы и дерево вызовов в `agents/rust-architect.md`, связность в
+`agents/rust-critic.md`:
+
+- Жидков А. Структурный дизайн. Дерево вызовов от координатора с
+  чтением, преобразованием и записью, проект Barcoder до и после
+  переписывания, cohesion и coupling.
+  https://azhidkov.pro/posts/24/11/structured-design/
+- Жидков А. Эргономичная декомпозиция.
+  https://azhidkov.pro/posts/23/04/ergonomic-decomposition/
+- Жидков А. Эргономичный подход (книга).
+  https://azhidkov.pro/book/ergo/
+- Принцип ацикличных зависимостей.
+  https://ergowiki.azhidkov.pro/docs/principles/universal/acyclic-dependencies-principle/
+- Оценка связности модуля по его имени.
+  https://ergowiki.azhidkov.pro/docs/methodics/cohesion-estimation/
+- Yourdon E., Constantine L. L. Structured Design. Prentice-Hall, 1979,
+  рис. 8.18: схема преобразования с координатором. Книга не читалась,
+  рисунок взят по посту Жидкова выше.
+- C4 model: заголовок и легенда у каждой схемы, подписанные стрелки в
+  одну сторону; схем контекста и контейнеров обычно хватает.
+  https://c4model.com/diagrams
+  https://c4model.com/diagrams/notation
+- GitHub отрисовывает блоки `mermaid` в Markdown.
+  https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams
+- RustRover показывает Mermaid в предпросмотре Markdown (в 2026.2 через
+  встроенный плагин `com.intellij.mermaid`).
+  https://www.jetbrains.com/help/rust/markdown.html
+- matklad. ARCHITECTURE.md: карта модулей, по которой новый человек
+  находит код.
+  https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html
+
+Длина основной части, 1500 слов:
+
+- Brysbaert M. How many words do we read per minute? A review and
+  meta-analysis of reading rate. Journal of Memory and Language 109,
+  2019. Про себя, нехудожественный текст на английском: 238 слов в
+  минуту.
+  https://doi.org/10.1016/j.jml.2019.104047
+- Trauzettel-Klosinski S., Dietz K., IReST Study Group. Standardized
+  Assessment of Reading Performance: The New International Reading Speed
+  Texts IReST. IOVS, 2012. Вслух, 17 языков, русский среди них: в
+  среднем 184 слова в минуту.
+  https://research.utu.fi/converis/portal/detail/Publication/21515307?lang=en_GB
+  https://www.vision-research.eu/fileadmin/user_upload/documents/pdf/irest_2011/Irest_Flyer_310111.pdf
+
+Применимость: оба замера — сплошной текст, а не проект со схемами и
+кодом; 1500 слов при 184–238 словах в минуту — 6–8 минут, остальное
+время уходит на схемы. Порог выбран под «около десяти минут» автора, а
+не взят из источника.
+
+Имя крейта логики, `rust-application-architecture/references/boundaries.md`:
+
+- matklad. Large Rust Workspaces: плоская раскладка `crates/*`, имя
+  каталога совпадает с именем крейта.
+  https://matklad.github.io/2021/08/22/large-rust-workspaces.html
+- Rust API Guidelines, Naming.
+  https://rust-lang.github.io/api-guidelines/naming.html
+- Пакет с именем `core`: cargo 1.100.1 предупреждает, что имя путается
+  с крейтом стандартной библиотеки; `<проект>-core` предупреждения не
+  даёт. Проверено 2026-12-04 на пробном пакете и на
+  `remnawave-healthcheck` (`crates/core`, пакет
+  `remnawave-healthcheck-core`).
+
+Порядок элементов, `rules/rust.md` и `agents/rust-critic.md`:
+
+- clippy `arbitrary_source_item_ordering`. Порядок групп проверен пробой
+  на clippy 0.1.100 2026-12-04: `mod`, `use`, `macro_rules!`, `const` и
+  `static`, типы с `impl`, свободные функции.
+  https://rust-lang.github.io/rust-clippy/master/index.html#arbitrary_source_item_ordering
+
+Циклы между модулями, `templates/ci/check.sh` и `hooks/rust-hook.sh`:
+
+- cargo-modules 0.28.0: граф `use` между модулями без внешних крейтов,
+  функций, типов, trait-ов и рёбер владения.
+  https://github.com/regexident/cargo-modules
+  https://docs.rs/crate/cargo-modules/latest/source/README.md
+- Ограничения cargo-modules, из-за которых проверка устроена так:
+  - #18: `--acyclic` проверяет граф элементов до фильтров и находит
+    цикл между типом и его методом;
+    https://github.com/regexident/cargo-modules/issues/18
+  - #185: `--acyclic` пропускает цикл, когда модуль использует элемент
+    другого модуля (`a::T`), а не сам модуль; граф проверки с
+    `--no-types` относит такое ребро к модулю;
+    https://github.com/regexident/cargo-modules/issues/185
+  - #219: пути внутри тел функций в граф не попадают;
+    https://github.com/regexident/cargo-modules/issues/219
+  - #307: `impl Trait for Foo` может дать ложный цикл.
+    https://github.com/regexident/cargo-modules/issues/307
+- sccmap из Graphviz: сильно связные компоненты графа, `-s` печатает
+  только их число.
+  https://graphviz.org/pdf/sccmap.1.pdf
+
+Применимость: замер на шести проектах 2026-12-04 нашёл циклы, и каждый
+проверен вручную как настоящий; ложных срабатываний от #307 на них не
+было. Проверка не видит цикл, который идёт только через пути в телах
+функций (#219).

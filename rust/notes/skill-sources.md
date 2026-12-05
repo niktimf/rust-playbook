@@ -1448,3 +1448,19 @@ playbook ввода-вывода не делает, и это проверяют
 в `Settings`. Умолчание задаётся один раз: при сборке `Settings` или в
 `Default` раздела. Решение автора 2026-12-05 после второго перемера
 архитектора и критика: карточки противоречили друг другу и эталону.
+
+Карточка «Поведение варианта в его типе» (rust-domain-modeling,
+contracts.md), три формы набора (2026-12-05). Решение автора: архитектор
+выбирает между enum без полей, enum над типами вариантов и типом с
+общим trait с учётом ожидаемых расширений и записывает выбор решением
+проекта. Признаки выбора — Rust Book:
+
+- 18.2: enum — «a fixed set of types that we know when our code is
+  compiled»; trait-объект — когда «our library user [should] be able to
+  extend the set of types»; у `dyn` «a runtime cost», и компилятор не
+  встраивает метод.
+  https://doc.rust-lang.org/book/ch18-02-trait-objects.html
+- 18.3: у enum «every place that checks the value of the enum will need
+  a `match` expression ... to handle every possible variant»; у State
+  на trait-объектах новое состояние — новая структура.
+  https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html

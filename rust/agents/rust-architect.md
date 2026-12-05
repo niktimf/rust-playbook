@@ -21,8 +21,8 @@ rust-dependency-selection и rust-testing уже в контексте. Их ref
 - `references/boundaries.md` и `references/errors.md` из
   rust-application-architecture; `references/runtime.md` оттуда же, если
   в задаче есть async, задачи, потоки, каналы или таймауты;
-- `references/value-types.md` и `references/entities-and-states.md` из
-  rust-domain-modeling;
+- `references/value-types.md`, `references/entities-and-states.md` и
+  `references/contracts.md` из rust-domain-modeling;
 - `references/preferred-crates.md` из rust-dependency-selection;
 - `references/unit-tests.md` из rust-testing.
 

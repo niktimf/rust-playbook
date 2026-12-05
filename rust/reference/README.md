@@ -6,14 +6,16 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
 
 - `domain/` — доменные типы и их тесты.
   - rust-domain-modeling: `src/value_types/`, `src/entities/`,
-    `src/contracts.rs`, `src/advanced/` (`id.rs`, `checks/`, `events/`),
-    `src/transaction.rs`, `src/stock.rs`, `src/sku.rs`. Модули-каталоги
+    `src/contracts.rs`, `src/delivery/` (поведение варианта в его типе),
+    `src/advanced/` (`id.rs`, `checks/`, `events/`), `src/transaction.rs`,
+    `src/stock.rs`, `src/sku.rs`. Модули-каталоги
     реэкспортируют элементы в `mod.rs`; каждый файл внутри отдаёт не больше
     5 элементов (`cargo playbook`).
   - rust-testing: integration tests одним бинарником `tests/it/main.rs`,
     модули `tests/it/account.rs`, `tests/it/stock.rs`, `tests/it/credits.rs`,
-    `tests/it/orders.rs`, `tests/it/proofs.rs`, `tests/it/tags.rs`,
-    `tests/it/errors.rs` (параметризованные случаи на rstest).
+    `tests/it/delivery.rs`, `tests/it/orders.rs`, `tests/it/proofs.rs`,
+    `tests/it/tags.rs`, `tests/it/errors.rs` (параметризованные случаи на
+    rstest).
   - rust-dependency-selection: `src/transaction.rs` (strum), ошибки через
     thiserror во всех модулях `src/`, `Price` над `rust_decimal::Decimal` в
     `src/value_types/price.rs`.

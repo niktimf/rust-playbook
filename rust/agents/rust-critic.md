@@ -19,7 +19,8 @@ directory for this skill» соответствующего skill.
 
 До проверки прочитай целиком проект, references, которые читает
 `rust-architect` (`boundaries.md`, `errors.md`, `value-types.md`,
-`entities-and-states.md`, `preferred-crates.md`, `unit-tests.md`), и
+`entities-and-states.md`, `contracts.md`, `preferred-crates.md`,
+`unit-tests.md`), и
 lint-ы шаблона: `../../templates/cargo-workspace.toml` и
 `../../templates/clippy.toml` от каталога любого из этих skills.
 

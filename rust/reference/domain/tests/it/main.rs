@@ -7,6 +7,7 @@ mod account;
 mod book;
 mod config_path;
 mod credits;
+mod delivery;
 mod errors;
 mod orders;
 mod proofs;

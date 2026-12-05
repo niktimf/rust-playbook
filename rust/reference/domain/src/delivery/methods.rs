@@ -1,0 +1,81 @@
+//! The delivery methods a shop offers, each with its own rule.
+
+use std::time::Duration;
+
+use super::method::{Cents, Delivery, Grams};
+
+/// A courier charges for every started kilogram and arrives the next day.
+#[derive(Debug)]
+pub struct Courier {
+    per_kilogram: Cents,
+}
+
+impl Courier {
+    const TRANSIT: Duration = Duration::from_hours(24);
+
+    #[must_use]
+    pub const fn new(per_kilogram: Cents) -> Self {
+        Self { per_kilogram }
+    }
+}
+
+impl Delivery for Courier {
+    fn price(&self, parcel: Grams) -> Option<Cents> {
+        self.per_kilogram.checked_mul(parcel.started_kilograms())
+    }
+
+    fn transit(&self) -> Duration {
+        Self::TRANSIT
+    }
+}
+
+/// A pickup point takes a parcel of any weight for one price.
+#[derive(Debug)]
+pub struct Pickup {
+    price: Cents,
+}
+
+impl Pickup {
+    const TRANSIT: Duration = Duration::from_hours(72);
+
+    #[must_use]
+    pub const fn new(price: Cents) -> Self {
+        Self { price }
+    }
+}
+
+impl Delivery for Pickup {
+    fn price(&self, _parcel: Grams) -> Option<Cents> {
+        Some(self.price)
+    }
+
+    fn transit(&self) -> Duration {
+        Self::TRANSIT
+    }
+}
+
+/// The post takes a parcel up to its weight limit for one price.
+#[derive(Debug)]
+pub struct Post {
+    price: Cents,
+    limit: Grams,
+}
+
+impl Post {
+    const TRANSIT: Duration = Duration::from_hours(120);
+
+    #[must_use]
+    pub const fn new(price: Cents, limit: Grams) -> Self {
+        Self { price, limit }
+    }
+}
+
+impl Delivery for Post {
+    fn price(&self, parcel: Grams) -> Option<Cents> {
+        (parcel <= self.limit).then_some(self.price)
+    }
+
+    fn transit(&self) -> Duration {
+        Self::TRANSIT
+    }
+}

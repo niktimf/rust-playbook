@@ -13,12 +13,15 @@
 #   and core-deny.toml;
 # - reference/ffi, the crate with unsafe code, copies the lint tables with
 #   unsafe_code relaxed to deny and uses cbindgen.toml.
+# - ci/check.sh and CI pin the same release of cargo-playbook, the installed
+#   one is that release, and no later release is tagged (without network
+#   the last check is a warning);
 # - cargo playbook passes on reference/ and rejects a type declared below
 #   its first use; its own tests cover the rest of its rules.
 # - the module cycle check of ci/check.sh passes on reference/ and rejects
 #   two modules that use each other.
-# Needs cargo, jq, cargo-deny, cargo-playbook, cargo-modules and sccmap from
-# Graphviz. Exits non-zero on the first mismatch report.
+# Needs cargo, git, jq, cargo-deny, cargo-playbook, cargo-modules and sccmap
+# from Graphviz. Exits non-zero on the first mismatch report.
 set -euo pipefail
 
 rust=$(cd "$(dirname "$0")/.." && pwd)
@@ -108,6 +111,39 @@ diff -u \
     || status=1
 diff -u "$rust/templates/cbindgen.toml" "$rust/reference/ffi/cbindgen.toml" \
     || status=1
+
+echo "== cargo-playbook release"
+# A finding about the tool holds for one release: the pin, the installed
+# tool and the latest tag of its repository have to be the same.
+check_sh="$rust/templates/ci/check.sh"
+repo=$(sed -n 's/.*cargo install .*--git \(https:[^ ]*\) .*/\1/p' "$check_sh")
+pinned=$(sed -n 's/.*--tag \(v[0-9.]*\).*/\1/p' "$check_sh")
+if [ -z "$pinned" ] || [ -z "$repo" ]; then
+    echo "ci/check.sh does not install cargo-playbook with --git and --tag" >&2
+    exit 1
+fi
+ci_pinned=$(sed -n 's/.*--tag \(v[0-9.]*\).*/\1/p' \
+    "$rust/../.github/workflows/ci.yml")
+installed=v$(cargo playbook --version | cut -d ' ' -f 2)
+if [ "$ci_pinned" != "$pinned" ]; then
+    echo "CI installs cargo-playbook $ci_pinned, ci/check.sh pins $pinned" >&2
+    status=1
+fi
+if [ "$installed" != "$pinned" ]; then
+    echo "cargo-playbook $installed is installed, ci/check.sh pins $pinned" >&2
+    status=1
+fi
+if latest=$(git ls-remote --tags --refs "$repo" 2> /dev/null \
+        | sed -n 's|.*refs/tags/\(v[0-9.]*\)$|\1|p' | sort -V | tail -n 1) \
+        && [ -n "$latest" ]; then
+    if [ "$latest" != "$pinned" ]; then
+        echo "cargo-playbook $latest is released, the playbook pins $pinned:" \
+            "move ci/check.sh, CI and the markers to it" >&2
+        status=1
+    fi
+else
+    echo "warning: no tags from $repo, the latest release is not checked" >&2
+fi
 
 echo "== cargo playbook"
 cargo playbook --root "$rust/reference" > /dev/null || status=1

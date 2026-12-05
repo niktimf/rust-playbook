@@ -64,7 +64,7 @@ jobs:
           tool: cargo-deny,cargo-modules
       - run: >-
           cargo install --locked --git https://github.com/niktimf/cargo-playbook
-          --tag v0.1.0
+          --tag v0.2.0
       # sccmap for the module cycle check
       - run: sudo apt-get install --yes graphviz
       - run: bash rust/scripts/check-templates.sh

@@ -4,7 +4,7 @@ set -eu
 # Needs cargo-deny, cargo-machete, cargo-playbook, cargo-modules, jq and
 # sccmap from Graphviz:
 #     cargo install --locked cargo-deny cargo-machete cargo-modules
-#     cargo install --locked --git https://github.com/niktimf/cargo-playbook --tag v0.1.0
+#     cargo install --locked --git https://github.com/niktimf/cargo-playbook --tag v0.2.0
 #     apt-get install graphviz jq    # or: brew install graphviz jq
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
@@ -16,8 +16,10 @@ cargo deny --locked check
 cargo machete
 # The shape of the files under src/: no file over 250 code lines or with
 # more than 5 items visible outside it, tests and comments not counted; a
-# type declared above its first use, a free function above the free
-# function that calls it, an impl right after its type. A project changes
+# type declared above the first type, impl or function that uses it, a
+# free function above the free function that calls it, an impl right
+# after its type. A file exempts itself from a rule with a comment
+# `// cargo-playbook(<rule>): <reason>`. A project changes
 # a limit in [workspace.metadata.playbook] of the root Cargo.toml; the
 # plugin hook runs the same command.
 cargo playbook

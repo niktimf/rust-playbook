@@ -2,7 +2,8 @@
 //! passes to the host. The body of each is one call of a wrapper from
 //! `guard`.
 
-// file-api: the C ABI of the library, one exported function per operation.
+// cargo-playbook(file-api): the C ABI of the library, one exported
+// function per operation.
 
 use std::ffi::{c_char, c_int, c_void};
 

@@ -32,7 +32,7 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
   - rust-testing: `tests/cli.rs` (black-box тест бинарника).
 - `ffi/` — C ABI над набором правил, единственный крейт с `unsafe`; его тесты
   идут ещё и под Miri. `abi.rs`, `status.rs` и `guard.rs` отдают больше 5
-  элементов и помечены `// file-api:` с причиной.
+  элементов и помечены `// cargo-playbook(file-api):` с причиной.
   - rust-unsafe: `src/`, `tests/panic_guard.rs`, `include/engine.h`,
     `cbindgen.toml`.
 - `performance/` — пример замера, не крейт.

@@ -6,7 +6,8 @@
 //! dereferences a raw pointer is an `unsafe fn`: the export calls it in an
 //! `unsafe` block whose `SAFETY` comment points to its own contract.
 
-// file-api: tests/panic_guard.rs requires every wrapper in this module.
+// cargo-playbook(file-api): tests/panic_guard.rs requires every wrapper in
+// this module.
 
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::panic::{self, AssertUnwindSafe};

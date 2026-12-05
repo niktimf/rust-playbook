@@ -5324,10 +5324,13 @@ with-without` сам гоняет baseline без плагина и показы
       (ядро: «свободных функций как можно меньше»);
     - `item-order` не считает использованием `const`, `static`,
       `macro_rules!` и `mod` выше типа: clippy ставит эти группы выше
-      типов. Сейчас `cargo playbook` 0.1.0 отмечает
-      `const DEFAULT: Limits` над `struct Limits` (перемер 2026-12-05);
-      ядро до выпуска правки велит делать такую константу
-      ассоциированной (`Limits::DEFAULT`).
+      типов. Сделано в `cargo-playbook` 0.2.0 (`9556a58`), вместе с
+      `extern`-блоками. В 0.2.0 пометка стала
+      `// cargo-playbook(<правило>): <причина>`, а `file-api` считает и
+      `pub(super)`. Плейбук переведён на тег `v0.2.0` 2026-12-05:
+      `ci/check.sh`, CI, пометки `rust/reference/ffi/src/`, шаг 4
+      rust-project-tooling; ядро больше не требует ассоциированной
+      константы ради `cargo playbook`.
     Циклы между модулями проверяет не наш инструмент, а cargo-modules с
     `sccmap` из Graphviz (шаблон `ci/check.sh` и hook): `syn` не
     разрешает пути `use` через реэкспорты и `use super::*` без своей

@@ -2,7 +2,8 @@
 # Tests hooks/rust-hook.sh with Claude Code and Codex hook payloads on a
 # temporary Cargo crate. RUST_PLAYBOOK_HOOK_DEBUG=1 makes the hook print its
 # decision (skip or check) to stderr, so the tests can tell a skipped check
-# from a passed one. Needs cargo, rustfmt, clippy and jq.
+# from a passed one. Needs cargo, rustfmt, clippy, jq, cargo-playbook,
+# cargo-modules and sccmap from Graphviz.
 set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -196,6 +197,28 @@ run "$(payload Stop "$crate")"
 check "Stop passes once cargo playbook is satisfied" \
     bash -c '[ "$1" -eq 0 ] && grep -q "check: passed" <<< "$2"' \
     _ "$rc" "$err"
+
+# With cargo-modules and sccmap installed, modules must not form a cycle.
+printf '%s\n' 'use crate::store::Store;' '' \
+    'pub(crate) struct Rule(pub(crate) Store);' > "$crate/src/rule.rs"
+printf '%s\n' 'use crate::rule::Rule;' '' 'pub(crate) struct Store;' '' \
+    'impl Store {' '    pub(crate) const fn add(&self, _rule: &Rule) {}' '}' \
+    > "$crate/src/store.rs"
+write_lib 'mod rule;
+mod store;'
+run "$(payload Stop "$crate")"
+check "Stop reports a cycle between modules" \
+    bash -c '[ "$1" -eq 2 ] &&
+        grep -q "module cycle in sample --lib" <<< "$2" &&
+        grep -q "\"sample::store\" -> \"sample::rule\"" <<< "$2"' \
+    _ "$rc" "$err"
+
+rm "$crate/src/rule.rs" "$crate/src/store.rs"
+write_lib 'pub struct Answer(pub u32);
+
+pub const fn answer() -> Answer {
+    Answer(42)
+}'
 
 run "$(payload SessionStart "$foreign")" --inject-rules
 check "a workspace without the opt-in still gets the core rules" \

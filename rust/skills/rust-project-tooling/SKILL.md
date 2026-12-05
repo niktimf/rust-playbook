@@ -27,8 +27,9 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    настройки и добавлены запреты эффектов: время, окружение, случайность,
    файлы, сеть, процессы, задачи.
 4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
-   проверку и CI. Им нужны `cargo-deny`, `cargo-machete` и
-   `cargo-playbook` (команда установки — в шапке `ci/check.sh`).
+   проверку и CI. Им нужны `cargo-deny`, `cargo-machete`, `cargo-playbook`,
+   `cargo-modules`, `jq` и Graphviz (команды установки — в шапке
+   `ci/check.sh`).
    `cargo playbook` проверяет файлы в `src/`:
    - файл не длиннее 250 строк кода без тестов и комментариев и отдаёт за
      свои пределы не больше 5 элементов (`pub`, `pub(crate)`, без
@@ -42,6 +43,12 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    запускает ту же команду. Файл, которому нужно нарушить правило, пишет
    причину строкой `// file-size: …`, `// file-api: …` или
    `// item-order: …`.
+
+   Циклы между модулями проверяет блок `ci/check.sh` после `cargo
+   playbook`: `cargo modules dependencies` строит граф `use` между
+   модулями каждого lib- и bin-таргета, `sccmap` из Graphviz ищет в нём
+   циклы, и при цикле блок печатает его рёбра. Hook плагина запускает ту
+   же проверку, если `cargo-modules` и `sccmap` установлены.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
    `deny.toml` в каталог крейта логики и добавь в CI команду из его
    шапки: cargo-deny проверит граф зависимостей от этого крейта, включая

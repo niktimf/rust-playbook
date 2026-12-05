@@ -61,10 +61,12 @@ jobs:
           components: rustfmt, clippy
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny
+          tool: cargo-deny,cargo-modules
       - run: >-
           cargo install --locked --git https://github.com/niktimf/cargo-playbook
           --tag v0.1.0
+      # sccmap for the module cycle check
+      - run: sudo apt-get install --yes graphviz
       - run: bash rust/scripts/check-templates.sh
       - run: bash rust/scripts/check-hooks.sh
       - run: bash codex/check-plugin.sh

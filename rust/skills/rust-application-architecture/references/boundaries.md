@@ -224,4 +224,5 @@ runtime dependency в core.
 запрещает core сетевые, async-, database- и process-зависимости,
 [`reference/domain/clippy.toml`](../../../reference/domain/clippy.toml) —
 вызовы API эффектов. Как подключить оба файла, описывают шаги 3 и 5 «Базовой
-настройки» в [rust-project-tooling](../../rust-project-tooling/SKILL.md).
+настройки» в [rust-project-tooling](../../rust-project-tooling/SKILL.md);
+шаг 4 там же проверяет, что модули крейта не образуют цикл.

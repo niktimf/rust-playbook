@@ -15,8 +15,10 @@
 #   unsafe_code relaxed to deny and uses cbindgen.toml.
 # - cargo playbook passes on reference/ and rejects a type declared below
 #   its first use; its own tests cover the rest of its rules.
-# Needs cargo, jq, cargo-deny and cargo-playbook. Exits non-zero on the
-# first mismatch report.
+# - the module cycle check of ci/check.sh passes on reference/ and rejects
+#   two modules that use each other.
+# Needs cargo, jq, cargo-deny, cargo-playbook, cargo-modules and sccmap from
+# Graphviz. Exits non-zero on the first mismatch report.
 set -euo pipefail
 
 rust=$(cd "$(dirname "$0")/.." && pwd)
@@ -123,6 +125,30 @@ pub struct TotalError;
 RUST
 if cargo playbook --root "$work/order" > /dev/null; then
     echo "cargo playbook accepted a type declared below its first use" >&2
+    status=1
+fi
+
+echo "== module cycles"
+# The block of ci/check.sh itself, from its comment to the removal of the
+# temporary graph.
+sed -n '/^# No cycle between the modules/,/^rm -f "\$graph"/p' \
+    "$rust/templates/ci/check.sh" > "$work/cycles.sh"
+(cd "$rust/reference" && sh -eu "$work/cycles.sh") || status=1
+# Its own workspace: `cargo new` would add it to the members of the fixture.
+mkdir -p "$work/cycle/src"
+printf '%s\n' '[package]' 'name = "cycle"' 'edition = "2024"' '' \
+    '[workspace]' > "$work/cycle/Cargo.toml"
+printf '%s\n' 'mod rule;' 'mod store;' > "$work/cycle/src/lib.rs"
+printf '%s\n' 'use crate::store::Store;' \
+    'pub(crate) struct Rule(pub(crate) Store);' > "$work/cycle/src/rule.rs"
+printf '%s\n' 'use crate::rule::Rule;' 'pub(crate) struct Store;' \
+    'pub(crate) const fn add(_rule: &Rule) {}' > "$work/cycle/src/store.rs"
+if (cd "$work/cycle" && sh -eu "$work/cycles.sh" 2> "$work/cycles.err"); then
+    echo "the module cycle check accepted two modules that use each other" >&2
+    status=1
+elif ! grep -q '"cycle::store" -> "cycle::rule"' "$work/cycles.err"; then
+    echo "the module cycle check failed without naming the cycle:" >&2
+    cat "$work/cycles.err" >&2
     status=1
 fi
 

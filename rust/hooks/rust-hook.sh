@@ -18,12 +18,14 @@
 # of Cargo.toml or of a *.rs file, or a cargo command.
 #
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
-# with -D warnings and the tests. On failure exit 2 with a report on stderr;
-# the client sends it back to the agent. A turn that was already continued
-# by this hook (stop_hook_active) is let through to avoid a loop. The checks
-# execute code of the project (build scripts, procedural macros, tests) with
-# the user's rights and outside any agent sandbox, so they run only in a
-# workspace whose Cargo.toml contains
+# with -D warnings and the tests; where they are installed, also cargo
+# playbook and the check for cycles between modules (cargo-modules and
+# sccmap). On failure exit 2 with a report on stderr; the client sends it
+# back to the agent. A turn that was already continued by this hook
+# (stop_hook_active) is let through to avoid a loop. The checks execute code
+# of the project (build scripts, procedural macros, tests) with the user's
+# rights and outside any agent sandbox, so they run only in a workspace
+# whose Cargo.toml contains
 #
 #     [workspace.metadata.rust-playbook]
 #     hooks = true
@@ -225,6 +227,38 @@ run_check() {
     } >> "$report"
 }
 
+# module_cycles: fails when the modules of a lib or bin target of the
+# workspace in the current directory form a cycle, and prints the edges of
+# the cycle. cargo-modules builds the graph of `use` between modules, sccmap
+# from Graphviz finds its strongly connected components; the same check as
+# in templates/ci/check.sh.
+module_cycles() {
+    local package target name graph status=0
+    graph=$(mktemp) || return 0
+    while read -r package target name; do
+        if ! cargo modules dependencies \
+            --package "$package" $target ${name:+"$name"} \
+            --no-externs --no-sysroot --no-fns --no-types --no-traits \
+            --no-owns > "$graph"; then
+            status=1
+            continue
+        fi
+        if ! sccmap -s "$graph" 2>&1 | grep -q ', 0 strong components'; then
+            printf 'module cycle in %s %s%s:\n' "$package" "$target" \
+                "${name:+ $name}"
+            sccmap "$graph" 2> /dev/null | grep -F ' -> ' | cut -f 2
+            status=1
+        fi
+    done < <(cargo metadata --no-deps --format-version 1 --offline \
+        | jq -r '.packages[] | .name as $package | .targets[]
+            | if any(.kind[]; . == "bin") then "\($package) --bin \(.name)"
+              elif any(.kind[]; test("lib|proc-macro")) then
+                  "\($package) --lib"
+              else empty end')
+    rm -f "$graph"
+    return "$status"
+}
+
 failed_roots=()
 # check_root ROOT: runs the checks in one workspace when it opted in and its
 # Rust files changed after the stamp.
@@ -272,6 +306,10 @@ check_root() {
     # [workspace.metadata.playbook]; the check runs where it is installed.
     if command -v cargo-playbook > /dev/null 2>&1; then
         run_check cargo playbook
+    fi
+    if command -v cargo-modules > /dev/null 2>&1 \
+        && command -v sccmap > /dev/null 2>&1; then
+        run_check module_cycles
     fi
 
     if $root_failed; then

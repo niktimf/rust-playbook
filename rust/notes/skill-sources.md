@@ -1464,3 +1464,22 @@ contracts.md), три формы набора (2026-12-05). Решение ав�
   a `match` expression ... to handle every possible variant»; у State
   на trait-объектах новое состояние — новая структура.
   https://doc.rust-lang.org/book/ch18-03-oo-design-patterns.html
+
+Роль rust-architect, пункт 1 проекта: места запуска, потребители
+библиотеки, код разработки и следующий шаг (2026-12-08). Решение автора
+после раскладки закрытого проекта, где число бинарников и крейтов
+решили факты развёртывания, о которых архитектор не спросил.
+
+- C4 model, deployment diagram: как экземпляры программ ложатся на
+  «deployment nodes» среды.
+  https://c4model.com/diagrams/deployment
+- arc42, раздел 7: «Especially document the deployment view when your
+  software is executed as distributed system», «document all relevant
+  environments».
+  https://docs.arc42.org/section-7/
+- Fowler M. Yagni: «Yagni only applies to capabilities built into the
+  software to support a presumptive feature, it does not apply to effort
+  to make the software easier to modify». Отсюда граница правила: на
+  один шаг вперёд проводятся только границы, кода под будущую функцию
+  нет.
+  https://martinfowler.com/bliki/Yagni.html

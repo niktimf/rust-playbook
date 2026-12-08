@@ -21,7 +21,10 @@
 # - the module cycle check of ci/check.sh passes on reference/ and rejects
 #   two modules that use each other;
 # - the crate level check of ci/check.sh skips reference/, which has no
-#   levels, passes io taking core and rejects core taking io.
+#   levels, passes io taking core and rejects core taking io;
+# - the crate deny check of ci/check.sh passes on reference/, whose domain
+#   crate has its own deny.toml, and rejects a crate whose deny.toml bans a
+#   crate it takes.
 # Needs cargo, git, jq, cargo-deny, cargo-playbook, cargo-modules and sccmap
 # from Graphviz. Exits non-zero on the first mismatch report.
 set -euo pipefail
@@ -220,6 +223,24 @@ elif ! grep -q 'levels-core-rules (core) takes levels-io-store (io)' \
         "$work/levels.err"; then
     echo "the crate level check failed without naming the crates:" >&2
     cat "$work/levels.err" >&2
+    status=1
+fi
+
+echo "== crate deny.toml"
+sed -n '/^# A crate with its own deny.toml/,/^EOF$/p' \
+    "$rust/templates/ci/check.sh" > "$work/crate-deny.sh"
+(cd "$rust/reference" && CARGO_NET_OFFLINE=true sh -eu "$work/crate-deny.sh") \
+    || status=1
+printf '%s\n' '[bans]' \
+    'deny = [{ crate = "levels-io-store", reason = "core takes no io" }]' \
+    > "$levels/core/rules/deny.toml"
+if (cd "$work/levels" && CARGO_NET_OFFLINE=true \
+        sh -eu "$work/crate-deny.sh" 2> "$work/crate-deny.err"); then
+    echo "the crate deny check accepted a banned crate" >&2
+    status=1
+elif ! grep -q 'levels-io-store' "$work/crate-deny.err"; then
+    echo "the crate deny check failed without naming the crate:" >&2
+    cat "$work/crate-deny.err" >&2
     status=1
 fi
 

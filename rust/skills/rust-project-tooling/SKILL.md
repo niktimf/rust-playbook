@@ -61,10 +61,11 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    dev-зависимости. Крейт вне известного уровня тоже ошибка. Workspace
    без уровней блок пропускает. Hook плагина запускает ту же проверку.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
-   `deny.toml` в каталог крейта логики и добавь в CI команду из его
-   шапки: cargo-deny проверит граф зависимостей от этого крейта, включая
-   транзитивные, и запретит сеть, async runtime, БД и процессы. Отдельный
-   тест для этого не нужен.
+   `deny.toml` в каталог крейта логики. `ci/check.sh` находит `deny.toml`
+   рядом с `Cargo.toml` каждого крейта workspace и запускает с ним
+   `cargo deny check bans`: cargo-deny проверит граф зависимостей от
+   этого крейта, включая транзитивные, и запретит сеть, async runtime, БД
+   и процессы. Отдельный тест для этого не нужен.
 
 ## Cargo-nextest — запуск тестов
 

@@ -1,5 +1,6 @@
 # Copy to the directory of the functional core crate (next to its
-# Cargo.toml). CI checks the dependency graph rooted at core only:
+# Cargo.toml). ci/check.sh finds it there and checks the dependency graph
+# rooted at core only:
 #
 #     cargo deny --locked --manifest-path <core>/Cargo.toml \
 #         --config <core>/deny.toml check bans

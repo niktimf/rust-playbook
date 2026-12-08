@@ -83,10 +83,22 @@ if [ -n "$levels" ]; then
     exit 1
 fi
 
-# A workspace with a functional core crate checks its dependency graph too
-# (templates/core-deny.toml):
-#     cargo deny --locked --manifest-path <core>/Cargo.toml \
-#         --config <core>/deny.toml check bans
+# A crate with its own deny.toml next to its Cargo.toml checks the graph of
+# its dependencies with it: the functional core takes templates/core-deny.toml.
+# The root package is checked by `cargo deny check` above.
+metadata=$(mktemp)
+cargo metadata --no-deps --format-version 1 --locked > "$metadata"
+crates=$(jq -r '.workspace_root as $root | .packages[].manifest_path
+    | rtrimstr("/Cargo.toml") | select(. != $root)' "$metadata")
+rm -f "$metadata"
+while IFS= read -r crate; do
+    if [ -f "$crate/deny.toml" ]; then
+        cargo deny --locked --manifest-path "$crate/Cargo.toml" \
+            --config "$crate/deny.toml" check bans
+    fi
+done <<EOF
+$crates
+EOF
 
 # A crate that allows unsafe code also runs its tests under Miri:
 #     cargo +nightly miri test --package <crate>

@@ -18,9 +18,10 @@
 # of Cargo.toml or of a *.rs file, or a cargo command.
 #
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
-# with -D warnings and the tests; where they are installed, also cargo
-# playbook and the check for cycles between modules (cargo-modules and
-# sccmap). On failure exit 2 with a report on stderr; the client sends it
+# with -D warnings, the tests and the check of crate levels; where they are
+# installed, also cargo playbook and the check for cycles between modules
+# (cargo-modules and sccmap). On failure exit 2 with a report on stderr; the
+# client sends it
 # back to the agent. A turn that was already continued by this hook
 # (stop_hook_active) is let through to avoid a loop. The checks execute code
 # of the project (build scripts, procedural macros, tests) with the user's
@@ -259,6 +260,40 @@ module_cycles() {
     return "$status"
 }
 
+# crate_levels: when the crates of the workspace in the current directory
+# lie in crates/<level>/<name>, fails on a crate that takes a level above
+# its own or lies outside a known level, and names both crates. The jq
+# program repeats the crate level block of templates/ci/check.sh;
+# scripts/check-hooks.sh checks that both stay the same.
+crate_levels() {
+    local levels
+    levels=$(cargo metadata --no-deps --format-version 1 --offline \
+        | jq -r '
+    def level($root):
+        if startswith($root + "/crates/")
+        then ltrimstr($root + "/crates/") | split("/")[0]
+        else "" end;
+    .workspace_root as $root
+    | {core: ["core"], io: ["core", "io"], app: ["core", "io", "app"],
+       bin: ["core", "io", "app", "bin"], dev: ["core", "io", "app", "dev"]}
+        as $allowed
+    | select(any(.packages[]; $allowed[.manifest_path | level($root)]))
+    | .packages[] | .name as $package
+    | (.manifest_path | level($root)) as $from
+    | if $allowed[$from] == null
+      then "\($package) is not in crates/<level>/"
+      else .dependencies[]
+        | select(.kind == null
+            and (.path // "" | startswith($root + "/crates/")))
+        | (.path | level($root)) as $to
+        | select($allowed[$from] | index($to) | not)
+        | "\($package) (\($from)) takes \(.name) (\($to))"
+      end') || return 1
+    [ -z "$levels" ] && return 0
+    printf 'crate levels:\n%s\n' "$levels"
+    return 1
+}
+
 failed_roots=()
 # check_root ROOT: runs the checks in one workspace when it opted in and its
 # Rust files changed after the stamp.
@@ -302,6 +337,7 @@ check_root() {
     run_check cargo clippy --workspace --all-targets --all-features --quiet \
         -- -D warnings
     run_check cargo test --workspace --quiet
+    run_check crate_levels
     # cargo-playbook reads the sources only and takes its limits from
     # [workspace.metadata.playbook]; the check runs where it is installed.
     if command -v cargo-playbook > /dev/null 2>&1; then

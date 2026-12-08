@@ -59,7 +59,7 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    берёт `core`, `io` ещё `core`, `app` ещё `io`, `bin` ещё `app`, `dev`
    берёт `core`, `io`, `app` и `dev`, а на `dev` ссылаются только
    dev-зависимости. Крейт вне известного уровня тоже ошибка. Workspace
-   без уровней блок пропускает.
+   без уровней блок пропускает. Hook плагина запускает ту же проверку.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
    `deny.toml` в каталог крейта логики и добавь в CI команду из его
    шапки: cargo-deny проверит граф зависимостей от этого крейта, включая

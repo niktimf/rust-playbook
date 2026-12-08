@@ -214,6 +214,42 @@ check "Stop reports a cycle between modules" \
     _ "$rc" "$err"
 
 rm "$crate/src/rule.rs" "$crate/src/store.rs"
+
+# A workspace with crates/<level>/<name>: core must not take io.
+levels="$work/levels"
+for crate_path in core/rules io/store; do
+    mkdir -p "$levels/crates/$crate_path/src"
+    touch "$levels/crates/$crate_path/src/lib.rs"
+done
+printf '%s\n' '[workspace]' 'members = ["crates/*/*"]' 'resolver = "3"' '' \
+    '[workspace.metadata.rust-playbook]' 'hooks = true' > "$levels/Cargo.toml"
+printf '%s\n' '[package]' 'name = "levels-io-store"' 'edition = "2024"' \
+    > "$levels/crates/io/store/Cargo.toml"
+printf '%s\n' '[package]' 'name = "levels-core-rules"' 'edition = "2024"' \
+    > "$levels/crates/core/rules/Cargo.toml"
+run "$(payload SessionStart "$levels")"
+printf '%s\n' '' '[dependencies]' \
+    'levels-io-store = { path = "../../io/store" }' \
+    >> "$levels/crates/core/rules/Cargo.toml"
+run "$(payload Stop "$levels")"
+check "Stop reports a crate that takes a level above its own" \
+    bash -c '[ "$1" -eq 2 ] &&
+        grep -q "levels-core-rules (core) takes levels-io-store (io)" \
+            <<< "$2"' _ "$rc" "$err"
+
+# levels_program FILE BLOCK: the jq program of the crate level check after
+# the line that contains BLOCK, without the indentation.
+levels_program() {
+    awk -v block="$2" '
+        index($0, block) { armed = 1 }
+        armed && /jq -r '"'"'$/ { inside = 1; next }
+        inside && /^ *end'"'"'/ { print "end"; exit }
+        inside { sub(/^ +/, ""); print }' "$1"
+}
+check "the hook repeats the crate level check of ci/check.sh" \
+    bash -c '[ -n "$1" ] && [ "$1" = "$2" ]' _ \
+    "$(levels_program "$repo/rust/templates/ci/check.sh" '# Crate levels')" \
+    "$(levels_program "$hook" 'crate_levels() {')"
 write_lib 'pub struct Answer(pub u32);
 
 pub const fn answer() -> Answer {

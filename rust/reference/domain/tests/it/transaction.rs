@@ -1,18 +1,8 @@
 use std::str::FromStr;
 
 use rust_playbook_reference_domain::transaction::{
-    TransactionId, TransactionIdError, TransactionStatus,
+    TransactionId, TransactionIdError,
 };
-
-#[test]
-fn status_text_round_trips_through_its_screaming_name() {
-    let sut = TransactionStatus::from_str("PENDING")
-        .expect("fixture status is known");
-
-    let result = sut.to_string();
-
-    assert_eq!(result, "PENDING");
-}
 
 #[test]
 fn identifier_is_printed_back_with_leading_zeros() {

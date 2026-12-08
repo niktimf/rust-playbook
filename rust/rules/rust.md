@@ -7,7 +7,9 @@ paths:
 # Rust playbook core
 
 - Держи доменные решения и вычисления в functional core; I/O, время,
-  environment, runtime и применение эффектов оставляй в imperative shell.
+  случайность, environment, runtime и применение эффектов оставляй в
+  imperative shell. Время и случайность core получает параметром
+  (`now`, `&mut impl CryptoRng`).
   Functional core — отдельный крейт в workspace, как только в проекте
   появляется бизнес-логика; имя крейта говорит, что он даёт бинарнику
   (карточка «Границы крейтов»).

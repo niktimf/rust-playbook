@@ -50,8 +50,8 @@ rm -f "$graph"
 
 # Crate levels, when the crates lie in crates/<level>/<name>: a crate takes
 # only its own level and the levels below it (core, io, app, bin); dev holds
-# development code and its binaries, takes core, io, app and dev, and only
-# dev-dependencies take it. A crate outside a known level fails too. A
+# development code and its binaries, takes core, io, app, bin and dev, and
+# only dev-dependencies take it. A crate outside a known level fails too. A
 # workspace without levels skips the check.
 metadata=$(mktemp)
 cargo metadata --no-deps --format-version 1 --locked > "$metadata"
@@ -62,7 +62,8 @@ levels=$(jq -r '
         else "" end;
     .workspace_root as $root
     | {core: ["core"], io: ["core", "io"], app: ["core", "io", "app"],
-       bin: ["core", "io", "app", "bin"], dev: ["core", "io", "app", "dev"]}
+       bin: ["core", "io", "app", "bin"],
+       dev: ["core", "io", "app", "bin", "dev"]}
         as $allowed
     | select(any(.packages[]; $allowed[.manifest_path | level($root)]))
     | .packages[] | .name as $package

@@ -275,7 +275,8 @@ crate_levels() {
         else "" end;
     .workspace_root as $root
     | {core: ["core"], io: ["core", "io"], app: ["core", "io", "app"],
-       bin: ["core", "io", "app", "bin"], dev: ["core", "io", "app", "dev"]}
+       bin: ["core", "io", "app", "bin"],
+       dev: ["core", "io", "app", "bin", "dev"]}
         as $allowed
     | select(any(.packages[]; $allowed[.manifest_path | level($root)]))
     | .packages[] | .name as $package

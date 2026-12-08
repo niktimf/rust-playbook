@@ -57,7 +57,7 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    по `cargo metadata` уровни обычных зависимостей внутри workspace
    (карточка «Уровни крейтов» rust-application-architecture): `core`
    берёт `core`, `io` ещё `core`, `app` ещё `io`, `bin` ещё `app`, `dev`
-   берёт `core`, `io`, `app` и `dev`, а на `dev` ссылаются только
+   берёт `core`, `io`, `app`, `bin` и `dev`, а на `dev` ссылаются только
    dev-зависимости. Крейт вне известного уровня тоже ошибка. Workspace
    без уровней блок пропускает. Hook плагина запускает ту же проверку.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем

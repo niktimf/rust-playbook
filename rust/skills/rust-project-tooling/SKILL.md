@@ -52,6 +52,14 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    модулями каждого lib- и bin-таргета, `sccmap` из Graphviz ищет в нём
    циклы, и при цикле блок печатает его рёбра. Hook плагина запускает ту
    же проверку, если `cargo-modules` и `sccmap` установлены.
+
+   Если крейты лежат в `crates/<уровень>/<имя>`, следующий блок сверяет
+   по `cargo metadata` уровни обычных зависимостей внутри workspace
+   (карточка «Уровни крейтов» rust-application-architecture): `core`
+   берёт `core`, `io` ещё `core`, `app` ещё `io`, `bin` ещё `app`, `dev`
+   берёт `core`, `io`, `app` и `dev`, а на `dev` ссылаются только
+   dev-зависимости. Крейт вне известного уровня тоже ошибка. Workspace
+   без уровней блок пропускает.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
    `deny.toml` в каталог крейта логики и добавь в CI команду из его
    шапки: cargo-deny проверит граф зависимостей от этого крейта, включая

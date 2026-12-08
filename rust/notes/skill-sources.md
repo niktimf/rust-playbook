@@ -1483,3 +1483,22 @@ contracts.md), три формы набора (2026-12-05). Решение ав�
   один шаг вперёд проводятся только границы, кода под будущую функцию
   нет.
   https://martinfowler.com/bliki/Yagni.html
+
+Карточка «Уровни крейтов» (rust-application-architecture,
+boundaries.md) и блок уровней в `templates/ci/check.sh` (2026-12-08).
+Личная конвенция автора по раскладке закрытого проекта: уровни `core`,
+`io`, `app`, `bin`, `dev`, путь `crates/<уровень>/<имя>`, пакет
+`<проект>-<уровень>-<имя>`, крейты одного рода в папке во
+множественном числе, код стороны под фичей. Имя `dev` вместо `lab` и
+бинарники разработки внутри `dev` — решения автора 2026-12-08: так
+проверке уровней не нужен список имён бинарников.
+
+Внешний источник советует другую раскладку, автор выбрал свою:
+
+- matklad. Large Rust Workspaces: плоский `crates/*`, «tree structure
+  tends to deteriorate over time, while flat structure doesn't need
+  maintenance»; папка с именем крейта, «Don't succumb to the temptation
+  to strip common prefix from folder names». Отдельная папка для части
+  крейтов там же названа способом проверить, что одни крейты не берут
+  другие.
+  https://matklad.github.io/2021/08/22/large-rust-workspaces.html

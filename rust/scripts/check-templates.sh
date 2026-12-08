@@ -19,7 +19,9 @@
 # - cargo playbook passes on reference/ and rejects a type declared below
 #   its first use; its own tests cover the rest of its rules.
 # - the module cycle check of ci/check.sh passes on reference/ and rejects
-#   two modules that use each other.
+#   two modules that use each other;
+# - the crate level check of ci/check.sh skips reference/, which has no
+#   levels, passes io taking core and rejects core taking io.
 # Needs cargo, git, jq, cargo-deny, cargo-playbook, cargo-modules and sccmap
 # from Graphviz. Exits non-zero on the first mismatch report.
 set -euo pipefail
@@ -185,6 +187,39 @@ if (cd "$work/cycle" && sh -eu "$work/cycles.sh" 2> "$work/cycles.err"); then
 elif ! grep -q '"cycle::store" -> "cycle::rule"' "$work/cycles.err"; then
     echo "the module cycle check failed without naming the cycle:" >&2
     cat "$work/cycles.err" >&2
+    status=1
+fi
+
+echo "== crate levels"
+sed -n '/^# Crate levels/,/^fi$/p' "$rust/templates/ci/check.sh" \
+    > "$work/levels.sh"
+(cd "$rust/reference" && sh -eu "$work/levels.sh") || status=1
+levels="$work/levels/crates"
+mkdir -p "$levels/core/rules/src" "$levels/io/store/src"
+touch "$levels/core/rules/src/lib.rs" "$levels/io/store/src/lib.rs"
+printf '%s\n' '[workspace]' 'members = ["crates/*/*"]' 'resolver = "3"' \
+    > "$work/levels/Cargo.toml"
+manifest() {
+    printf '%s\n' '[package]' "name = \"levels-$1\"" 'edition = "2024"' \
+        '' '[dependencies]' ${2:+"levels-$2 = { path = \"../../$3\" }"}
+}
+manifest core-rules > "$levels/core/rules/Cargo.toml"
+manifest io-store core-rules core/rules > "$levels/io/store/Cargo.toml"
+if ! (cd "$work/levels" && cargo generate-lockfile --offline --quiet \
+        && sh -eu "$work/levels.sh"); then
+    echo "the crate level check rejected io taking core" >&2
+    status=1
+fi
+manifest core-rules io-store io/store > "$levels/core/rules/Cargo.toml"
+manifest io-store > "$levels/io/store/Cargo.toml"
+if (cd "$work/levels" && cargo generate-lockfile --offline --quiet \
+        && sh -eu "$work/levels.sh" 2> "$work/levels.err"); then
+    echo "the crate level check accepted core taking io" >&2
+    status=1
+elif ! grep -q 'levels-core-rules (core) takes levels-io-store (io)' \
+        "$work/levels.err"; then
+    echo "the crate level check failed without naming the crates:" >&2
+    cat "$work/levels.err" >&2
     status=1
 fi
 

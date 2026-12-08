@@ -1526,3 +1526,11 @@ rust-critic (2026-12-08). Решения автора после расклад�
 остаётся своим крейтом `io`, а не модулем крейта роли `app`. Другой
 потребитель роли (приложение на телефоне со своим входом) берёт роль без
 этого адаптера.
+
+Карточка «Assert_cmd и predicates» (rust-testing, tooling.md), сценарий
+из бинарников разных пакетов (2026-12-08). `escargot` 1.0.1 (crate-ci,
+MIT OR Apache-2.0, rust-version 1.85) собирает бинарник другого пакета
+и отдаёт путь к нему. `CARGO_BIN_EXE_<name>` Cargo задаёт только для
+бинарников пакета, чьи тесты собираются.
+https://docs.rs/escargot/1.0.1
+https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates

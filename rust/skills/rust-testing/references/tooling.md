@@ -148,7 +148,11 @@ code, stdout и stderr.
 
 **Делай:** запускай binary через `assert_cmd`; точные/структурные условия на
 output выражай обычными assertions или `predicates`. Тестируй публичный CLI
-контракт, включая help и ошибочные аргументы.
+контракт, включая help и ошибочные аргументы. Сценарий из бинарников разных
+пакетов (сервер и клиент) лежит в своём крейте `dev`
+(`crates/dev/end-to-end`) и собирает их через `escargot`
+(`CargoBuild::new().package(..).bin(..).run()`): `CARGO_BIN_EXE_*` и
+`assert_cmd::cargo_bin` знают только бинарники своего пакета.
 
 **Не делай, когда:** проверяется чистая команда/application service без
 process boundary. Не дублируй весь unit suite медленными binary launches.

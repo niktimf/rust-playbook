@@ -8,9 +8,13 @@
 **Делай:** используй `tracing`, значения записывай полями, долгую операцию —
 span-ом с request/task/resource ID. Логируй ошибку один раз там, где принято
 окончательное решение: retry, response, skip или shutdown. Нижние слои
-сохраняют контекст в error chain. Subscriber, filters и формат вывода
-собирай в модуле `telemetry` бинарника и включай один раз в точке входа
-приложения `app::run`, а не в `main`; библиотека global subscriber не
+сохраняют контекст в error chain. Ошибку записывай полем
+`error = &err as &dyn std::error::Error`: fmt-subscriber сам выводит её
+причины (`error.sources=[...]`), а с `%err` они теряются. Для
+`anyhow::Error` поле пишется `error = %format_args!("{err:#}")`, как в
+эталоне. Subscriber, filters и формат вывода собирай в модуле
+`telemetry` бинарника и включай один раз в точке входа приложения
+`app::run`, а не в `main`; библиотека global subscriber не
 инициализирует. Correlation/request id храни полем span-а, а не в тексте
 сообщения.
 

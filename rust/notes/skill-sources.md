@@ -1534,3 +1534,10 @@ MIT OR Apache-2.0, rust-version 1.85) собирает бинарник друг
 бинарников пакета, чьи тесты собираются.
 https://docs.rs/escargot/1.0.1
 https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates
+
+Карточка «Structured tracing» (rust-application-architecture,
+observability.md), поле ошибки (2026-12-08). Проверено на
+tracing-subscriber 0.3.23: поле `error = &err as &dyn Error` fmt-слой
+печатает как `error=<ошибка> error.sources=[<причины>]`, поле `%err`
+печатает только верхнюю ошибку. Предложение подборщика из перемера.
+https://docs.rs/tracing-subscriber/0.3.23/tracing_subscriber/fmt/format/struct.DefaultVisitor.html

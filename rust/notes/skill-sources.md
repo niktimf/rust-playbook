@@ -1600,3 +1600,14 @@ API (2026-12-09). Miri не выполняет вызовы внешних фу�
 Контрактный тест двойника: один набор тестов против двойника и против
 настоящей зависимости.
 https://martinfowler.com/bliki/ContractTest.html
+
+rust-application-architecture boundaries.md, «Значения среды в конфиге»
+и «Уровни крейтов»: раздел общего файла конфига, который нужен одной
+стороне (2026-12-09). Два критика замеров на закрытом проекте отметили,
+что код стороны под фичей был описан только для общего крейта `io`, а
+приём для чужого раздела при `deny_unknown_fields` не назван. Проба на
+serde 1.0.230 и toml 1.2.3: поле `Option<serde::de::IgnoredAny>`
+принимает раздел с любым содержимым и его отсутствие, неизвестное имя
+раздела по-прежнему даёт `unknown field`.
+https://docs.rs/serde/1.0.230/serde/de/struct.IgnoredAny.html
+https://serde.rs/container-attrs.html#deny_unknown_fields

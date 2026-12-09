@@ -35,13 +35,15 @@ for agent in "$plugin_root"/rust/agents/*.md; do
         printf 'name = "%s"\n' "$name"
         printf 'description = "%s"\n' "${description//\"/\\\"}"
         printf "developer_instructions = '''\n"
-        printf 'Before anything else, read these skill files in full; each\n'
-        printf 'reference path below is relative to the directory of its skill:\n'
-        while IFS= read -r skill; do
-            [ -n "$skill" ] && printf -- '- %s/rust/skills/%s/SKILL.md\n' \
-                "$plugin_root" "$skill"
-        done <<< "$skills"
-        printf '\n%s\n' "$body"
+        if [ -n "$skills" ]; then
+            printf 'Before anything else, read these skill files in full; each\n'
+            printf 'reference path below is relative to the directory of its skill:\n'
+            while IFS= read -r skill; do
+                printf -- '- %s/rust/skills/%s/SKILL.md\n' "$plugin_root" "$skill"
+            done <<< "$skills"
+            printf '\n'
+        fi
+        printf '%s\n' "$body"
         printf "'''\n"
     } > "$target.tmp"
     mv -f "$target.tmp" "$target"

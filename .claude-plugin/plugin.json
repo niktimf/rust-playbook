@@ -13,6 +13,7 @@
     "./claude-code/agents/rust-critic.md",
     "./claude-code/agents/rust-dependency-scout.md",
     "./claude-code/agents/rust-implementer.md",
+    "./claude-code/agents/rust-researcher.md",
     "./claude-code/agents/rust-reviewer.md",
     "./claude-code/agents/rust-tester.md"
   ]

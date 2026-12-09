@@ -23,7 +23,11 @@ references из раздела «Что читать». Список читае�
    Cargo не позволяет переопределить отдельный lint из `workspace.lints`.
 2. Поставь `unsafe_code = "deny"` и разреши `unsafe` только в нужном модуле
    через `#[allow(unsafe_code, reason = "...")]`.
-3. Добавь в CI `cargo +nightly miri test --package <crate>`.
+3. Добавь в CI `cargo +nightly miri test --package <crate>`. Miri не
+   выполняет вызовы в C-библиотеку: тесты с такими вызовами помечай
+   `#[cfg_attr(miri, ignore)]`, а владение указателями и переходы
+   состояний вынеси в код без вызовов C и проверяй под Miri на двойнике
+   C API на Rust.
 
 Lint-ы `undocumented_unsafe_blocks` и `multiple_unsafe_ops_per_block` из
 шаблона требуют `// SAFETY:` перед каждым блоком и одну unsafe-операцию на

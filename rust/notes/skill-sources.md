@@ -1566,3 +1566,11 @@ safe-boundary.md), 2026-12-09.
   Charon в Lean, Coq, F*, HOL4; `unsafe` и конкурентность не
   поддерживаются.
   https://github.com/AeneasVerif/aeneas
+
+rust-unsafe SKILL.md, шаг 3: Miri и вызовы в C-библиотеку, двойник C
+API (2026-12-09). Miri не выполняет вызовы внешних функций без
+поддержки в самом Miri; оба прогона архитектора на обёртке Cronet
+отметили противоречие с требованием `cargo miri test` на весь крейт.
+Контрактный тест двойника: один набор тестов против двойника и против
+настоящей зависимости.
+https://martinfowler.com/bliki/ContractTest.html

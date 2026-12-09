@@ -70,6 +70,6 @@ Lint-ы `undocumented_unsafe_blocks` и `multiple_unsafe_ops_per_block` из
   входной и выходной буфер (указатель и длина у каждого).
 - [references/c-header.md](references/c-header.md): хост на C или C++
   подключает заголовок крейта (функции, `#[repr(C)]`-типы, константы, типы
-  callback-ов).
+  callback-ов); привязки к заголовку чужой C-библиотеки (bindgen).
 - [references/c-host-callbacks.md](references/c-host-callbacks.md): экспорт
   сохраняет callback хоста с `user_data` и вызывает его позже.

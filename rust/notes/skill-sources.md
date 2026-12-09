@@ -307,6 +307,32 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
   [rust-unsafe-host-callbacks.md](rust-unsafe-host-callbacks.md) и §8
   спеки, пункт 2.
 
+## rust-unsafe/references/c-header.md
+
+- bindgen, руководство: генерация в `build.rs` в `OUT_DIR` и
+  `#![allow(non_upper_case_globals)]`, `non_camel_case_types`,
+  `non_snake_case` вокруг привязок; allowlist («only generate bindings to
+  types, functions, and global variables that match the allowlisting
+  rules, or are transitively used»); `-- --target=` для другой цели:
+  https://rust-lang.github.io/rust-bindgen/tutorial-3.html
+  https://rust-lang.github.io/rust-bindgen/tutorial-4.html
+  https://rust-lang.github.io/rust-bindgen/allowlisting.html
+  https://rust-lang.github.io/rust-bindgen/faq.html
+- Effective Rust, рекомендация 35: bindgen вызывается вручную или из
+  `build.rs`; файл в репозитории позволяет CI упасть, «if a freshly
+  generated file doesn't match the checked-in version»; для C++ — `cxx`:
+  https://www.lurklurk.org/effective-rust/bindgen.html
+- Проба 2026-12-09 на bindgen-cli 0.73.2, clippy 0.1.100, cargo-playbook
+  0.2.0 и шаблонах плейбука, заголовок с функциями, `enum`, `#define`,
+  структурой и callback-ом: на вывод сработали `unreachable_pub`,
+  `arbitrary_source_item_ordering`, `non_upper_case_globals`, `dead_code`,
+  `unsafe_code` (блоки `unsafe extern`) и `allow_attributes_without_reason`
+  (атрибут bindgen у проверок размеров); `cargo playbook` — `file-api`
+  (9 видимых элементов при лимите 5); `cargo fmt --check` с
+  `rustfmt.toml` шаблона — расхождение. С атрибутом на `mod bindings;`,
+  `--raw-line` с пометкой и `--rustfmt-configuration-file` все три
+  проверки чистые. Проверки размеров в выводе — `const _: () = { ... }`.
+
 ## rust-unsafe/references/c-buffers.md
 
 - Rust Reference, Behavior considered undefined: https://doc.rust-lang.org/reference/behavior-considered-undefined.html

@@ -34,8 +34,8 @@ Lint-ы `undocumented_unsafe_blocks` и `multiple_unsafe_ops_per_block` из
 Правила записаны карточками: у каждой есть условие, действие и исключение.
 
 - [references/safe-boundary.md](references/safe-boundary.md): когда
-  `unsafe` допустим вообще, проверки на FFI-границе до разыменования и коды
-  ошибок через FFI.
+  `unsafe` допустим вообще, проверки на FFI-границе до разыменования, коды
+  ошибок через FFI и проверка `unsafe` на всех значениях входа (Kani).
 - [references/c-abi-panics.md](references/c-abi-panics.md): Rust-функции с
   C ABI и телом (экспорт, callback для хоста, освобождение handle).
   Карточки:

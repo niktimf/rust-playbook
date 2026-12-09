@@ -1541,3 +1541,28 @@ tracing-subscriber 0.3.23: поле `error = &err as &dyn Error` fmt-слой
 печатает как `error=<ошибка> error.sources=[<причины>]`, поле `%err`
 печатает только верхнюю ошибку. Предложение подборщика из перемера.
 https://docs.rs/tracing-subscriber/0.3.23/tracing_subscriber/fmt/format/struct.DefaultVisitor.html
+
+Карточка «Проверка `unsafe` на всех значениях входа» (rust-unsafe,
+safe-boundary.md), 2026-12-09.
+- Kani (model-checking/kani, Apache-2.0), выпуск 0.68.0 от 2026-09-16:
+  bounded model checker, проверяет UB, панику, переполнение и
+  `assert!` на всех значениях `kani::any()`; Linux и macOS;
+  конкурентность и `.await` вне модели; вызовы в C заменяются
+  заглушками (`-Z stubbing`, нестабильно); `cfg(kani)` требует
+  `check-cfg` в `[lints.rust]`.
+  https://github.com/model-checking/kani
+  https://github.com/model-checking/kani/blob/main/docs/src/rust-feature-support.md
+  https://github.com/model-checking/kani/blob/main/docs/src/usage.md
+  https://github.com/model-checking/kani/blob/main/docs/src/reference/experimental/stubbing.md
+- Anneal (google/anneal, Apache-2.0, MIT или BSD-2-Clause): программа,
+  спецификация и доказательство в Lean 4, проверка ядром Lean. На
+  2026-12-09 alpha: x86-64 Linux с glibc, крейт без обычных
+  зависимостей, Profile v1 только скаляры, ссылки, срезы и сырые
+  указатели в экспериментальном Profile v2; FFI и asm задаются
+  аксиомами.
+  https://github.com/google/anneal
+  https://github.com/google/anneal/blob/main/docs/alpha.md
+- Aeneas (AeneasVerif/aeneas, Apache-2.0): переводит safe Rust через
+  Charon в Lean, Coq, F*, HOL4; `unsafe` и конкурентность не
+  поддерживаются.
+  https://github.com/AeneasVerif/aeneas

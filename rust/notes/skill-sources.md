@@ -1674,3 +1674,27 @@ rust-application-architecture runtime.md, «Порядок веток `select!`�
 сверху вниз, и справедливость обеспечивает автор кода (остановку
 ставят выше потока, который готов всегда).
 https://docs.rs/tokio/1.55.0/tokio/macro.select.html#fairness
+
+rust-testing unit-tests.md, «Тесты и помощники по файлам» (2026-12-21).
+Раскладка тестов в зрелых проектах, деревья репозиториев на 2026-12-21:
+- Rust Book, гл. 11.3: `mod tests` в файле кода, помощники
+  интеграционных тестов в `tests/common/mod.rs`;
+- rust-lang/rust, tidy `unit_tests.rs`: вне std `#[test]` только в
+  файлах `tests.rs`, `benches.rs` и каталогах `tests/`, `benches/`;
+- rust-analyzer: 24 файла `tests.rs`; `ide-completion/src/tests.rs`
+  держит `check` и фикстуры и объявляет 15 тем в `src/tests/`;
+  общие помощники в крейтах `test-utils` и `test-fixture`;
+- nextest: `cargo_config/mod.rs` объявляет
+  `#[cfg(test)] mod test_helpers;` с функциями `pub(super)`;
+- ripgrep: `#[cfg(test)] mod testutil;` в корне крейта `searcher`,
+  `tests/util.rs`; quinn-proto: `src/tests/mod.rs` и `src/tests/util.rs`;
+- cargo: крейт `cargo-test-support`; hickory-dns: `tests/test-support`;
+- tokio, reqwest: `tests/support/`; rustls, sqlx-cli, tracing-core:
+  `tests/common/mod.rs`.
+https://doc.rust-lang.org/book/ch11-03-test-organization.html
+https://github.com/rust-lang/rust/blob/main/src/tools/tidy/src/unit_tests.rs
+https://github.com/rust-lang/rust-analyzer/blob/master/crates/ide-completion/src/tests.rs
+https://github.com/nextest-rs/nextest/blob/main/nextest-runner/src/cargo_config/mod.rs
+https://github.com/BurntSushi/ripgrep/blob/master/crates/searcher/src/lib.rs
+https://github.com/quinn-rs/quinn/tree/main/quinn-proto/src/tests
+https://github.com/rust-lang/cargo/tree/master/crates/cargo-test-support

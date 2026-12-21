@@ -15,7 +15,8 @@ description: Use when writing, changing, or reviewing Rust unit tests, test doub
 ## Что читать
 
 - Перед написанием или изменением юнит-теста (выбор теста, AAA, имена,
-  assertions, fixtures, параметризация) прочитай
+  assertions, fixtures, параметризация, раскладка тестов и помощников по
+  файлам) прочитай
   [references/unit-tests.md](references/unit-tests.md).
 - Перед добавлением mock/stub, тестового trait-а или адаптера прочитай
   [references/test-doubles.md](references/test-doubles.md).

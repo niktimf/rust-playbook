@@ -10,6 +10,8 @@ use rust_playbook_reference_domain::advanced::{
     Valid, book, lots,
 };
 
+/// Largest quantity the risk check lets through, chosen for the tests: they
+/// send 5, at the limit, and 6, above it.
 const LIMITS: Limits = Limits {
     max_quantity: non_zero(5),
 };

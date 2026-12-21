@@ -73,9 +73,11 @@ fn handle(args: &Args) -> anyhow::Result<Outcome> {
 /// command line and chooses the exit code. Every exit code of the binary is
 /// chosen here.
 pub(crate) fn run() -> ExitCode {
-    /// Exit code of a rejected request: the ledger is unchanged.
+    /// Exit code of a rejected request: the ledger is unchanged. It differs
+    /// from `FAILED`, so a script tells a refusal from an error.
     const REJECTED: u8 = 1;
-    /// Exit code of a run that failed before reaching a decision.
+    /// Exit code of a run that ended in an error. 2, the code clap exits
+    /// with on arguments it cannot parse, so all failures share one code.
     const FAILED: u8 = 2;
 
     telemetry::init();

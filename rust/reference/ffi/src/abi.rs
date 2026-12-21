@@ -15,7 +15,8 @@ use crate::raw;
 use crate::rules::{self, Rules, Visit};
 use crate::status::EngineError;
 
-/// What [`ForEachEntry`] returns when it visited every entry.
+/// What [`ForEachEntry`] returns when it visited every entry. Set by this
+/// crate, like `ENGINE_OK`; any other value is an error code of the host.
 pub const HOST_OK: c_int = 0;
 
 /// The log handler of the host, or null.
@@ -307,7 +308,8 @@ mod tests {
         _visit: EntryVisitor,
         _ctx: *mut c_void,
     ) -> c_int {
-        /// A host error code that the engine does not know.
+        /// A host error code that the engine does not know. Any value other
+        /// than `HOST_OK` gives the same `ENGINE_ERR_HOST`.
         const HOST_FAILURE: c_int = 7;
 
         HOST_FAILURE

@@ -11,6 +11,7 @@ pub struct Courier {
 }
 
 impl Courier {
+    /// Set by the example shop: the courier delivers the next day.
     const TRANSIT: Duration = Duration::from_hours(24);
 
     #[must_use]
@@ -36,6 +37,7 @@ pub struct Pickup {
 }
 
 impl Pickup {
+    /// Set by the example shop: the pickup point gets a parcel in three days.
     const TRANSIT: Duration = Duration::from_hours(72);
 
     #[must_use]
@@ -62,6 +64,7 @@ pub struct Post {
 }
 
 impl Post {
+    /// Set by the example shop: the post delivers in five days.
     const TRANSIT: Duration = Duration::from_hours(120);
 
     #[must_use]

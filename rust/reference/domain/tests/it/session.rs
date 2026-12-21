@@ -3,7 +3,8 @@ use std::time::{Duration, SystemTime};
 use rstest::rstest;
 use rust_playbook_reference_domain::entities::Session;
 
-/// Seconds after the epoch at which the session expires.
+/// Seconds after the epoch at which the session expires, chosen for the
+/// test; above zero, as the first case is one second earlier.
 const DEADLINE: u64 = 60;
 
 fn at(seconds: u64) -> SystemTime {

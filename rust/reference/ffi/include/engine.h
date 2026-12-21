@@ -9,12 +9,14 @@
 #include <stdlib.h>
 
 /*
- What [`ForEachEntry`] returns when it visited every entry.
+ What [`ForEachEntry`] returns when it visited every entry. Set by this
+ crate, like `ENGINE_OK`; any other value is an error code of the host.
  */
 #define HOST_OK 0
 
 /*
- The call succeeded.
+ The call succeeded. The crate numbers its codes itself: 0 for success,
+ then each failure from 1 in the order it was added.
  */
 #define ENGINE_OK 0
 

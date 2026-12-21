@@ -34,6 +34,7 @@ pub struct TransactionId(NonZeroU32);
 
 impl TransactionId {
     const PREFIX: &str = "TX-";
+    /// The id format pads the number to eight digits: `TX-00000042`.
     const DIGITS: usize = 8;
 }
 
@@ -41,6 +42,7 @@ impl FromStr for TransactionId {
     type Err = TransactionIdError;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
+        /// The id format writes the number in decimal digits.
         const RADIX: u32 = 10;
 
         let digits = text

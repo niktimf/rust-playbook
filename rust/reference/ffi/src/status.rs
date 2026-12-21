@@ -5,7 +5,8 @@
 use std::ffi::c_int;
 use std::str::Utf8Error;
 
-/// The call succeeded.
+/// The call succeeded. The crate numbers its codes itself: 0 for success,
+/// then each failure from 1 in the order it was added.
 pub const ENGINE_OK: c_int = 0;
 /// A pointer argument is null.
 pub const ENGINE_ERR_NULL: c_int = 1;

@@ -1611,3 +1611,41 @@ serde 1.0.230 и toml 1.2.3: поле `Option<serde::de::IgnoredAny>`
 раздела по-прежнему даёт `unknown field`.
 https://docs.rs/serde/1.0.230/serde/de/struct.IgnoredAny.html
 https://serde.rs/container-attrs.html#deny_unknown_fields
+
+## Проход по замечаниям автора к коду (2026-12-21)
+
+Замечания автора к коду закрытых проектов и правки карточек по ним.
+Решения по коду принял автор, внешние источники только подтверждают
+вывод.
+
+Ядро, правило о `mod.rs`: тип или trait, названный как его
+модуль-каталог. Clippy 0.1.100 (`cargo clippy --explain`):
+`module_inception` советует выбрать для модуля более точное имя,
+`module_name_repetitions` ссылается на стиль std (`io::Error`).
+https://rust-lang.github.io/rust-clippy/master/index.html#module_inception
+https://rust-lang.github.io/rust-clippy/master/index.html#module_name_repetitions
+
+rust-code-style, «Значение собирается итераторами», поля формата одно
+за другим. Заголовок кадра h2 пишется строкой на поле через `BufMut`;
+`put_u16` по документации bytes пишет big-endian. Замер
+`direct-frame-codec`: до правки 3 из 3 ответов раскладывали числа на
+байты и склеивали части, после правки 3 из 3 пишут поле за полем.
+https://github.com/hyperium/h2/blob/master/src/frame/head.rs
+https://docs.rs/bytes/1.12.2/bytes/buf/trait.BufMut.html#method.put_u16
+
+rust-application-architecture boundaries.md, «Уровни крейтов»: уровень
+`core` для общей логики, правило одной роли в её `app`. Functional core
+у Bernhardt означает код без ввода-вывода, а не отдельный крейт.
+https://www.destroyallsoftware.com/talks/boundaries
+
+rust-application-architecture boundaries.md, «Значения среды в
+конфиге»: файл настроек с путём по умолчанию у программы, которую
+запускают надолго. FHS 3.0 отводит `/etc` под настройки хоста, XDG
+Base Directory отводит `$XDG_CONFIG_HOME` (по умолчанию `~/.config`)
+под настройки пользователя. `etcetera` 0.11.0 и `directories` 6.0.0
+(оба MIT OR Apache-2.0) отдают эти пути; на macOS `etcetera` умеет
+XDG, `directories` берёт `~/Library/Application Support`.
+https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch03s07.html
+https://specifications.freedesktop.org/basedir-spec/latest/
+https://crates.io/crates/etcetera
+https://crates.io/crates/directories

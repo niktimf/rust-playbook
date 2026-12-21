@@ -9,7 +9,7 @@ for dir in .rustup .cargo; do
     [ -e "$HOME/$dir" ] || ln -s "$real_home/$dir" "$HOME/$dir"
 done
 
-mkdir -p src tests/it
+mkdir -p src tests/integration_tests
 
 cat > Cargo.toml <<'TOML'
 [package]
@@ -274,11 +274,11 @@ pub fn block_account(
 }
 RUST
 
-cat > tests/it/main.rs <<'RUST'
+cat > tests/integration_tests/main.rs <<'RUST'
 mod block;
 RUST
 
-cat > tests/it/block.rs <<'RUST'
+cat > tests/integration_tests/block.rs <<'RUST'
 use std::fs;
 use std::time::SystemTime;
 

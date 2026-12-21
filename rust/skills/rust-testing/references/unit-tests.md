@@ -25,7 +25,7 @@
 **Почему:** тест тоже требует сопровождения и должен приносить больше пользы,
 чем затрат и ложных падений.
 
-**Эталон:** [`reference/domain/tests/it/account.rs`](../../../reference/domain/tests/it/account.rs).
+**Эталон:** [`reference/domain/tests/integration_tests/account.rs`](../../../reference/domain/tests/integration_tests/account.rs).
 
 ## Что покрывать юнит-тестами
 
@@ -78,7 +78,7 @@ black-box тестами CLI).
 **Почему:** тест, написанный до уточнения требований, переписывается вместе с
 ними, а тест после известного поведения фиксирует его сразу.
 
-**Эталон:** [`reference/domain/tests/it/account.rs`](../../../reference/domain/tests/it/account.rs).
+**Эталон:** [`reference/domain/tests/integration_tests/account.rs`](../../../reference/domain/tests/integration_tests/account.rs).
 
 ## Доменные предусловия
 
@@ -95,7 +95,7 @@ black-box тестами CLI).
 **Почему:** доменное предусловие — часть поведения, которое видит клиент;
 проверка формата — деталь, которая меняется вместе с разбором.
 
-**Эталон:** [`reference/domain/tests/it/account.rs`](../../../reference/domain/tests/it/account.rs).
+**Эталон:** [`reference/domain/tests/integration_tests/account.rs`](../../../reference/domain/tests/integration_tests/account.rs).
 
 ## AAA и один act
 
@@ -115,7 +115,7 @@ black-box тестами CLI).
 **Почему:** линейный тест показывает вход, действие и результат без второго
 алгоритма внутри теста.
 
-**Эталон:** [`reference/domain/tests/it/account.rs`](../../../reference/domain/tests/it/account.rs).
+**Эталон:** [`reference/domain/tests/integration_tests/account.rs`](../../../reference/domain/tests/integration_tests/account.rs).
 
 ## Имя теста — утверждение о поведении
 
@@ -136,7 +136,7 @@ black-box тестами CLI).
 **Почему:** тест проверяет поведение, а тестируемая функция служит только
 точкой входа.
 
-**Эталон:** [`reference/domain/tests/it/account.rs`](../../../reference/domain/tests/it/account.rs)
+**Эталон:** [`reference/domain/tests/integration_tests/account.rs`](../../../reference/domain/tests/integration_tests/account.rs)
 (`blocked_account_cannot_be_blocked_again`).
 
 ## Тестовые данные из фабрики
@@ -156,7 +156,7 @@ black-box тестами CLI).
 **Почему:** параметр фабрики оставляет в тесте значение, от которого зависит
 результат, а фабрика требует меньше кода, чем тестовый builder.
 
-**Эталон:** [`reference/domain/tests/it/stock.rs`](../../../reference/domain/tests/it/stock.rs)
+**Эталон:** [`reference/domain/tests/integration_tests/stock.rs`](../../../reference/domain/tests/integration_tests/stock.rs)
 (`stock_with`: тест сам называет остатки, от которых зависит результат).
 
 ## Тесты и помощники по файлам
@@ -376,8 +376,8 @@ black-box tests» в [tooling.md](tooling.md)), а unit tests вызывают �
 **Почему:** тест должен падать при изменении поведения, а не при безопасном
 рефакторинге реализации.
 
-**Эталон:** [`reference/domain/tests/it/account.rs`](../../../reference/domain/tests/it/account.rs) и
-[`reference/domain/tests/it/credits.rs`](../../../reference/domain/tests/it/credits.rs).
+**Эталон:** [`reference/domain/tests/integration_tests/account.rs`](../../../reference/domain/tests/integration_tests/account.rs) и
+[`reference/domain/tests/integration_tests/credits.rs`](../../../reference/domain/tests/integration_tests/credits.rs).
 
 ## Сигналы плохого теста
 

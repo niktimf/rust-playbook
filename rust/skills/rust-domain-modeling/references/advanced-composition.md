@@ -87,4 +87,4 @@ event sourcing не вводится ради удобного логирова�
 (`Apply` в `event.rs`, `Draft::submit` и `Working::fill` в `states.rs`,
 `replay` в `replay.rs`); тест
 `replay_of_written_events_reaches_the_written_state` в
-[`reference/domain/tests/it/orders.rs`](../../../reference/domain/tests/it/orders.rs).
+[`reference/domain/tests/integration_tests/orders.rs`](../../../reference/domain/tests/integration_tests/orders.rs).

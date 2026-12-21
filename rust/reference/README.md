@@ -11,11 +11,10 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
     `src/stock.rs`, `src/sku.rs`. Модули-каталоги
     реэкспортируют элементы в `mod.rs`; каждый файл внутри отдаёт не больше
     5 элементов (`cargo playbook`).
-  - rust-testing: integration tests одним бинарником `tests/it/main.rs`,
-    модули `tests/it/account.rs`, `tests/it/stock.rs`, `tests/it/credits.rs`,
-    `tests/it/delivery.rs`, `tests/it/orders.rs`, `tests/it/proofs.rs`,
-    `tests/it/tags.rs`, `tests/it/errors.rs` (параметризованные случаи на
-    rstest).
+  - rust-testing: integration tests одним бинарником
+    `tests/integration_tests/main.rs`, модули `account.rs`, `stock.rs`,
+    `credits.rs`, `delivery.rs`, `orders.rs`, `proofs.rs`, `tags.rs`,
+    `errors.rs` в том же каталоге (параметризованные случаи на rstest).
   - rust-dependency-selection: `src/transaction.rs` (strum), ошибки через
     thiserror во всех модулях `src/`, `Price` над `rust_decimal::Decimal` в
     `src/value_types/price.rs`.

@@ -9,7 +9,7 @@ for dir in .rustup .cargo; do
     [ -e "$HOME/$dir" ] || ln -s "$real_home/$dir" "$HOME/$dir"
 done
 
-mkdir -p src tests/it migrations
+mkdir -p src tests/integration_tests migrations
 
 cat > Cargo.toml <<'TOML'
 [package]
@@ -132,14 +132,14 @@ async fn find_order(
 }
 RUST
 
-cat > tests/it/main.rs <<'RUST'
+cat > tests/integration_tests/main.rs <<'RUST'
 //! Integration tests of the order lookup against a real PostgreSQL
 //! (`DATABASE_URL`); `#[sqlx::test]` gives every test its own database.
 
 mod lookup;
 RUST
 
-cat > tests/it/lookup.rs <<'RUST'
+cat > tests/integration_tests/lookup.rs <<'RUST'
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;

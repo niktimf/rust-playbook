@@ -35,7 +35,7 @@ assertions либо таблицу трудно прочитать без вып
 `build.rs`, который пересобирает тесты при изменении каталога:
 
 ```rust
-// tests/it/samples.rs
+// tests/integration_tests/samples.rs
 #[rstest]
 fn sample_matches(#[files("tests/cases/*.txt")] input: PathBuf) {
     let text = fs::read_to_string(&input).unwrap();
@@ -118,13 +118,13 @@ paths и ordering, а каждое изменение `.snap` просматри
 **Делай:** один тест с `insta::glob!` по каталогу и `assert_snapshot!` внутри;
 у `insta` в dev-dependencies включи feature `glob`. Путь в `glob!` считается
 от файла теста, а родительский каталог в шаблоне не поддерживается, поэтому
-из `tests/it/` используй форму с базовым каталогом. Ошибку разбора снимай
-тем же снимком, переведя её в текст. Ожидаемые результаты не пиши руками:
-снимки создаёт прогон `cargo insta test`, принимаются они через
-`cargo insta review` после просмотра.
+из `tests/integration_tests/` используй форму с базовым каталогом. Ошибку
+разбора снимай тем же снимком, переведя её в текст. Ожидаемые результаты
+не пиши руками: снимки создаёт прогон `cargo insta test`, принимаются они
+через `cargo insta review` после просмотра.
 
 ```rust
-// tests/it/configs.rs, примеры в tests/inputs/
+// tests/integration_tests/configs.rs, примеры в tests/inputs/
 #[test]
 fn deployment_configs() {
     insta::glob!("..", "inputs/*.conf", |path| {

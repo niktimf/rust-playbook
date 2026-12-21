@@ -1823,9 +1823,9 @@ impl fmt::Display for MemberName {
 }
 FILE_25_END
 
-mkdir -p domain/tests/it
+mkdir -p domain/tests/integration_tests
 
-cat > domain/tests/it/catalog.rs <<'FILE_26_END'
+cat > domain/tests/integration_tests/catalog.rs <<'FILE_26_END'
 use std::num::NonZeroUsize;
 
 use assert2::{assert, check};
@@ -1905,9 +1905,9 @@ fn borrowing_for_an_unknown_member_is_refused() {
 }
 FILE_26_END
 
-mkdir -p domain/tests/it
+mkdir -p domain/tests/integration_tests
 
-cat > domain/tests/it/fines.rs <<'FILE_27_END'
+cat > domain/tests/integration_tests/fines.rs <<'FILE_27_END'
 use assert2::{assert, check};
 use library_domain::{BorrowError, Cents, Library, Overpayment, PayFineError};
 
@@ -2000,9 +2000,9 @@ fn paying_for_an_unknown_member_is_refused() {
 }
 FILE_27_END
 
-mkdir -p domain/tests/it
+mkdir -p domain/tests/integration_tests
 
-cat > domain/tests/it/isbn.rs <<'FILE_28_END'
+cat > domain/tests/integration_tests/isbn.rs <<'FILE_28_END'
 use assert2::{assert, check};
 use library_domain::{Isbn, IsbnError};
 
@@ -2045,9 +2045,9 @@ fn a_number_outside_the_book_range_is_refused() {
 }
 FILE_28_END
 
-mkdir -p domain/tests/it
+mkdir -p domain/tests/integration_tests
 
-cat > domain/tests/it/lending.rs <<'FILE_29_END'
+cat > domain/tests/integration_tests/lending.rs <<'FILE_29_END'
 use assert2::{assert, check};
 use library_domain::{
     BorrowError, Cents, Event, LendRefusal, Library, NotBorrowed, ReturnError,
@@ -2165,9 +2165,9 @@ fn fines_pile_up_over_several_late_returns() {
 }
 FILE_29_END
 
-mkdir -p domain/tests/it
+mkdir -p domain/tests/integration_tests
 
-cat > domain/tests/it/main.rs <<'FILE_30_END'
+cat > domain/tests/integration_tests/main.rs <<'FILE_30_END'
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -2184,9 +2184,9 @@ mod reservations;
 mod support;
 FILE_30_END
 
-mkdir -p domain/tests/it
+mkdir -p domain/tests/integration_tests
 
-cat > domain/tests/it/money.rs <<'FILE_31_END'
+cat > domain/tests/integration_tests/money.rs <<'FILE_31_END'
 use assert2::assert;
 use library_domain::Cents;
 
@@ -2209,9 +2209,9 @@ fn less_than_a_dollar_keeps_the_leading_zero() {
 }
 FILE_31_END
 
-mkdir -p domain/tests/it
+mkdir -p domain/tests/integration_tests
 
-cat > domain/tests/it/reservations.rs <<'FILE_32_END'
+cat > domain/tests/integration_tests/reservations.rs <<'FILE_32_END'
 use std::num::NonZeroUsize;
 
 use assert2::{assert, check};
@@ -2420,9 +2420,9 @@ fn the_calendar_cannot_go_back() {
 }
 FILE_32_END
 
-mkdir -p domain/tests/it
+mkdir -p domain/tests/integration_tests
 
-cat > domain/tests/it/support.rs <<'FILE_33_END'
+cat > domain/tests/integration_tests/support.rs <<'FILE_33_END'
 use std::num::NonZeroUsize;
 
 use chrono::{Days, NaiveDate};

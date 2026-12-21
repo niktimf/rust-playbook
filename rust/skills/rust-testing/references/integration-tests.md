@@ -34,11 +34,13 @@ state и уже видна, не добавляй дорогой тест рад
 **Когда:** добавляешь integration tests в крейт: в `tests/` появляется второй
 файл или там уже несколько файлов.
 
-**Делай:** держи integration tests крейта в одном бинарнике. `tests/it/main.rs`
-объявляет модули, каждая тема лежит модулем в `tests/it/<тема>.rs`, общие
-помощники тоже модулем там же. Новые тесты добавляй модулем, прежние файлы
-из `tests/` переноси в `tests/it/`. Один модуль запускается фильтром
-`cargo test --test it <модуль>::`.
+**Делай:** держи integration tests крейта в одном бинарнике.
+`tests/integration_tests/main.rs` объявляет модули, каждая тема лежит
+модулем в `tests/integration_tests/<тема>.rs`, общие помощники тоже
+модулем там же. Каталог называй полным именем `integration_tests`, без
+сокращения `it`. Новые тесты добавляй модулем, прежние файлы из `tests/`
+переноси в `tests/integration_tests/`. Один модуль запускается фильтром
+`cargo test --test integration_tests <модуль>::`.
 
 **Не делай, когда:** файлу нужен свой процесс: он объявлен в `Cargo.toml` с
 `harness = false` или задаёт свой `#[global_allocator]`, например
@@ -50,7 +52,7 @@ state и уже видна, не добавляй дорогой тест рад
 бинарники по очереди. У самого Cargo объединение тестов в один бинарник
 ускорило их сборку в 3 раза и уменьшило артефакты в 5 раз.
 
-**Эталон:** [`reference/domain/tests/it/main.rs`](../../../reference/domain/tests/it/main.rs).
+**Эталон:** [`reference/domain/tests/integration_tests/main.rs`](../../../reference/domain/tests/integration_tests/main.rs).
 
 ## Тесты с БД
 

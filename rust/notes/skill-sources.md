@@ -1659,3 +1659,11 @@ rust-domain-modeling value-types.md, «Инварианты коллекций»
 `serde_json::Value`).
 https://docs.rs/crate/toml/1.2.3/features
 https://docs.rs/crate/serde_json/1.0.157/features
+
+rust-testing SKILL.md: адреса и домены в тестах из значений для
+документации. Домены `example.com`, `.test`, `.example` (RFC 2606, RFC
+6761), IPv4 TEST-NET-1..3 (RFC 5737), IPv6 `2001:db8::/32` (RFC 3849).
+https://www.rfc-editor.org/rfc/rfc2606
+https://www.rfc-editor.org/rfc/rfc6761
+https://www.rfc-editor.org/rfc/rfc5737
+https://www.rfc-editor.org/rfc/rfc3849

@@ -1667,3 +1667,10 @@ https://www.rfc-editor.org/rfc/rfc2606
 https://www.rfc-editor.org/rfc/rfc6761
 https://www.rfc-editor.org/rfc/rfc5737
 https://www.rfc-editor.org/rfc/rfc3849
+
+rust-application-architecture runtime.md, «Порядок веток `select!`».
+Документация tokio 1.55.0, `select!`, раздел «Fairness»: без `biased;`
+проверка начинается со случайной ветки, с `biased;` ветки опрашиваются
+сверху вниз, и справедливость обеспечивает автор кода (остановку
+ставят выше потока, который готов всегда).
+https://docs.rs/tokio/1.55.0/tokio/macro.select.html#fairness

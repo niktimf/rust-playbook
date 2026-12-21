@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use super::method::{Cents, Delivery, Grams};
+use super::method::{Cents, Grams, Method};
 
 /// What a delivery method offers for one parcel.
 #[derive(Debug, Eq, PartialEq)]
@@ -12,7 +12,7 @@ pub struct Offer {
 }
 
 impl Offer {
-    fn of(method: &dyn Delivery, parcel: Grams) -> Option<Self> {
+    fn of(method: &dyn Method, parcel: Grams) -> Option<Self> {
         let price = method.price(parcel)?;
         Some(Self {
             price,
@@ -24,11 +24,11 @@ impl Offer {
 /// The delivery methods a shop offers. It knows no method by name: it only
 /// asks each one for its price and transit time.
 #[derive(Debug)]
-pub struct Methods(Vec<Box<dyn Delivery>>);
+pub struct Methods(Vec<Box<dyn Method>>);
 
 impl Methods {
     #[must_use]
-    pub fn new(methods: Vec<Box<dyn Delivery>>) -> Self {
+    pub fn new(methods: Vec<Box<dyn Method>>) -> Self {
         Self(methods)
     }
 

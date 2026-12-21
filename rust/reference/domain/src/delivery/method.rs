@@ -39,7 +39,7 @@ impl Cents {
 
 /// A way to send a parcel. The rule of each method lives in its own type,
 /// and the code that picks a method calls only these two.
-pub trait Delivery: Debug {
+pub trait Method: Debug {
     /// The price of sending a parcel of this weight, or `None` when the
     /// method does not take it.
     fn price(&self, parcel: Grams) -> Option<Cents>;

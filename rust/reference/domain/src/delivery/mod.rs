@@ -5,6 +5,6 @@ mod method;
 mod methods;
 mod offer;
 
-pub use method::{Cents, Delivery, Grams};
+pub use method::{Cents, Grams, Method};
 pub use methods::{Courier, Pickup, Post};
 pub use offer::{Methods, Offer};

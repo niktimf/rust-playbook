@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use rust_playbook_reference_domain::delivery::{
-    Cents, Courier, Delivery, Grams, Methods, Offer, Pickup, Post,
+    Cents, Courier, Grams, Method, Methods, Offer, Pickup, Post,
 };
 
 /// A shop with a courier at 2.00 per started kilogram, a pickup point at

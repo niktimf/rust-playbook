@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use super::method::{Cents, Delivery, Grams};
+use super::method::{Cents, Grams, Method};
 
 /// A courier charges for every started kilogram and arrives the next day.
 #[derive(Debug)]
@@ -19,7 +19,7 @@ impl Courier {
     }
 }
 
-impl Delivery for Courier {
+impl Method for Courier {
     fn price(&self, parcel: Grams) -> Option<Cents> {
         self.per_kilogram.checked_mul(parcel.started_kilograms())
     }
@@ -44,7 +44,7 @@ impl Pickup {
     }
 }
 
-impl Delivery for Pickup {
+impl Method for Pickup {
     fn price(&self, _parcel: Grams) -> Option<Cents> {
         Some(self.price)
     }
@@ -70,7 +70,7 @@ impl Post {
     }
 }
 
-impl Delivery for Post {
+impl Method for Post {
     fn price(&self, parcel: Grams) -> Option<Cents> {
         (parcel <= self.limit).then_some(self.price)
     }

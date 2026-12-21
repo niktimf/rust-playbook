@@ -1649,3 +1649,13 @@ https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch03s07.html
 https://specifications.freedesktop.org/basedir-spec/latest/
 https://crates.io/crates/etcetera
 https://crates.io/crates/directories
+
+rust-domain-modeling value-types.md, «Инварианты коллекций»: порядок
+ключей словаря из файла. Проба 2026-12-21 на toml 1.2.3, serde_json
+1.0.157, indexmap 2.15.0 (фича `serde`), разбор прямо в
+`IndexMap<String, String>`: `toml` без `preserve_order` отдаёт ключи по
+алфавиту, с `preserve_order` в порядке файла; `serde_json` отдаёт
+порядок файла без фич (`preserve_order` у него касается только
+`serde_json::Value`).
+https://docs.rs/crate/toml/1.2.3/features
+https://docs.rs/crate/serde_json/1.0.157/features

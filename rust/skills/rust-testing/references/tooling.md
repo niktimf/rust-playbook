@@ -116,10 +116,41 @@ proptest! {
 }
 ```
 
+Проверку в ветку `if` или `match` не ставь: случайный вход может в неё ни
+разу не попасть. На каждую ветку сделай своё свойство с генератором,
+который всегда туда приводит:
+
+```rust
+// Instead of one property with `if people == 0 { .. } else { .. }`
+proptest! {
+    #[test]
+    fn a_bill_for_nobody_is_not_split(total: u32) {
+        let result = split(total, 0);
+
+        prop_assert_eq!(result, None);
+    }
+
+    #[test]
+    fn shares_and_the_rest_add_up_to_the_bill(
+        total: u32,
+        people in 1u32..,
+    ) {
+        let result = split(total, people);
+
+        let sum = result.map(|(share, rest)| share * people + rest);
+        prop_assert_eq!(sum, Some(total));
+    }
+}
+```
+
 **Не делай, когда:** ожидаемый результат легче прочитать как конкретный
 пример. Для остальных свойств не генерируй бессмысленные строки/байты, если
 parser принимает более узкий язык. Не заменяй property test-ами acceptance
 examples.
+
+`match` применяет сгенерированную операцию к коду и к эталону: такое
+свойство на ветки не дели (карточка «Своя структура данных сверяется с
+эталоном» в [unit-tests.md](unit-tests.md)).
 
 **Почему:** генерация и shrinking находят комбинации, которые трудно перечислить
 руками, но свойство должно быть сильным и понятным. Случайные байты без

@@ -94,12 +94,37 @@ fn main() {
 проверке ту же production-функцию на свойства не распространяется (карточка
 «Проверяй публичное поведение» в [unit-tests.md](unit-tests.md)).
 
+Свойство «разбор не падает» проверяй на смеси любых байт и байт с верным
+началом, даже если формат узкий:
+
+```rust
+use proptest::collection::vec;
+
+/// Any bytes, or a valid start with any bytes after it.
+fn frame_bytes() -> impl Strategy<Value = Vec<u8>> {
+    let any_bytes = vec(any::<u8>(), 0..64);
+    let after_magic = vec(any::<u8>(), 0..64)
+        .prop_map(|tail| [&Frame::MAGIC, tail.as_slice()].concat());
+    prop_oneof![any_bytes, after_magic]
+}
+
+proptest! {
+    #[test]
+    fn parsing_never_panics(bytes in frame_bytes()) {
+        let _parsed = Frame::parse(&bytes);
+    }
+}
+```
+
 **Не делай, когда:** ожидаемый результат легче прочитать как конкретный
-пример. Не генерируй бессмысленные строки/байты, если parser принимает более
-узкий язык, и не заменяй property test-ами acceptance examples.
+пример. Для остальных свойств не генерируй бессмысленные строки/байты, если
+parser принимает более узкий язык. Не заменяй property test-ами acceptance
+examples.
 
 **Почему:** генерация и shrinking находят комбинации, которые трудно перечислить
-руками, но свойство должно быть сильным и понятным.
+руками, но свойство должно быть сильным и понятным. Случайные байты без
+верного начала почти всегда отсекает первая проверка разбора, и код за ней
+остаётся непроверенным.
 
 ## Cargo-fuzz — недоверенный вход
 

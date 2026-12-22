@@ -34,8 +34,8 @@ pub fn connect() -> std::io::Result<()> {
 /// Creates an unbounded queue: the root channel rules apply in core too.
 #[must_use]
 pub fn queue() -> std::sync::mpsc::Receiver<u8> {
-    let (_tx, rx) = std::sync::mpsc::channel(); // expect: clippy::disallowed_methods
-    rx
+    let (_sender, receiver) = std::sync::mpsc::channel(); // expect: clippy::disallowed_methods
+    receiver
 }
 
 /// Takes a flag: the root bool thresholds apply in core too.

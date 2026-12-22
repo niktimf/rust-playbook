@@ -91,12 +91,14 @@ impl Order {
             .collect::<Result<Vec<_>, _>>()?;
         let total = lines
             .iter()
-            .try_fold(0_u64, |total, a| total.checked_add(a.line.quantity))
+            .try_fold(0_u64, |total, availability| {
+                total.checked_add(availability.line.quantity)
+            })
             .ok_or(CheckError::TotalOverflow)?;
         let short = lines
             .iter()
-            .filter(|a| a.is_short())
-            .map(|a| a.line.sku.clone())
+            .filter(|availability| availability.is_short())
+            .map(|availability| availability.line.sku.clone())
             .collect();
         Ok(Summary { total, short })
     }

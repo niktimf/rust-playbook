@@ -1,6 +1,6 @@
 ---
 name: rust-code-style
-description: Use when writing or changing Rust function bodies, building a value from a collection or a paginated API, naming a literal, or writing comments and doc comments.
+description: Use when writing or changing Rust function bodies, building a value from a collection or a paginated API, naming a literal, type, field, function, or variable, or writing comments and doc comments.
 ---
 
 # Rust code style
@@ -8,11 +8,12 @@ description: Use when writing or changing Rust function bodies, building a value
 Карточки ниже относятся к любому Rust-коду: к core, shell и тестам. У
 каждой есть условие, действие и исключение.
 
-Поля, функции и переменные называй полными словами по смыслу, в том
-числе при переносе с C или другого языка: `conversation_id`,
-`sequence_number`, `receive_window`, а не `conv`, `sn`, `wnd` из
-оригинала. Сокращение оставь, если оно стоит в std (`len`, `buf`) или
-в стандарте, который реализует код (`ttl` в IP).
+Поля, функции, переменные и параметры замыканий называй полными словами
+по смыслу, в том числе при переносе с C или другого языка:
+`conversation_id`, `sequence_number`, `receive_window`, а не `conv`, `sn`,
+`wnd` из оригинала. Сокращение оставь, если оно стоит в std (`len`, `buf`)
+или в стандарте, который реализует код (`ttl` в IP). Проверяемый объект в
+тесте называется `sut`.
 
 ## Значение собирается итераторами
 
@@ -96,12 +97,14 @@ Guard в `let` держит блокировку до конца блока.
 кодеках зрелых крейтов. Если в зависимостях есть `bytes`, пиши в
 `&mut impl BufMut` (`put_u8`, `put_u16`, `put_slice`: имя метода
 называет ширину, порядок байтов big-endian), иначе в `Vec<u8>` через
-`push` и `extend_from_slice(&x.to_be_bytes())`. Не раскладывай число на
-байты через `let [b0, b1] = ..` и не склеивай части `chain` или `concat`.
+`push` и `extend_from_slice(&length.to_be_bytes())`. Не раскладывай число
+на байты через `let [b0, b1] = ..` и не склеивай части `chain` или
+`concat`.
 
-Литерал стоит там, где `let` перед ним не поставить: значение `const` или
-`static`, строка таблицы в нём, аргумент атрибута (`#[case(..)]`). В
-полях такого литерала пиши готовые значения и конструкторы.
+Литерал служит значением `const` или `static`, строкой таблицы в нём или
+аргументом атрибута (`#[case(..)]`): имя ему уже дала константа или
+случай. В полях такого литерала пиши готовые значения и конструкторы,
+`NonZeroUsize::new(250).unwrap()` тоже.
 
 Аргумент конструктора — замыкание или `async`-блок
 (`LazyLock::new(|| ..)`, `Box::pin(async move { .. })`): он остаётся на

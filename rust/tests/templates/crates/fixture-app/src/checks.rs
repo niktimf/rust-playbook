@@ -55,6 +55,12 @@ pub const fn shadowed() -> usize {
     doubled + count
 }
 
+/// Names a closure parameter with one letter.
+#[must_use]
+pub fn doubled_sum(values: &[u32]) -> u32 {
+    values.iter().map(|v| v * 2).sum() // expect: clippy::min_ident_chars
+}
+
 /// Sums in an order that differs between runs.
 pub fn sum_values() -> u32 {
     let map = HashMap::from([("a", 1), ("b", 2)]);
@@ -101,10 +107,12 @@ pub const fn endpoint() -> Option<(&'static str, u64, Option<&'static str>)> {
     None
 }
 
-/// Uses four one-letter names in one scope.
+/// Uses four one-letter names in one scope, all allowed by
+/// `min_ident_chars`.
 #[must_use]
 // expect-next: clippy::many_single_char_names
-pub const fn area(w: u32, h: u32) -> u32 {
-    let (x, y) = (w + 1, h + 1);
-    x * y
+pub const fn area(x: u32, y: u32) -> u32 {
+    let i = x + 1;
+    let j = y + 1;
+    i * j
 }

@@ -257,8 +257,14 @@ collection; составной инвариант — newtype-ом с закры
 `round()` до преобразования.
 
 Атомарный шаг с проверкой пиши `try_update` (стабилен с 1.95):
-`next.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))`;
-безусловный — `update`. `fetch_update` с 1.99 устарел, и под
+
+```rust
+next.try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+    current.checked_add(1)
+})
+```
+
+Шаг без проверки пиши `update`. `fetch_update` с 1.99 устарел, и под
 `-D warnings` clippy его не пропускает.
 
 **Не делай, когда:** невозможность переполнения доказана типом и panic при её

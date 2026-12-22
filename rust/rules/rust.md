@@ -151,7 +151,7 @@ references, на которые он укажет:
   готовому коду, если ты не выполняешь роль rust-playbook ->
   rust-workflow: он раздаёт работу ролям, а Rust-код пишут роли;
 - типы, конструкторы, состояния, разбор входа -> rust-domain-modeling;
-- сбор значений, builder, константы, комментарии и rustdoc ->
+- сбор значений, builder, имена, константы, комментарии и rustdoc ->
   rust-code-style;
 - тесты и тестовые дубли -> rust-testing;
 - границы крейтов, I/O, async, ошибки, логи -> rust-application-architecture;

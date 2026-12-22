@@ -57,7 +57,12 @@ pub fn non_empty(name: &str) -> Option<String> {
 /// Ends with `and_then` instead of `?`.
 #[must_use]
 pub fn first_digit(text: &str) -> Option<u32> {
-    text.chars().next().and_then(|c| c.to_digit(10)) // expect: clippy::return_and_then
+    /// The digits of the text are decimal.
+    const RADIX: u32 = 10;
+    // expect-next: clippy::return_and_then
+    text.chars()
+        .next()
+        .and_then(|character| character.to_digit(RADIX))
 }
 
 /// Returns an error through `?` on an `Err` value.

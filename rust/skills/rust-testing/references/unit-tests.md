@@ -263,31 +263,40 @@ regression-тестом.
 
 ```rust
 #[derive(Debug, Clone)]
-enum Op {
+enum Operation {
     Insert(u8),
     Remove(u8),
     Contains(u8),
 }
 
-fn op() -> impl Strategy<Value = Op> {
+fn operation() -> impl Strategy<Value = Operation> {
     prop_oneof![
-        any::<u8>().prop_map(Op::Insert),
-        any::<u8>().prop_map(Op::Remove),
-        any::<u8>().prop_map(Op::Contains),
+        any::<u8>().prop_map(Operation::Insert),
+        any::<u8>().prop_map(Operation::Remove),
+        any::<u8>().prop_map(Operation::Contains),
     ]
 }
 
 proptest! {
     #[test]
-    fn sorted_set_behaves_like_btree_set(ops in vec(op(), 0..200)) {
+    fn sorted_set_behaves_like_btree_set(
+        operations in vec(operation(), 0..200),
+    ) {
         let mut sut = SortedSet::new();
         let mut model = BTreeSet::new();
-        for op in ops {
-            match op {
-                Op::Insert(x) => prop_assert_eq!(sut.insert(x), model.insert(x)),
-                Op::Remove(x) => prop_assert_eq!(sut.remove(&x), model.remove(&x)),
-                Op::Contains(x) => {
-                    prop_assert_eq!(sut.contains(&x), model.contains(&x));
+        for operation in operations {
+            match operation {
+                Operation::Insert(value) => {
+                    prop_assert_eq!(sut.insert(value), model.insert(value));
+                }
+                Operation::Remove(value) => {
+                    prop_assert_eq!(sut.remove(&value), model.remove(&value));
+                }
+                Operation::Contains(value) => {
+                    prop_assert_eq!(
+                        sut.contains(&value),
+                        model.contains(&value)
+                    );
                 }
             }
             prop_assert_eq!(sut.len(), model.len());
@@ -318,25 +327,26 @@ property-тест проверяет инварианты самой струк�
 импортируй `use assert2::{assert, check};`. Проверку пиши обычным
 выражением: `assert!(flags == [Flag::Spam])`, `assert!(total == price)`.
 Ошибку проверяй образцом: `assert!(let Err(BlockAccountError::AlreadyBlocked)
-= result)`; `assert!(let Err(e) = result)` захватывает `e` для следующих
-проверок. Несколько наблюдаемых результатов одного действия проверяй через
-`check!`: тест падает в конце и показывает все расхождения сразу.
+= result)`; `assert!(let Err(error) = result)` захватывает `error` для
+следующих проверок. Несколько наблюдаемых результатов одного действия
+проверяй через `check!`: тест падает в конце и показывает все расхождения
+сразу.
 
 Добавляй его командой `cargo add --dev assert2` (0.4 и новее), не версией
 по памяти: в 0.3 `assert!(let ..)` переменные не захватывает, и тест не
 компилируется. Захватывает только `assert!`: после `check!` код
 выполняется и при провале, поэтому несколько проверок над захваченным
 значением пиши в одном `check!` цепочкой
-`check!(let Err(e) = result && e.code() == 404)`.
+`check!(let Err(error) = result && error.code() == 404)`.
 
 Коллекцию сравнивай целиком с выписанным литералом: `assert!(lines ==
 [line("A", 2), line("B", 3)])`; diff покажет элемент и поле, которые не
 совпали. Если в элементах есть поля, которые тест не задаёт (время, id),
-проверяй нужные поля образцом среза: `assert!(let [Line { qty: 2, .. },
-Line { qty: 3, .. }] = lines.as_slice())`. В проверках нет ни цикла,
-ни `iter()`: `for` с проверками внутри и `assert!(items.iter().all(..))`
-не показывают, какой элемент нарушил условие. Собирать входные данные
-итератором можно.
+проверяй нужные поля образцом среза:
+`assert!(let [Line { quantity: 2, .. }, Line { quantity: 3, .. }] =
+lines.as_slice())`. В проверках нет ни цикла, ни `iter()`: `for` с
+проверками внутри и `assert!(items.iter().all(..))` не показывают, какой
+элемент нарушил условие. Собирать входные данные итератором можно.
 
 ```rust
 use assert2::{assert, check};

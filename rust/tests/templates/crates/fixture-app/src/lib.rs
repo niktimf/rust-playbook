@@ -115,12 +115,12 @@ pub fn later() -> u8 {
 ///
 /// # Panics
 ///
-/// Panics when `x` is not zero.
+/// Panics when `value` is not zero.
 #[must_use]
-pub fn pick(x: u8) -> u8 {
-    match x {
+pub fn pick(value: u8) -> u8 {
+    match value {
         0 => 1,
-        _ => unreachable!("x is always zero"), // expect: clippy::unreachable
+        _ => unreachable!("value is always zero"), // expect: clippy::unreachable
     }
 }
 
@@ -132,21 +132,21 @@ pub fn pick(x: u8) -> u8 {
 ///
 /// # Panics
 ///
-/// Panics when `x` is zero.
+/// Panics when `value` is zero.
 // expect-next: clippy::panic_in_result_fn
-pub fn checked(x: u8) -> Result<u8, String> {
+pub fn checked(value: u8) -> Result<u8, String> {
     const LIMIT: u8 = 100;
-    assert!(x > 0, "x must be positive");
-    if x > LIMIT {
-        return Err(format!("{x} is above {LIMIT}"));
+    assert!(value > 0, "value must be positive");
+    if value > LIMIT {
+        return Err(format!("{value} is above {LIMIT}"));
     }
-    Ok(x)
+    Ok(value)
 }
 
 /// Prints a debug value.
 #[must_use]
-pub fn traced(x: u8) -> u8 {
-    dbg!(x) // expect: clippy::dbg_macro
+pub fn traced(value: u8) -> u8 {
+    dbg!(value) // expect: clippy::dbg_macro
 }
 
 /// Drops the source error.
@@ -159,8 +159,8 @@ pub fn parse(raw: &str) -> Result<u16, String> {
 }
 
 /// Ignores a send error.
-pub fn notify(tx: &SyncSender<u8>) {
-    let _: Result<(), std::sync::mpsc::SendError<u8>> = tx.send(1); // expect: clippy::let_underscore_must_use
+pub fn notify(sender: &SyncSender<u8>) {
+    let _: Result<(), std::sync::mpsc::SendError<u8>> = sender.send(1); // expect: clippy::let_underscore_must_use
 }
 
 /// Ignores a parse error.
@@ -195,15 +195,15 @@ pub fn quit() {
 /// Creates an unbounded queue.
 #[must_use]
 pub fn queue() -> Receiver<u8> {
-    let (_tx, rx) = channel(); // expect: clippy::disallowed_methods
-    rx
+    let (_sender, receiver) = channel(); // expect: clippy::disallowed_methods
+    receiver
 }
 
 /// Creates a bounded queue.
 #[must_use]
 pub fn bounded_queue() -> Receiver<u8> {
-    let (_tx, rx) = sync_channel(16);
-    rx
+    let (_sender, receiver) = sync_channel(16);
+    receiver
 }
 
 /// Changes the working directory of the whole process.
@@ -337,18 +337,18 @@ pub fn share_explicit(value: &Arc<u8>) -> Arc<u8> {
 /// Narrows without a reason for the exception.
 #[allow(clippy::cast_possible_truncation)] // expect: clippy::allow_attributes_without_reason
 #[must_use]
-pub const fn narrow(x: u32) -> u8 {
-    x as u8
+pub const fn narrow(value: u32) -> u8 {
+    value as u8
 }
 
 /// Narrows with an explained exception.
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "x is a byte index below 256"
+    reason = "value is a byte index below 256"
 )]
 #[must_use]
-pub const fn narrow_justified(x: u32) -> u8 {
-    x as u8
+pub const fn narrow_justified(value: u32) -> u8 {
+    value as u8
 }
 
 #[cfg(test)]

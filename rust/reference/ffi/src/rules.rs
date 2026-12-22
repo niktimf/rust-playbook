@@ -122,25 +122,25 @@ mod tests {
     #[test]
     fn names_that_end_with_a_rule_are_counted() {
         let rules = rules(&[c".exe", c"/sh"]);
-        let mut visit = Visit::new(&rules);
+        let mut sut = Visit::new(&rules);
 
         for name in [c"a.exe", c"/bin/sh", c"/bin/bash", c"exe"] {
-            visit.record(name);
+            sut.record(name);
         }
 
-        assert_eq!(visit.finish().unwrap(), 2);
+        assert_eq!(sut.finish().unwrap(), 2);
     }
 
     #[test]
     fn first_failure_of_a_callback_is_kept() {
         const NAME: &str = "entry name";
         let rules = Rules::default();
-        let mut visit = Visit::new(&rules);
+        let mut sut = Visit::new(&rules);
 
-        visit.fail(EngineError::Null(NAME));
-        visit.fail(EngineError::CallbackPanicked);
+        sut.fail(EngineError::Null(NAME));
+        sut.fail(EngineError::CallbackPanicked);
 
-        assert!(matches!(visit.finish(), Err(EngineError::Null(NAME))));
+        assert!(matches!(sut.finish(), Err(EngineError::Null(NAME))));
     }
 
     #[test]

@@ -111,6 +111,9 @@ multiple_inherent_impl = "warn"
 wildcard_enum_match_arm = "warn"
 # A name reused for an unrelated value reads as the old one.
 shadow_unrelated = "warn"
+# A name of one letter tells nothing where it is used. The lint allows `i`,
+# `j`, `n`, `w`, `x`, `y` and `z`.
+min_ident_chars = "warn"
 # An inherent and a trait method of one name make the call ambiguous.
 same_name_method = "warn"
 # Hash maps and sets iterate in an order that differs between runs.
@@ -134,7 +137,7 @@ rc_mutex = "warn"
 create_dir = "warn"
 filetype_is_file = "warn"
 # Shorter forms: `bool::then`, `?` instead of a trailing `and_then` or
-# `Err(e)?`, `format!`/`push_str` instead of `+`, `fs::read`.
+# `Err(error)?`, `format!`/`push_str` instead of `+`, `fs::read`.
 if_then_some_else_none = "warn"
 return_and_then = "warn"
 try_err = "warn"

@@ -1969,3 +1969,15 @@ https://docs.rs/assert_cmd/2.2.2/assert_cmd/cmd/struct.Command.html
 https://doc.rust-lang.org/std/process/struct.Child.html
 https://github.com/svenstaro/miniserve/blob/master/tests/fixtures/mod.rs
 https://github.com/sigoden/dufs/blob/main/tests/fixtures.rs
+
+rust-testing, «Проверяй публичное поведение», код под `cfg(target_os)`
+(2026-12-22). Решение автора: одна фраза рядом с абзацем о `build.rs`, без
+отдельной карточки. В проекте автора агент сделал так сам: замена нулевого
+байта перед библиотекой журнала Android стоит в своём типе с тестами, под
+`cfg` остался вызов библиотеки. В android_logger 0.15.1 код, который делит
+запись на части, собирается под любую систему, под
+`cfg(target_os = "android")` стоит функция с вызовом liblog, для остальных
+систем вместо неё пустая. Ferrous Systems советует вынести вычисления
+прошивки в отдельные крейты и тестировать их на обычной машине.
+https://docs.rs/crate/android_logger/0.15.1/source/src/lib.rs
+https://ferrous-systems.com/blog/test-embedded-app/

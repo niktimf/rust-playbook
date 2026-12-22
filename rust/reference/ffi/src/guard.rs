@@ -104,17 +104,18 @@ pub(crate) unsafe fn free<T>(handle: *mut T) -> c_int {
 ///
 /// # Safety
 ///
-/// `ctx` is null, misaligned, or the `Visit` that `engine_scan` passed to the
-/// host, alive and unaliased during the call. `name` is null or a
+/// `context` is null, misaligned, or the `Visit` that `engine_scan` passed to
+/// the host, alive and unaliased during the call. `name` is null or a
 /// NUL-terminated string that lives during the call.
 pub(crate) unsafe fn visit<'r>(
-    ctx: *mut c_void,
+    context: *mut c_void,
     name: *const c_char,
     body: impl FnOnce(&mut Visit<'r>, &CStr),
 ) {
     // SAFETY: null, misaligned or a live unaliased `Visit`, as the caller
     // guarantees.
-    let Ok(visit) = (unsafe { raw::unique(ctx.cast::<Visit<'r>>(), "ctx") })
+    let Ok(visit) =
+        (unsafe { raw::unique(context.cast::<Visit<'r>>(), "context") })
     else {
         // Nowhere to report: the host passed back a context it did not get.
         return;
@@ -219,11 +220,11 @@ mod tests {
     fn panic_in_a_callback_stays_in_the_visit() {
         let rules = Rules::default();
         let mut visit = Visit::new(&rules);
-        let ctx = (&raw mut visit).cast::<c_void>();
+        let context = (&raw mut visit).cast::<c_void>();
 
-        // SAFETY: `ctx` is a live `Visit`, the name is NUL-terminated.
+        // SAFETY: `context` is a live `Visit`, the name is NUL-terminated.
         unsafe {
-            super::visit(ctx, c"a".as_ptr(), |_, _| {
+            super::visit(context, c"a".as_ptr(), |_, _| {
                 panic!("bug in a callback")
             });
         }
@@ -235,10 +236,10 @@ mod tests {
     fn null_name_in_a_callback_stays_in_the_visit() {
         let rules = Rules::default();
         let mut visit = Visit::new(&rules);
-        let ctx = (&raw mut visit).cast::<c_void>();
+        let context = (&raw mut visit).cast::<c_void>();
 
-        // SAFETY: `ctx` is a live `Visit`; a null name is allowed.
-        unsafe { super::visit(ctx, ptr::null(), Visit::record) };
+        // SAFETY: `context` is a live `Visit`; a null name is allowed.
+        unsafe { super::visit(context, ptr::null(), Visit::record) };
 
         assert!(matches!(visit.finish(), Err(EngineError::Null("entry name"))));
     }

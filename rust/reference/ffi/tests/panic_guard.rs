@@ -175,8 +175,8 @@ fn one_wrapper_call_is_guarded() {
         pub unsafe extern "C" fn clear(engine: *mut Engine) -> c_int {
             guard::call(engine, |rules| Ok(()))
         }
-        unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
-            guard::visit(ctx, name, Visit::record);
+        unsafe extern "C" fn visit_entry(context: *mut c_void, name: *const c_char) {
+            guard::visit(context, name, Visit::record);
         }
     "#;
 

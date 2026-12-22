@@ -28,20 +28,20 @@ pub type LogHandler =
 
 /// The callback that `engine_scan` passes to [`ForEachEntry`].
 pub type EntryVisitor =
-    unsafe extern "C" fn(ctx: *mut c_void, name: *const c_char);
+    unsafe extern "C" fn(context: *mut c_void, name: *const c_char);
 
 // The `Option` belongs in the alias: cbindgen turns `Option<extern "C" fn>`
 // into a nullable function pointer, but `Option` around an alias into an
 // undefined struct.
 /// The enumeration of the host, or null.
 ///
-/// It calls `visit` with `ctx` and the name of every entry, then returns
+/// It calls `visit` with `context` and the name of every entry, then returns
 /// [`HOST_OK`] or an error code of the host.
 pub type ForEachEntry = Option<
     unsafe extern "C" fn(
         host: *mut c_void,
         visit: EntryVisitor,
-        ctx: *mut c_void,
+        context: *mut c_void,
     ) -> c_int,
 >;
 
@@ -149,10 +149,11 @@ pub unsafe extern "C" fn engine_set_log_handler(
 }
 
 /// The [`EntryVisitor`] of `engine_scan`.
-unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
-    // SAFETY: the host passes the `ctx` that `engine_scan` gave it and a name
-    // that is null or NUL-terminated, as the contract of `engine_scan` says.
-    unsafe { guard::visit(ctx, name, Visit::record) }
+unsafe extern "C" fn visit_entry(context: *mut c_void, name: *const c_char) {
+    // SAFETY: the host passes the `context` that `engine_scan` gave it and a
+    // name that is null or NUL-terminated, as the contract of `engine_scan`
+    // says.
+    unsafe { guard::visit(context, name, Visit::record) }
 }
 
 /// Asks the host for every entry and writes to `matched` how many names
@@ -162,7 +163,7 @@ unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
 ///
 /// `engine` is null or a live handle from `engine_new`. `matched` is null or
 /// valid for writing one value. `for_each_entry` is null or calls `visit`
-/// only before it returns, with `ctx` and a name that is null or
+/// only before it returns, with `context` and a name that is null or
 /// NUL-terminated; it does not unwind and does not free this engine. It may
 /// call this engine otherwise: the scan uses the rules it started with, and
 /// rules added or cleared meanwhile apply from the next scan.
@@ -277,16 +278,16 @@ mod tests {
     ///
     /// # Safety
     ///
-    /// `visit` and `ctx` come from `engine_scan`.
+    /// `visit` and `context` come from `engine_scan`.
     unsafe fn visit_each(
         entries: &[&CStr],
         visit: EntryVisitor,
-        ctx: *mut c_void,
+        context: *mut c_void,
     ) {
         for name in entries {
-            // SAFETY: `visit` and `ctx` come from `engine_scan`, as the
+            // SAFETY: `visit` and `context` come from `engine_scan`, as the
             // caller guarantees; the name is NUL-terminated.
-            unsafe { visit(ctx, name.as_ptr()) };
+            unsafe { visit(context, name.as_ptr()) };
         }
     }
 
@@ -294,19 +295,19 @@ mod tests {
     unsafe extern "C" fn list_entries(
         host: *mut c_void,
         visit: EntryVisitor,
-        ctx: *mut c_void,
+        context: *mut c_void,
     ) -> c_int {
         // SAFETY: the tests pass a pointer to a live `&[&CStr]` as `host`.
         let entries = unsafe { *host.cast::<&[&CStr]>() };
-        // SAFETY: `visit` and `ctx` come from `engine_scan`.
-        unsafe { visit_each(entries, visit, ctx) };
+        // SAFETY: `visit` and `context` come from `engine_scan`.
+        unsafe { visit_each(entries, visit, context) };
         HOST_OK
     }
 
     unsafe extern "C" fn fail(
         _host: *mut c_void,
         _visit: EntryVisitor,
-        _ctx: *mut c_void,
+        _context: *mut c_void,
     ) -> c_int {
         /// A host error code that the engine does not know. Any value other
         /// than `HOST_OK` gives the same `ENGINE_ERR_HOST`.
@@ -318,11 +319,11 @@ mod tests {
     unsafe extern "C" fn pass_null_name(
         _host: *mut c_void,
         visit: EntryVisitor,
-        ctx: *mut c_void,
+        context: *mut c_void,
     ) -> c_int {
-        // SAFETY: `visit` and `ctx` come from `engine_scan`; a null name is
+        // SAFETY: `visit` and `context` come from `engine_scan`; a null name is
         // allowed.
-        unsafe { visit(ctx, ptr::null()) };
+        unsafe { visit(context, ptr::null()) };
         HOST_OK
     }
 
@@ -331,7 +332,7 @@ mod tests {
     unsafe extern "C" fn add_rule_then_list(
         host: *mut c_void,
         visit: EntryVisitor,
-        ctx: *mut c_void,
+        context: *mut c_void,
     ) -> c_int {
         // SAFETY: the tests pass a pointer to a live `AddingHost` as `host`.
         let host = unsafe { &*host.cast::<AddingHost<'_>>() };
@@ -341,8 +342,8 @@ mod tests {
         if code != ENGINE_OK {
             return code;
         }
-        // SAFETY: `visit` and `ctx` come from `engine_scan`.
-        unsafe { visit_each(host.entries, visit, ctx) };
+        // SAFETY: `visit` and `context` come from `engine_scan`.
+        unsafe { visit_each(host.entries, visit, context) };
         HOST_OK
     }
 

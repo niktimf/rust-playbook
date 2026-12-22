@@ -89,15 +89,15 @@ typedef void (*DestroyUserData)(void *user_data);
 /*
  The callback that `engine_scan` passes to [`ForEachEntry`].
  */
-typedef void (*EntryVisitor)(void *ctx, const char *name);
+typedef void (*EntryVisitor)(void *context, const char *name);
 
 /*
  The enumeration of the host, or null.
 
- It calls `visit` with `ctx` and the name of every entry, then returns
+ It calls `visit` with `context` and the name of every entry, then returns
  [`HOST_OK`] or an error code of the host.
  */
-typedef int (*ForEachEntry)(void *host, EntryVisitor visit, void *ctx);
+typedef int (*ForEachEntry)(void *host, EntryVisitor visit, void *context);
 
 #ifdef __cplusplus
 extern "C" {
@@ -174,7 +174,7 @@ int engine_set_log_handler(struct Engine *engine,
 
  `engine` is null or a live handle from `engine_new`. `matched` is null or
  valid for writing one value. `for_each_entry` is null or calls `visit`
- only before it returns, with `ctx` and a name that is null or
+ only before it returns, with `context` and a name that is null or
  NUL-terminated; it does not unwind and does not free this engine. It may
  call this engine otherwise: the scan uses the rules it started with, and
  rules added or cleared meanwhile apply from the next scan.

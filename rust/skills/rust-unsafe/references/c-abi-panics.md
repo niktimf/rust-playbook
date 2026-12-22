@@ -14,7 +14,8 @@
 Обёртка выполняет внутри `std::panic::catch_unwind` и тело, и перевод его
 ошибки в код или структуру ошибки для C: `Display` и `Drop` ошибки тоже
 могут паниковать. Обёрток столько, сколько форм вызова: создание handle,
-функции с handle, освобождение handle, callback-и с каждым типом `ctx`.
+функции с handle, освобождение handle, callback-и с каждым типом данных,
+на которые указывает `context`.
 
 ```rust
 fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
@@ -74,9 +75,9 @@ Lint-ы на `unwrap` и `panic!` не видят индексацию, пере
 
 Проверку тела вынеси в функцию над текстом исходника и покрой unit-тестами
 на фрагменты с обёрткой и без неё. Каждую обёртку покрой тестом с
-паникующим телом: обёртка возвращает код паники или записывает его в `ctx`,
-а после паники в обёртке с handle следующий вызов получает код отравленного
-handle.
+паникующим телом: обёртка возвращает код паники или записывает его в
+`context`, а после паники в обёртке с handle следующий вызов получает код
+отравленного handle.
 
 **Не делай, когда:** в крейте нет Rust-функций с C ABI и телом: он только
 импортирует C-функции (`unsafe extern "C" { ... }`) и не отдаёт в C ни
@@ -174,17 +175,18 @@ pub unsafe extern "C" fn engine_add_rule(
 ## Сбой callback-а без кода возврата
 
 **Когда:** Rust передаёт хосту callback, который ничего не возвращает, а
-получает `ctx` и данные.
+получает указатель `context` и данные.
 
 **Делай:** обёртка callback-а переводит указатели из аргументов в ссылки,
-ловит панику и ошибку и записывает их в `ctx`. Rust-функция, которая
+ловит панику и ошибку и записывает их в `context`. Rust-функция, которая
 передала callback хосту, после возврата хоста переводит их в код ошибки.
 
 ```rust
-unsafe extern "C" fn visit_entry(ctx: *mut c_void, name: *const c_char) {
-    // SAFETY: the host passes the `ctx` that `engine_scan` gave it and a name
-    // that is null or NUL-terminated, as the contract of `engine_scan` says.
-    unsafe { guard::visit(ctx, name, Visit::record) }
+unsafe extern "C" fn visit_entry(context: *mut c_void, name: *const c_char) {
+    // SAFETY: the host passes the `context` that `engine_scan` gave it and a
+    // name that is null or NUL-terminated, as the contract of `engine_scan`
+    // says.
+    unsafe { guard::visit(context, name, Visit::record) }
 }
 ```
 

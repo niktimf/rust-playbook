@@ -137,10 +137,9 @@ let pages = stream::try_unfold(start, |cursor| async move {
         return Err(AtlasError::TooManyPages { limit: MAX_PAGES });
     }
     let Page { results, next } = Self::page(request).await?;
-    let following = Cursor {
-        request: next.map(|url| self.http.get(url)),
-        fetched: cursor.fetched + 1,
-    };
+    let next_request = next.map(|url| self.http.get(url));
+    let fetched = cursor.fetched + 1;
+    let following = Cursor { request: next_request, fetched };
     Ok(Some((results, following)))
 });
 let raw: Vec<RawAnchor> = pages.try_concat().await?;

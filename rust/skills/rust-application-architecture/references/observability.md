@@ -8,10 +8,13 @@
 **Делай:** используй `tracing`, значения записывай полями, долгую операцию —
 span-ом с request/task/resource ID. Логируй ошибку один раз там, где принято
 окончательное решение: retry, response, skip или shutdown. Нижние слои
-сохраняют контекст в error chain. Ошибку записывай полем
-`error = &err as &dyn std::error::Error`: fmt-subscriber сам выводит её
-причины (`error.sources=[...]`), а с `%err` они теряются. Для
-`anyhow::Error` поле пишется `error = %format_args!("{err:#}")`, как в
+сохраняют контекст в error chain. Ошибку записывай полем типа
+`&dyn std::error::Error`: сначала
+`let error: &dyn std::error::Error = &err;`, затем
+`tracing::error!(error, "import failed")`. fmt-subscriber сам выводит её
+причины (`error.sources=[...]`), а с `%err` они теряются. Приведение
+`&err as &dyn std::error::Error` отвергает `trivial_casts` из шаблона.
+Для `anyhow::Error` поле пишется `error = %format_args!("{err:#}")`, как в
 эталоне. Subscriber, filters и формат вывода собирай в модуле
 `telemetry` бинарника и включай один раз в точке входа приложения
 `app::run`, а не в `main`; библиотека global subscriber не

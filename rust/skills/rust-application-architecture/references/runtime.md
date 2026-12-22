@@ -199,10 +199,11 @@ if missed { fill_missing(recorded, deadline) } else { recorded }
 
 /// Adds a deadline error row for every gate that has no row.
 fn fill_missing(recorded: Vec<CheckResult>, deadline: Duration) -> Vec<CheckResult> {
-    let missing = Gate::ALL
+    let missing: Vec<CheckResult> = Gate::ALL
         .into_iter()
         .filter(|gate| recorded.iter().all(|row| row.gate != *gate))
-        .map(|gate| CheckResult::deadline_exceeded(gate, deadline));
+        .map(|gate| CheckResult::deadline_exceeded(gate, deadline))
+        .collect();
     recorded.into_iter().chain(missing).collect()
 }
 ```

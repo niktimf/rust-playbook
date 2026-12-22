@@ -39,6 +39,12 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
      свободной функции, которая её вызывает, а `impl` стоит сразу за
      своим типом.
 
+   Ошибка и результат метода стоят выше своего типа (правило ядра). Если
+   ошибка называет этот тип только в своём `impl` (`impl From<&Library>
+   for InsertError`), `cargo playbook` 0.2.0 отмечает `item-order` при
+   любом порядке. Тогда оставь ошибку выше и поставь в файле пометку
+   `item-order`.
+
    Лимиты задаются в `[workspace.metadata.playbook]` корневого
    `Cargo.toml` (`max-code-lines`, `max-visible-items`); hook плагина
    запускает ту же команду. Файл, которому нужно нарушить правило, пишет

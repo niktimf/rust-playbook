@@ -100,7 +100,9 @@ group.
 
 Hook плагина запускает `cargo fmt --all --check`, clippy с `-D warnings`,
 тесты и `cargo playbook`, если он установлен, когда агент заканчивает
-работу с изменёнными `.rs` или Cargo-файлами.
+работу с изменёнными `.rs` или Cargo-файлами. Если в workspace есть
+`.config/nextest.toml` и nextest установлен, тесты запускает
+`cargo nextest run`, а примеры из документации `cargo test --doc`.
 Проверки выполняют build-скрипты, процедурные макросы и тесты проекта, поэтому
 hook работает только в workspace с таблицей
 `[workspace.metadata.rust-playbook]` и ключом `hooks = true`. В шаблоне она

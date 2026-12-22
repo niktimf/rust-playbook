@@ -20,12 +20,14 @@
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
 # with -D warnings, the tests and the check of crate levels; where they are
 # installed, also cargo playbook and the check for cycles between modules
-# (cargo-modules). On failure exit 2 with a report on stderr; the client
-# sends it back to the agent. A turn that was already continued by this hook
-# (stop_hook_active) is let through to avoid a loop. The checks execute code
-# of the project (build scripts, procedural macros, tests) with the user's
-# rights and outside any agent sandbox, so they run only in a workspace
-# whose Cargo.toml contains
+# (cargo-modules). The tests run under nextest when it is installed and the
+# workspace has .config/nextest.toml, otherwise with `cargo test`. On
+# failure exit 2 with a report on stderr; the client sends it back to the
+# agent. A turn that was already continued by this hook (stop_hook_active)
+# is let through to avoid a loop. The checks execute code of the project
+# (build scripts, procedural macros, tests) with the user's rights and
+# outside any agent sandbox, so they run only in a workspace whose
+# Cargo.toml contains
 #
 #     [workspace.metadata.rust-playbook]
 #     hooks = true
@@ -230,6 +232,28 @@ run_check() {
     } >> "$report"
 }
 
+# project_tests: runs the tests of the workspace in the current directory.
+# `cargo test` does not read .config/nextest.toml: tests that a group in it
+# keeps apart would run at the same time and fail. So a workspace with this
+# file is tested under nextest, where it is installed.
+project_tests() {
+    if [ ! -f .config/nextest.toml ] \
+        || ! command -v cargo-nextest > /dev/null 2>&1; then
+        run_check cargo test --workspace --quiet
+        return
+    fi
+    # The agent is sent back only once, so the report names every failure. A
+    # workspace without tests passes, as with `cargo test`.
+    run_check cargo nextest run --workspace --cargo-quiet \
+        --status-level fail --no-fail-fast --no-tests pass
+    # nextest does not run the examples in the docs, and `cargo test --doc`
+    # fails in a workspace that has only binaries.
+    if cargo metadata --no-deps --format-version 1 --offline 2> /dev/null \
+        | jq -e 'any(.packages[].targets[]; .doctest)' > /dev/null; then
+        run_check cargo test --workspace --doc --quiet
+    fi
+}
+
 # module_cycles: fails when the modules of a lib or bin target of the
 # workspace in the current directory form a cycle, and names the modules of
 # the cycle. cargo-modules builds the graph of `use` between modules, tsort
@@ -325,7 +349,8 @@ check_root() {
 
     changed=$(find "$root" \( -path "$root/target" -o -name .git \) -prune -o \
         -type f \( -name '*.rs' -o -name Cargo.toml -o -name Cargo.lock \
-        -o -name clippy.toml -o -name rustfmt.toml \) \
+        -o -name clippy.toml -o -name rustfmt.toml \
+        -o -name nextest.toml \) \
         -newer "$stamp" -print -quit 2> /dev/null)
     if [ -z "$changed" ]; then
         debug "skip: no changes: $root"
@@ -340,7 +365,7 @@ check_root() {
     run_check cargo fmt --all --check -- --color never
     run_check cargo clippy --workspace --all-targets --all-features --quiet \
         -- -D warnings
-    run_check cargo test --workspace --quiet
+    project_tests
     run_check crate_levels
     # cargo-playbook reads the sources only and takes its limits from
     # [workspace.metadata.playbook]; the check runs where it is installed.

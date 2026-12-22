@@ -269,6 +269,79 @@ check "a workspace without the opt-in is never checked" \
     bash -c '[ "$1" -eq 0 ] && grep -q "skip: workspace has not opted in" \
         <<< "$2"' _ "$rc" "$err"
 
+# A workspace with .config/nextest.toml is tested under nextest. The tests
+# do not need nextest: a stand-in for `cargo nextest` writes down how it is
+# called and exits with NEXTEST_STATUS, every other command goes to cargo.
+nextest="$work/nextest"
+stand_in="$work/stand-in"
+mkdir -p "$stand_in"
+cat > "$stand_in/cargo" << SCRIPT
+#!/bin/sh
+[ "\$1" = nextest ] || exec "$(command -v cargo)" "\$@"
+echo "\$*" >> "$stand_in/calls"
+echo "the stand-in ran"
+exit "\$NEXTEST_STATUS"
+SCRIPT
+echo '#!/bin/sh' > "$stand_in/cargo-nextest"
+chmod +x "$stand_in/cargo" "$stand_in/cargo-nextest"
+
+# run_with_nextest STATUS PAYLOAD: `run` with the stand-in on PATH.
+run_with_nextest() {
+    local path=$PATH
+    export NEXTEST_STATUS=$1
+    PATH="$stand_in:$PATH"
+    run "$2"
+    PATH=$path
+}
+
+cargo new --lib --quiet --vcs none --name nextest-sample "$nextest" \
+    || { echo "cannot create the test crate" >&2; exit 1; }
+printf '\n[workspace]\n\n[workspace.metadata.rust-playbook]\nhooks = true\n' \
+    >> "$nextest/Cargo.toml"
+mkdir "$nextest/.config"
+printf '%s\n' '[test-groups]' 'device = { max-threads = 1 }' \
+    > "$nextest/.config/nextest.toml"
+run "$(payload SessionStart "$nextest")"
+
+# The unit test fails, so the checks pass only when `cargo test` skips it.
+printf '%s\n' 'pub const fn answer() -> u32 {' '    42' '}' '' \
+    '#[cfg(test)]' 'mod tests {' '    #[test]' \
+    '    fn answer_is_forty_one() {' \
+    '        assert_eq!(super::answer(), 41);' '    }' '}' \
+    > "$nextest/src/lib.rs"
+if ! command -v cargo-nextest > /dev/null 2>&1; then
+    run "$(payload Stop "$nextest")"
+    check "Stop falls back to cargo test where nextest is not installed" \
+        bash -c '[ "$1" -eq 2 ] && grep -q "answer_is_forty_one" <<< "$2"' \
+        _ "$rc" "$err"
+fi
+run_with_nextest 0 "$(payload Stop "$nextest")"
+check "Stop runs the tests of a workspace with nextest.toml under nextest" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "check: passed" <<< "$2" &&
+        grep -q "^nextest run --workspace " "$3"' \
+    _ "$rc" "$err" "$stand_in/calls"
+
+touch "$nextest/.config/nextest.toml"
+run_with_nextest 100 "$(payload Stop "$nextest")"
+check "Stop after a change of nextest.toml reports a failure of nextest" \
+    bash -c '[ "$1" -eq 2 ] && grep -q "== cargo nextest run" <<< "$2" &&
+        grep -q "the stand-in ran" <<< "$2"' _ "$rc" "$err"
+
+printf '%s\n' '/// The answer.' '///' '/// ```' \
+    '/// assert_eq!(nextest_sample::answer(), 41);' '/// ```' \
+    'pub const fn answer() -> u32 {' '    42' '}' > "$nextest/src/lib.rs"
+run_with_nextest 0 "$(payload Stop "$nextest")"
+check "Stop runs the examples in the docs, which nextest skips" \
+    bash -c '[ "$1" -eq 2 ] && grep -q "== cargo test --workspace --doc" \
+        <<< "$2"' _ "$rc" "$err"
+
+rm "$nextest/src/lib.rs"
+echo 'fn main() {}' > "$nextest/src/main.rs"
+run_with_nextest 0 "$(payload Stop "$nextest")"
+check "Stop passes under nextest in a workspace that has only a binary" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "check: passed" <<< "$2"' \
+    _ "$rc" "$err"
+
 # A repository that keeps its crates in subdirectories: the session starts
 # above both workspaces.
 mono="$work/mono"

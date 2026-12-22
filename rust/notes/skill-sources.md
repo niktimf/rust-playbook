@@ -1716,3 +1716,15 @@ https://github.com/nextest-rs/nextest/blob/main/nextest-runner/src/cargo_config/
 https://github.com/BurntSushi/ripgrep/blob/master/crates/searcher/src/lib.rs
 https://github.com/quinn-rs/quinn/tree/main/quinn-proto/src/tests
 https://github.com/rust-lang/cargo/tree/master/crates/cargo-test-support
+
+rust-code-style, «Значение собирается итераторами», только имена в
+литерале структуры (2026-12-22). Решение автора, внешнего источника нет.
+Замер того же дня на 15 крейтах (tokio, hyper, h2, quinn-proto, rustls,
+reqwest, axum, clap_builder, regex-automata, sqlx-core,
+tracing-subscriber, ignore, globset, proptest, hickory-proto) показывает
+обратное. Из полей вида `имя: значение` имена, литералы и поля занимают
+32-65%, конструкторы и функции 6-43%, копии и преобразования 2-28%, `?` и
+`.await` до 6%, вызовы с аргументами до 9%, то есть зрелый код вычисляет
+прямо в литерале. Правило расходится с ним намеренно. Без него агент
+пишет так же: в прогоне `direct-report-formats` от 2026-12-01 в рабочем
+коде каждого из трёх ответов по четыре поля с вычислением.

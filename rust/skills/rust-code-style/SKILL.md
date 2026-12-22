@@ -1,6 +1,6 @@
 ---
 name: rust-code-style
-description: Use when writing or changing Rust function bodies, building a value from a collection or a paginated API, naming a literal, type, field, function, or variable, or writing comments and doc comments.
+description: Use when writing or changing Rust function bodies, building a value from a collection or a paginated API, naming a literal, type, trait, module, constant, field, function, or variable, or writing comments and doc comments.
 ---
 
 # Rust code style
@@ -8,15 +8,16 @@ description: Use when writing or changing Rust function bodies, building a value
 Карточки ниже относятся к любому Rust-коду: к core, shell и тестам. У
 каждой есть условие, действие и исключение.
 
-Типы, варианты enum, поля, функции, переменные и параметры, в том числе у
-замыканий, называй полными словами по смыслу. При переносе с C или другого
-языка тоже: `conversation_id`, `sequence_number`, `receive_window`, а не
-`conv`, `sn`, `wnd` из оригинала. Сокращение оставь, если то же самое так
-названо в std (`len`, `buf`) или в стандарте, который реализует код (`ttl`
-в IP), либо это термин: слово предметной области (`sku`) или принятое
-название (`config`, `HCons`). `ctx`, `op`, `qty`, `tx` и `cfg` вместо
-`config` терминами не считаются, а если сомневаешься, пиши полное слово.
-Проверяемый объект в тесте называется `sut`.
+Типы, трейты, варианты enum, модули, константы, поля, функции, переменные и
+параметры, в том числе у замыканий, называй полными словами по смыслу. При
+переносе с C или другого языка тоже: `conversation_id`, `sequence_number`,
+`receive_window`, а не `conv`, `sn`, `wnd` из оригинала. Сокращение оставь,
+если то же самое так названо в std (`len`, `buf`) или в стандарте, который
+реализует код (`ttl` в IP), либо это термин: слово предметной области
+(`sku`) или принятое название (`config`, `app`, `HCons`). `ctx`, `op`,
+`qty`, `tx` и `cfg` вместо `config` терминами не считаются, а если
+сомневаешься, пиши полное слово. Проверяемый объект в тесте называется
+`sut`.
 
 ## Значение собирается итераторами
 

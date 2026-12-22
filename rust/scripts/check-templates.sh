@@ -230,8 +230,10 @@ fi
 echo "== crate deny.toml"
 sed -n '/^# A crate with its own deny.toml/,/^EOF$/p' \
     "$rust/templates/ci/check.sh" > "$work/crate-deny.sh"
-(cd "$rust/reference" && CARGO_NET_OFFLINE=true sh -eu "$work/crate-deny.sh") \
-    || status=1
+# cargo-deny reads the crates of every platform, and a clean machine has none
+# of them. With all of them downloaded the fetch needs no network.
+(cd "$rust/reference" && cargo fetch --locked --quiet \
+    && CARGO_NET_OFFLINE=true sh -eu "$work/crate-deny.sh") || status=1
 printf '%s\n' '[bans]' \
     'deny = [{ crate = "levels-io-store", reason = "core takes no io" }]' \
     > "$levels/core/rules/deny.toml"

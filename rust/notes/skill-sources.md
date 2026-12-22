@@ -1989,3 +1989,15 @@ rust-testing, «Логирование в тестах», код, через к�
 tracing-subscriber 0.3.24 подставляют вместо stderr буфер
 (`MockMakeWriter`) и сверяют текст записи.
 https://docs.rs/crate/tracing-subscriber/0.3.24/source/src/fmt/fmt_layer.rs
+
+rust-testing, «Различай вход и исходящее взаимодействие», вызов, которого
+быть не должно (2026-12-23). Решение автора. Повод: в проекте автора
+требование задачи запрещает `Debug` вызывать чужой код через FFI, и тест это
+сверяет, а по карточке такая проверка была лишней. Кеши проверяют себя так
+же. В тестах http-cache-reqwest 1.0.0-alpha.11 сервер wiremock ждёт ровно
+один запрос (`Mock::expect`), хотя клиент читает адрес дважды. В тестах moka
+0.12.16 загрузчик второго потока задан как `|| unreachable!()`: если кеш его
+вызовет, тест упадёт.
+https://docs.rs/crate/http-cache-reqwest/1.0.0-alpha.11/source/src/test.rs
+https://docs.rs/crate/moka/0.12.16/source/src/sync/cache.rs
+https://docs.rs/wiremock/0.6.5/wiremock/struct.Mock.html

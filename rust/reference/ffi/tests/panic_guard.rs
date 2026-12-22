@@ -14,16 +14,22 @@ use std::path::{Path, PathBuf};
 
 use syn::visit::{self, Visit};
 use syn::{Abi, Block, Expr, ImplItemFn, ItemFn, ItemMod, Signature, Stmt};
+use syn_inline_mod::InlinerBuilder;
 
 #[derive(Default)]
 struct CAbiFunctions {
+    /// The modules around the visited item, the outermost first.
+    modules: Vec<String>,
+    /// Paths such as `abi::exports::engine_new`.
     unguarded: Vec<String>,
 }
 
 impl CAbiFunctions {
     fn check(&mut self, signature: &Signature, body: &Block) {
         if signature.abi.as_ref().is_some_and(has_c_abi) && !is_guarded(body) {
-            self.unguarded.push(signature.ident.to_string());
+            let name = signature.ident.to_string();
+            let path = [self.modules.as_slice(), &[name]].concat();
+            self.unguarded.push(path.join("::"));
         }
     }
 }
@@ -47,17 +53,19 @@ impl<'ast> Visit<'ast> for CAbiFunctions {
                     .is_ok_and(|condition| condition == "test")
         });
         if !test_only {
+            self.modules.push(module.ident.to_string());
             visit::visit_item_mod(self, module);
+            self.modules.pop();
         }
     }
 }
 
-/// The functions with a C ABI in `source` whose body is not one call of a
-/// wrapper. Test modules are skipped: their callbacks never reach C.
-fn unguarded(source: &str) -> Vec<String> {
-    let file = syn::parse_file(source).expect("the source parses");
+/// The functions with a C ABI in `file` whose body is not one call of a
+/// wrapper, each with the path of its module. Test modules are skipped: their
+/// callbacks never reach C.
+fn unguarded(file: &syn::File) -> Vec<String> {
     let mut functions = CAbiFunctions::default();
-    functions.visit_file(&file);
+    functions.visit_file(file);
     functions.unguarded
 }
 
@@ -150,22 +158,35 @@ fn sources(directory: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+fn parsed(source: &str) -> syn::File {
+    syn::parse_file(source).expect("the source parses")
+}
+
 #[test]
 #[cfg_attr(miri, ignore = "parsing every source under Miri takes minutes")]
 fn every_function_with_a_c_abi_runs_inside_a_wrapper() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut read = Vec::new();
 
-    let unguarded: Vec<String> = sources(&src)
-        .iter()
-        .flat_map(|path| {
-            let source = fs::read_to_string(path).unwrap();
-            unguarded(&source)
-                .into_iter()
-                .map(move |name| format!("{}: {name}", path.display()))
+    let library = InlinerBuilder::new()
+        .inline_with_callback(&src.join("lib.rs"), |path, _| {
+            read.push(fs::canonicalize(path).unwrap());
         })
-        .collect();
+        .expect("src/lib.rs is readable and parses");
 
-    assert_eq!(unguarded, Vec::<String>::new());
+    assert!(!library.has_errors(), "{library:#?}");
+    // A `mod` inside a macro is not inlined, and the inliner reports nothing:
+    // without this check the functions of that file would go unseen.
+    let unread: Vec<PathBuf> = sources(&src)
+        .into_iter()
+        .filter(|path| !read.contains(&fs::canonicalize(path).unwrap()))
+        .collect();
+    assert_eq!(
+        unread,
+        Vec::<PathBuf>::new(),
+        "files that are not reached from src/lib.rs"
+    );
+    assert_eq!(unguarded(library.output()), Vec::<String>::new());
 }
 
 #[test]
@@ -180,7 +201,7 @@ fn one_wrapper_call_is_guarded() {
         }
     "#;
 
-    assert_eq!(unguarded(source), Vec::<String>::new());
+    assert_eq!(unguarded(&parsed(source)), Vec::<String>::new());
 }
 
 #[test]
@@ -196,7 +217,7 @@ fn unsafe_wrapper_call_after_closure_bindings_is_guarded() {
         }
     "#;
 
-    assert_eq!(unguarded(source), Vec::<String>::new());
+    assert_eq!(unguarded(&parsed(source)), Vec::<String>::new());
 }
 
 #[test]
@@ -207,14 +228,14 @@ fn unsafe_block_with_more_than_the_wrapper_call_is_unguarded() {
         }
     "#;
 
-    assert_eq!(unguarded(source), ["free"]);
+    assert_eq!(unguarded(&parsed(source)), ["free"]);
 }
 
 #[test]
 fn function_named_like_a_wrapper_in_another_module_is_unguarded() {
     let source = r#"extern "C" fn parse(out: *mut Out) -> c_int { run(out) }"#;
 
-    assert_eq!(unguarded(source), ["parse"]);
+    assert_eq!(unguarded(&parsed(source)), ["parse"]);
 }
 
 #[test]
@@ -225,7 +246,7 @@ fn argument_computed_before_the_wrapper_is_unguarded() {
         }
     "#;
 
-    assert_eq!(unguarded(source), ["find"]);
+    assert_eq!(unguarded(&parsed(source)), ["find"]);
 }
 
 #[test]
@@ -237,7 +258,7 @@ fn statement_before_the_wrapper_is_unguarded() {
         }
     "#;
 
-    assert_eq!(unguarded(source), ["close"]);
+    assert_eq!(unguarded(&parsed(source)), ["close"]);
 }
 
 #[test]
@@ -247,7 +268,7 @@ fn system_abi_and_bare_extern_are_checked() {
         extern fn plain() { work(); }
     "#;
 
-    assert_eq!(unguarded(source), ["window", "plain"]);
+    assert_eq!(unguarded(&parsed(source)), ["window", "plain"]);
 }
 
 #[test]
@@ -255,7 +276,23 @@ fn function_in_an_impl_block_is_checked() {
     let source =
         r#"impl Bridge { extern "C" fn callback(&self) { self.record(); } }"#;
 
-    assert_eq!(unguarded(source), ["callback"]);
+    assert_eq!(unguarded(&parsed(source)), ["callback"]);
+}
+
+#[test]
+fn functions_of_one_name_are_told_apart_by_their_modules() {
+    let source = r#"
+        mod engine {
+            mod handle { extern "C" fn free() { release(); } }
+            extern "C" fn free() { release(); }
+        }
+        extern "C" fn free() { release(); }
+    "#;
+
+    assert_eq!(
+        unguarded(&parsed(source)),
+        ["engine::handle::free", "engine::free", "free"]
+    );
 }
 
 #[test]
@@ -265,7 +302,7 @@ fn rust_function_and_imported_c_function_are_not_checked() {
         unsafe extern "C" { fn imported(); }
     "#;
 
-    assert_eq!(unguarded(source), Vec::<String>::new());
+    assert_eq!(unguarded(&parsed(source)), Vec::<String>::new());
 }
 
 #[test]
@@ -275,5 +312,5 @@ fn callback_in_a_test_module_is_not_checked() {
         mod tests { extern "C" fn record(level: i32) { push(level); } }
     "#;
 
-    assert_eq!(unguarded(source), Vec::<String>::new());
+    assert_eq!(unguarded(&parsed(source)), Vec::<String>::new());
 }

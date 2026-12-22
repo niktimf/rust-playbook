@@ -660,6 +660,7 @@ name = "rust-playbook-reference-ffi"
 version = "0.1.0"
 dependencies = [
  "syn 3.0.9",
+ "syn-inline-mod",
  "thiserror",
 ]
 
@@ -828,6 +829,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "syn-inline-mod"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "88d5cd09c54d02e69217d362ee45b62821932cb16778a4513a722364ba4cb098"
+dependencies = [
+ "proc-macro2",
+ "syn 3.0.9",
 ]
 
 [[package]]

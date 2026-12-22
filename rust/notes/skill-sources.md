@@ -289,6 +289,15 @@ SIMD, inlining и сборку с проверяемыми нагрузками;
 ## rust-unsafe/references/c-abi-panics.md
 
 - Rustonomicon, FFI and unwinding: https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding
+- syn-inline-mod 0.7.0 (MIT), карточка «Тест полноты обёрток»: собирает
+  модули от корневого файла и сохраняет их атрибуты, ошибки вложенных
+  модулей отдаёт `InliningResult::errors()`:
+  https://docs.rs/syn-inline-mod/0.7.0
+- `#[cfg_attr(.., path = "..")]` он не разбирает:
+  https://github.com/TedDriggs/syn-inline-mod/issues/3
+- Модули внутри макросов он не видит: проверено по исходникам 0.7.0 и
+  пробой на эталоне 2026-12-22, поэтому карточка требует сверки со
+  списком файлов.
 
 ## rust-unsafe/references/c-host-callbacks.md
 
@@ -1691,6 +1700,11 @@ rust-testing unit-tests.md, «Тесты и помощники по файлам
 - cargo: крейт `cargo-test-support`; hickory-dns: `tests/test-support`;
 - tokio, reqwest: `tests/support/`; rustls, sqlx-cli, tracing-core:
   `tests/common/mod.rs`.
+Когда выносить помощников, решает замер 2026-12-22 на 92 тестовых
+модулях рабочего проекта. Признак «помощник стоит между тестами»
+срабатывает в 25 модулях, в 11 из них помощники занимают 13-43 строки.
+Признак «свой тип с методами или реализацией trait-а» срабатывает в 12
+модулях, помощников там от 35 до 613 строк.
 https://doc.rust-lang.org/book/ch11-03-test-organization.html
 https://github.com/rust-lang/rust/blob/main/src/tools/tidy/src/unit_tests.rs
 https://github.com/rust-lang/rust-analyzer/blob/master/crates/ide-completion/src/tests.rs

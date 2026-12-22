@@ -13,9 +13,12 @@ crate-type = ["staticlib", "rlib"]
 thiserror = "2.0"
 
 [dev-dependencies]
-# tests/panic_guard.rs parses the sources; `full` and `visit` reach every
-# function item, nothing is printed or turned back into tokens.
+# tests/panic_guard.rs walks the parsed sources; `full` and `visit` reach
+# every function item. `printing` is on only for syn-inline-mod: the test
+# turns nothing back into tokens.
 syn = { version = "3.0", default-features = false, features = ["full", "parsing", "visit"] }
+# Joins src/lib.rs and the files of its modules into one tree for that test.
+syn-inline-mod = "0.7"
 
 # Copies of the workspace lint tables: Cargo rejects a partial override of
 # `workspace.lints`, and this crate relaxes `unsafe_code` from forbid to deny.

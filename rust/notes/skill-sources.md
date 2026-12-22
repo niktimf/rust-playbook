@@ -1952,3 +1952,18 @@ hook-ом с группой `max-threads = 1` проходят оба. `--no-tes
 `cargo metadata`.
 https://nexte.st/docs/configuration/test-groups/
 https://nexte.st/docs/running/
+
+rust-testing, «Assert_cmd и predicates», программа, которая не завершается
+сама (2026-12-22). Решение автора. Повод: в проекте автора агент собирал
+аргументы сервера дважды, для `assert_cmd` и для `std::process::Command`,
+а ревьюер не находил в карточке исключения для теста с сигналом. У
+`assert_cmd::Command` 2.2.2 есть `assert`, `output`, `ok` и `unwrap`,
+`spawn` нет. Файловые серверы miniserve и dufs запускают себя в тестах через
+`std::process::Command` и останавливают в `Drop` (`kill`, затем `wait`).
+Проба с одной функцией аргументов: сервер отвечает на запрос и остановлен
+после теста, запуск с неверным адресом завершается с кодом 2, зависший
+запуск обрывает `.timeout(..)`.
+https://docs.rs/assert_cmd/2.2.2/assert_cmd/cmd/struct.Command.html
+https://doc.rust-lang.org/std/process/struct.Child.html
+https://github.com/svenstaro/miniserve/blob/master/tests/fixtures/mod.rs
+https://github.com/sigoden/dufs/blob/main/tests/fixtures.rs

@@ -1962,7 +1962,9 @@ rust-testing, «Assert_cmd и predicates», программа, которая �
 `std::process::Command` и останавливают в `Drop` (`kill`, затем `wait`).
 Проба с одной функцией аргументов: сервер отвечает на запрос и остановлен
 после теста, запуск с неверным адресом завершается с кодом 2, зависший
-запуск обрывает `.timeout(..)`.
+запуск обрывает `.timeout(..)`. В условие карточки добавлены скрипты
+проекта: по слову «binary» агент не отнёс к ней тест скрипта и разбирал
+его вывод руками.
 https://docs.rs/assert_cmd/2.2.2/assert_cmd/cmd/struct.Command.html
 https://doc.rust-lang.org/std/process/struct.Child.html
 https://github.com/svenstaro/miniserve/blob/master/tests/fixtures/mod.rs

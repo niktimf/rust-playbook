@@ -225,8 +225,8 @@ fn deployment_configs() {
 
 ## Assert_cmd и predicates — CLI black-box tests
 
-**Когда:** нужно проверить настоящий binary: args, stdin, environment, exit
-code, stdout и stderr.
+**Когда:** нужно проверить настоящий binary или скрипт проекта
+(`sh fetch.sh`): args, stdin, environment, exit code, stdout и stderr.
 
 **Делай:** запускай binary через `assert_cmd`; точные/структурные условия на
 output выражай обычными assertions или `predicates`. Тестируй публичный CLI

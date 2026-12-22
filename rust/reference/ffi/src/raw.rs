@@ -101,20 +101,23 @@ mod tests {
 
     #[test]
     fn null_is_refused_with_the_name_of_the_argument() {
-        // SAFETY: the null check fails before the pointer is used.
-        let result = unsafe { shared(ptr::null::<u64>(), "engine") };
+        const NAME: &str = "engine";
 
-        assert!(matches!(result, Err(EngineError::Null("engine"))));
+        // SAFETY: the null check fails before the pointer is used.
+        let result = unsafe { shared(ptr::null::<u64>(), NAME) };
+
+        assert!(matches!(result, Err(EngineError::Null(NAME))));
     }
 
     #[test]
     fn misaligned_output_is_refused_before_it_is_written() {
+        const NAME: &str = "matched";
         let mut storage = [0_u64; 2];
         let misaligned = storage.as_mut_ptr().wrapping_byte_add(1);
 
         // SAFETY: the alignment check fails before the pointer is used.
-        let result = unsafe { output(misaligned, "matched") };
+        let result = unsafe { output(misaligned, NAME) };
 
-        assert!(matches!(result, Err(EngineError::Misaligned("matched"))));
+        assert!(matches!(result, Err(EngineError::Misaligned(NAME))));
     }
 }

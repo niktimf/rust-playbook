@@ -38,8 +38,7 @@ fn submitted_order_works_on_the_whole_quantity() {
 
     let state = replay(sut, event);
 
-    let expected = working(5);
-    assert_eq!(state, Ok(expected));
+    assert_eq!(state, Ok(OrderState::Working(Working::with(quantity))));
 }
 
 #[test]
@@ -54,9 +53,10 @@ fn partial_fill_leaves_the_rest_working() {
 
 #[test]
 fn fill_of_the_whole_rest_completes_the_order() {
-    let sut = working(3);
+    let rest = 3;
+    let sut = working(rest);
 
-    let state = replay(sut, filled(3));
+    let state = replay(sut, filled(rest));
 
     assert_eq!(state, Ok(OrderState::Filled));
 }
@@ -91,9 +91,10 @@ fn submit_returns_the_working_order_with_its_event() {
 
 #[test]
 fn replay_of_written_events_reaches_the_written_state() {
-    let (working, submitted) = Draft.submit(quantity(5));
+    let quantity = quantity(5);
+    let (working, submitted) = Draft.submit(quantity);
     let (written, filled) = working
-        .fill(quantity(5))
+        .fill(quantity)
         .expect("the fill covers the remaining quantity");
     let events = [OrderEvent::from(submitted), OrderEvent::from(filled)];
 
@@ -125,23 +126,27 @@ fn positive_price_is_accepted() {
 
 #[test]
 fn zero_price_is_rejected() {
-    let sut = Price::try_from(Decimal::ZERO);
+    let amount = Decimal::ZERO;
 
-    assert_eq!(sut, Err(PriceError::NotPositive(Decimal::ZERO)));
+    let sut = Price::try_from(amount);
+
+    assert_eq!(sut, Err(PriceError::NotPositive(amount)));
 }
 
 #[test]
 fn ids_with_the_same_raw_value_are_equal() {
-    let sut = Id::<OrderTag>::new(7);
+    let raw = 7;
+    let sut = Id::<OrderTag>::new(raw);
 
-    let same = sut == Id::new(7);
+    let same = sut == Id::new(raw);
 
     assert!(same);
 }
 
 #[test]
 fn equal_ids_collapse_into_one_set_entry() {
-    let sut = [Id::<OrderTag>::new(7), Id::new(7)];
+    let raw = 7;
+    let sut = [Id::<OrderTag>::new(raw), Id::new(raw)];
 
     let unique: HashSet<_> = sut.into_iter().collect();
 

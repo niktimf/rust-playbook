@@ -6,12 +6,12 @@ use rust_playbook_reference_domain::transaction::{
 
 #[test]
 fn identifier_is_printed_back_with_leading_zeros() {
-    let sut =
-        TransactionId::from_str("TX-00000042").expect("fixture id is valid");
+    let text = "TX-00000042";
+    let sut = TransactionId::from_str(text).expect("fixture id is valid");
 
     let result = sut.to_string();
 
-    assert_eq!(result, "TX-00000042");
+    assert_eq!(result, text);
 }
 
 #[test]

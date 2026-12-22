@@ -133,13 +133,14 @@ mod tests {
 
     #[test]
     fn first_failure_of_a_callback_is_kept() {
+        const NAME: &str = "entry name";
         let rules = Rules::default();
         let mut visit = Visit::new(&rules);
 
-        visit.fail(EngineError::Null("entry name"));
+        visit.fail(EngineError::Null(NAME));
         visit.fail(EngineError::CallbackPanicked);
 
-        assert!(matches!(visit.finish(), Err(EngineError::Null("entry name"))));
+        assert!(matches!(visit.finish(), Err(EngineError::Null(NAME))));
     }
 
     #[test]

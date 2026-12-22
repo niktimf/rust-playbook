@@ -37,34 +37,37 @@ fn one_buffer_is_folded_in_place() {
 
 #[test]
 fn partially_overlapping_buffers_are_refused_untouched() {
-    let mut buffer = *b"ABCDEFGH";
+    let original = b"ABCDEFGH";
+    let mut buffer = *original;
     let pointer = buffer.as_mut_ptr();
 
     let (code, _) = fold(pointer, 4, pointer.wrapping_add(2), 6);
 
     assert_eq!(code, ENGINE_ERR_OVERLAP);
-    assert_eq!(&buffer, b"ABCDEFGH");
+    assert_eq!(&buffer, original);
 }
 
 #[test]
 fn output_shifted_before_the_name_is_refused_untouched() {
-    let mut buffer = *b"ABCDEFGH";
+    let original = b"ABCDEFGH";
+    let mut buffer = *original;
     let pointer = buffer.as_mut_ptr();
 
     let (code, _) = fold(pointer.wrapping_add(2), 4, pointer, 4);
 
     assert_eq!(code, ENGINE_ERR_OVERLAP);
-    assert_eq!(&buffer, b"ABCDEFGH");
+    assert_eq!(&buffer, original);
 }
 
 #[test]
 fn adjacent_halves_of_one_buffer_are_separate() {
     let mut buffer = *b"ABCDEFGH";
     let pointer = buffer.as_mut_ptr();
+    let half = 4;
 
-    let (code, written) = fold(pointer, 4, pointer.wrapping_add(4), 4);
+    let (code, written) = fold(pointer, half, pointer.wrapping_add(half), half);
 
-    assert_eq!((code, written), (ENGINE_OK, 4));
+    assert_eq!((code, written), (ENGINE_OK, half));
     assert_eq!(&buffer, b"ABCDabcd");
 }
 

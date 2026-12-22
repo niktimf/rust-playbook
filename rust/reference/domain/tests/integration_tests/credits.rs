@@ -20,12 +20,12 @@ fn request_for(requested_credits: u64) -> Command {
 
 #[test]
 fn request_within_available_balance_is_granted_with_the_rest_left() {
-    let sut = request_for(30);
+    let credits = 30;
+    let sut = request_for(credits);
 
     let decision = decide(sut, 50);
 
     let user_id = user();
-    let credits = 30;
     let remaining_credits = 20;
     assert_eq!(
         decision,
@@ -39,18 +39,18 @@ fn request_within_available_balance_is_granted_with_the_rest_left() {
 
 #[test]
 fn request_of_the_whole_balance_is_granted_and_leaves_nothing() {
-    let sut = request_for(50);
+    let balance = 50;
+    let sut = request_for(balance);
 
-    let decision = decide(sut, 50);
+    let decision = decide(sut, balance);
 
     let user_id = user();
-    let credits = 50;
     let remaining_credits = 0;
     assert_eq!(
         decision,
         Decision::Grant {
             user_id,
-            credits,
+            credits: balance,
             remaining_credits,
         }
     );

@@ -11,11 +11,13 @@ fn tags(values: &[&str]) -> Vec<String> {
 
 #[test]
 fn first_repeated_tag_is_reported() {
-    let sut = tags(&["b", "a", "b", "a"]);
+    let first = "b";
+    let second = "a";
+    let sut = tags(&[first, second, first, second]);
 
     let result = UniqueTags::try_from(sut);
 
-    let repeated = "b".to_owned();
+    let repeated = first.to_owned();
     assert_eq!(result, Err(DuplicateTag(repeated)));
 }
 

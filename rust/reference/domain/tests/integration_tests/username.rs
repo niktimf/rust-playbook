@@ -11,7 +11,9 @@ fn name_of_spaces_is_rejected_as_blank() {
 
 #[test]
 fn name_keeps_its_text_unchanged() {
-    let sut = Username::from_str(" nikita ");
+    let text = " nikita ";
 
-    assert_eq!(sut.as_ref().map(Username::as_str), Ok(" nikita "));
+    let sut = Username::from_str(text);
+
+    assert_eq!(sut.as_ref().map(Username::as_str), Ok(text));
 }

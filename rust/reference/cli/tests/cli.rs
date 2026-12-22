@@ -104,10 +104,11 @@ fn malformed_ledger_exits_with_code_2() {
 
 #[test]
 fn ledger_with_a_repeated_user_names_that_user() {
+    let repeated_user = 7;
     let content = json!([
-        { "user": 7, "credits": 5 },
+        { "user": repeated_user, "credits": 5 },
         { "user": 42, "credits": 50 },
-        { "user": 7, "credits": 1 }
+        { "user": repeated_user, "credits": 1 }
     ])
     .to_string();
     let ledger = Ledger::with(&content);

@@ -152,12 +152,11 @@ mod tests {
     fn in_place_buffer_longer_than_a_slice_is_refused() {
         let mut byte = 0_u8;
         let buffer = &raw mut byte;
+        let len = usize::MAX;
 
         // SAFETY: the length check fails before a slice is created, so no
         // byte past `byte` is touched.
-        let result = unsafe {
-            in_out(buffer.cast_const(), usize::MAX, buffer, usize::MAX)
-        };
+        let result = unsafe { in_out(buffer.cast_const(), len, buffer, len) };
 
         assert!(matches!(result, Err(EngineError::TooLarge("input"))));
     }

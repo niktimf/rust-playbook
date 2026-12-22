@@ -25,10 +25,8 @@ pub(super) struct LogBook {
 
 impl LogBook {
     pub(super) const fn new(engine: *mut Engine) -> Self {
-        Self {
-            engine,
-            events: Mutex::new(Vec::new()),
-        }
+        let events = Mutex::new(Vec::new());
+        Self { engine, events }
     }
 
     fn push(&self, event: String) {

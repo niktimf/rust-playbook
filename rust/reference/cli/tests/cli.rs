@@ -27,13 +27,12 @@ impl Ledger {
     }
 
     fn of_two_users() -> Self {
-        Self::with(
-            &json!([
-                { "user": 42, "credits": 50 },
-                { "user": 7, "credits": 5 }
-            ])
-            .to_string(),
-        )
+        let content = json!([
+            { "user": 42, "credits": 50 },
+            { "user": 7, "credits": 5 }
+        ])
+        .to_string();
+        Self::with(&content)
     }
 
     fn path(&self) -> PathBuf {
@@ -105,14 +104,13 @@ fn malformed_ledger_exits_with_code_2() {
 
 #[test]
 fn ledger_with_a_repeated_user_names_that_user() {
-    let ledger = Ledger::with(
-        &json!([
-            { "user": 7, "credits": 5 },
-            { "user": 42, "credits": 50 },
-            { "user": 7, "credits": 1 }
-        ])
-        .to_string(),
-    );
+    let content = json!([
+        { "user": 7, "credits": 5 },
+        { "user": 42, "credits": 50 },
+        { "user": 7, "credits": 1 }
+    ])
+    .to_string();
+    let ledger = Ledger::with(&content);
 
     ledger
         .credits("42", "1")

@@ -80,15 +80,16 @@ pub(crate) unsafe fn output<'a, T>(
 ///
 /// `pointer` is null or points to a NUL-terminated string that stays
 /// unchanged during `'a`.
-pub(crate) unsafe fn c_str<'a>(
+pub(crate) const unsafe fn c_str<'a>(
     pointer: *const c_char,
     name: &'static str,
 ) -> Result<&'a CStr, EngineError> {
-    let pointer =
-        NonNull::new(pointer.cast_mut()).ok_or(EngineError::Null(name))?;
+    if pointer.is_null() {
+        return Err(EngineError::Null(name));
+    }
     // SAFETY: non-null; NUL-terminated and unchanged during `'a`, as the
     // caller guarantees.
-    let string = unsafe { CStr::from_ptr(pointer.as_ptr()) };
+    let string = unsafe { CStr::from_ptr(pointer) };
     Ok(string)
 }
 

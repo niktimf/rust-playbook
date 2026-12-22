@@ -20,13 +20,9 @@ fn light_parcel_goes_by_courier() {
 
     let offer = sut.cheapest(Grams::new(800));
 
-    assert_eq!(
-        offer,
-        Some(Offer {
-            price: Cents::new(200),
-            transit: Duration::from_hours(24),
-        })
-    );
+    let price = Cents::new(200);
+    let transit = Duration::from_hours(24);
+    assert_eq!(offer, Some(Offer { price, transit }));
 }
 
 #[test]
@@ -35,13 +31,9 @@ fn parcel_over_the_post_limit_goes_to_the_pickup_point() {
 
     let offer = sut.cheapest(Grams::new(3_000));
 
-    assert_eq!(
-        offer,
-        Some(Offer {
-            price: Cents::new(350),
-            transit: Duration::from_hours(72),
-        })
-    );
+    let price = Cents::new(350);
+    let transit = Duration::from_hours(72);
+    assert_eq!(offer, Some(Offer { price, transit }));
 }
 
 #[test]

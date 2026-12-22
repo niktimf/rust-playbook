@@ -14,10 +14,8 @@ pub struct Offer {
 impl Offer {
     fn of(method: &dyn Method, parcel: Grams) -> Option<Self> {
         let price = method.price(parcel)?;
-        Some(Self {
-            price,
-            transit: method.transit(),
-        })
+        let transit = method.transit();
+        Some(Self { price, transit })
     }
 }
 
@@ -38,7 +36,8 @@ impl Methods {
     pub fn cheapest(&self, parcel: Grams) -> Option<Offer> {
         self.0
             .iter()
-            .filter_map(|method| Offer::of(method.as_ref(), parcel))
+            .map(Box::as_ref)
+            .filter_map(|method| Offer::of(method, parcel))
             .min_by_key(|offer| offer.price)
     }
 }

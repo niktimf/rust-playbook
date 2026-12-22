@@ -67,7 +67,8 @@ impl FromStr for Username {
     type Err = UsernameError;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
-        Self::try_from(value.to_owned())
+        let name = value.to_owned();
+        Self::try_from(name)
     }
 }
 

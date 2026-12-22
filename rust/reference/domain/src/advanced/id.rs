@@ -12,10 +12,8 @@ pub struct Id<Tag> {
 impl<Tag> Id<Tag> {
     #[must_use]
     pub const fn new(raw: u64) -> Self {
-        Self {
-            raw,
-            marker: PhantomData,
-        }
+        let marker = PhantomData;
+        Self { raw, marker }
     }
 
     #[must_use]

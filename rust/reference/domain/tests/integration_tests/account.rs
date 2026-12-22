@@ -14,23 +14,36 @@ fn user_id() -> UserId {
     UserId::try_from(42).expect("fixture user id is non-zero")
 }
 
+fn username(name: &str) -> Username {
+    name.parse().expect("fixture name is not blank")
+}
+
 fn active_account() -> Account {
-    let username = Username::try_from("nikita".to_owned())
-        .expect("fixture name is not blank");
-    Account::new(user_id(), username, Role::User)
+    let id = user_id();
+    let username = username("nikita");
+    Account::new(id, username, Role::User)
+}
+
+fn reason(text: &str) -> BlockReason {
+    let text = text.to_owned();
+    BlockReason::new(text)
+}
+
+fn blocked_state(text: &str, blocked_at: SystemTime) -> AccountState {
+    let reason = reason(text);
+    AccountState::Blocked { reason, blocked_at }
 }
 
 #[test]
 fn new_account_is_active_and_keeps_its_name_and_role() {
-    let username = Username::try_from("moderator".to_owned())
-        .expect("fixture name is not blank");
+    let id = user_id();
+    let name = username("moderator");
 
-    let sut = Account::new(user_id(), username.clone(), Role::Moderator);
+    let sut = Account::new(id, name, Role::Moderator);
 
-    assert_eq!(
-        (sut.username(), sut.role(), sut.state()),
-        (&username, Role::Moderator, &AccountState::Active)
-    );
+    assert_eq!(sut.username(), &username("moderator"));
+    assert_eq!(sut.role(), Role::Moderator);
+    assert_eq!(sut.state(), &AccountState::Active);
 }
 
 #[test]
@@ -38,41 +51,30 @@ fn active_account_can_be_blocked_with_a_reason_and_timestamp() {
     let mut sut = active_account();
     let blocked_at = SystemTime::UNIX_EPOCH;
 
-    let result =
-        sut.block(BlockReason::new("manual review".to_owned()), blocked_at);
+    let result = sut.block(reason("manual review"), blocked_at);
 
+    let account = user_id();
+    let reason = reason("manual review");
     assert_eq!(
         result,
         Ok(AccountBlocked {
-            account: user_id(),
-            reason: BlockReason::new("manual review".to_owned()),
+            account,
+            reason,
             blocked_at,
         })
     );
-    assert_eq!(
-        sut.state(),
-        &AccountState::Blocked {
-            reason: BlockReason::new("manual review".to_owned()),
-            blocked_at,
-        }
-    );
+    assert_eq!(sut.state(), &blocked_state("manual review", blocked_at));
 }
 
 #[test]
 fn blocked_account_cannot_be_blocked_again() {
     let mut sut = active_account();
-    sut.block(BlockReason::new("first".to_owned()), SystemTime::UNIX_EPOCH)
+    let blocked_at = SystemTime::UNIX_EPOCH;
+    sut.block(reason("first"), blocked_at)
         .expect("an active account can be blocked");
 
-    let result = sut
-        .block(BlockReason::new("second".to_owned()), SystemTime::UNIX_EPOCH);
+    let result = sut.block(reason("second"), blocked_at);
 
     assert_eq!(result, Err(BlockAccountError::AlreadyBlocked));
-    assert_eq!(
-        sut.state(),
-        &AccountState::Blocked {
-            reason: BlockReason::new("first".to_owned()),
-            blocked_at: SystemTime::UNIX_EPOCH,
-        }
-    );
+    assert_eq!(sut.state(), &blocked_state("first", blocked_at));
 }

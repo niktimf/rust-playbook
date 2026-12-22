@@ -15,9 +15,8 @@ impl Settings {
     /// Keeps a token only when it has text.
     #[must_use]
     pub fn new(token: Option<String>) -> Self {
-        Self {
-            token: non_empty(token),
-        }
+        let token = non_empty(token);
+        Self { token }
     }
 }
 

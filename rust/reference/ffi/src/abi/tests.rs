@@ -119,7 +119,8 @@ fn cleared_rules_match_no_entry() {
     // SAFETY: live handle.
     let code = unsafe { engine_clear_rules(engine) };
 
-    assert_eq!((code, scan_matched(engine, &[c"/bin/sh"])), (ENGINE_OK, 0));
+    let matched = scan_matched(engine, &[c"/bin/sh"]);
+    assert_eq!((code, matched), (ENGINE_OK, 0));
     free(engine);
 }
 
@@ -161,10 +162,8 @@ fn log_handler_gets_each_added_rule() {
 
     let code = add_rule(engine, c".exe");
 
-    assert_eq!(
-        (code, book.events()),
-        (ENGINE_OK, vec!["logged .exe".to_owned()])
-    );
+    assert_eq!(code, ENGINE_OK);
+    assert_eq!(book.events(), ["logged .exe"]);
     free(engine);
 }
 
@@ -206,11 +205,13 @@ fn engine_free_destroys_the_current_handler() {
 
 #[test]
 fn refused_registration_keeps_nothing() {
-    let book = LogBook::new(ptr::null_mut());
+    let engine = ptr::null_mut();
+    let book = LogBook::new(engine);
 
-    let code = set_handler(ptr::null_mut(), Some(record_rule), &book);
+    let code = set_handler(engine, Some(record_rule), &book);
 
-    assert_eq!((code, book.events()), (ENGINE_ERR_NULL, vec![]));
+    assert_eq!(code, ENGINE_ERR_NULL);
+    assert_eq!(book.events(), Vec::<String>::new());
 }
 
 #[test]

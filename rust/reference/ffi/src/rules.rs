@@ -42,10 +42,12 @@ pub(crate) struct Visit<'r> {
 
 impl<'r> Visit<'r> {
     pub(crate) const fn new(rules: &'r Rules) -> Self {
+        let matched = 0;
+        let failure = None;
         Self {
             rules,
-            matched: 0,
-            failure: None,
+            matched,
+            failure,
         }
     }
 
@@ -78,15 +80,17 @@ pub(crate) fn fold_case(buffers: InOut<'_>) -> Result<usize, EngineError> {
     match buffers {
         InOut::InPlace(name) => {
             name.make_ascii_lowercase();
-            Ok(name.len())
+            let written = name.len();
+            Ok(written)
         }
         InOut::Separate { input, output } => {
+            let length = input.len();
             let output =
-                output.get_mut(..input.len()).ok_or(EngineError::TooSmall)?;
+                output.get_mut(..length).ok_or(EngineError::TooSmall)?;
             for (slot, byte) in output.iter_mut().zip(input) {
                 slot.write(byte.to_ascii_lowercase());
             }
-            Ok(input.len())
+            Ok(length)
         }
     }
 }

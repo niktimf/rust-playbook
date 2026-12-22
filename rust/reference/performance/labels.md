@@ -31,8 +31,8 @@ cargo run --manifest-path examples/inline-storage/Cargo.toml --locked --release 
 ```
 
 Для второго замера скопируй весь пример в отдельный каталог, замени
-`Label(String)` на `Label(smol_str::SmolStr)` и `Self(value.to_owned())`
-на `Self(smol_str::SmolStr::new(value))`. Повтори ту же команду для копии.
+`Label(String)` на `Label(smol_str::SmolStr)` и `value.to_owned()` на
+`smol_str::SmolStr::new(value)`. Повтори ту же команду для копии.
 
 ## Объяснение результата
 

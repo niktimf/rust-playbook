@@ -2,9 +2,14 @@ use rust_playbook_reference_domain::value_types::SecretToken;
 
 const TOKEN: &str = "tok-123";
 
+fn secret(token: &str) -> SecretToken {
+    let token = token.to_owned();
+    SecretToken::from(token)
+}
+
 #[test]
 fn token_is_exposed_unchanged() {
-    let sut = SecretToken::from(TOKEN.to_owned());
+    let sut = secret(TOKEN);
 
     let exposed = sut.expose();
 
@@ -13,7 +18,7 @@ fn token_is_exposed_unchanged() {
 
 #[test]
 fn debug_output_hides_the_token() {
-    let sut = SecretToken::from(TOKEN.to_owned());
+    let sut = secret(TOKEN);
 
     let printed = format!("{sut:?}");
 

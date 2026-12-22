@@ -15,13 +15,14 @@ fn first_repeated_tag_is_reported() {
 
     let result = UniqueTags::try_from(sut);
 
-    assert_eq!(result, Err(DuplicateTag("b".to_owned())));
+    let repeated = "b".to_owned();
+    assert_eq!(result, Err(DuplicateTag(repeated)));
 }
 
 #[test]
 fn tags_are_visited_in_sorted_order() {
-    let sut = UniqueTags::try_from(tags(&["b", "a"]))
-        .expect("fixture tags are unique");
+    let tags = tags(&["b", "a"]);
+    let sut = UniqueTags::try_from(tags).expect("fixture tags are unique");
 
     let visited: Vec<&str> = IntoIterator::into_iter(&sut).collect();
 

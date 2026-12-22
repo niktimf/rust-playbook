@@ -52,10 +52,11 @@ impl Stock {
         &self,
         line: &'a OrderLine,
     ) -> Result<Availability<'a>, CheckError> {
-        self.0
-            .get(&line.sku)
-            .map(|&available| Availability { line, available })
-            .ok_or_else(|| CheckError::UnknownSku(line.sku.clone()))
+        let Some(&available) = self.0.get(&line.sku) else {
+            let sku = line.sku.clone();
+            return Err(CheckError::UnknownSku(sku));
+        };
+        Ok(Availability { line, available })
     }
 }
 
@@ -70,7 +71,8 @@ pub struct Order(Vec<OrderLine>);
 
 impl FromIterator<OrderLine> for Order {
     fn from_iter<I: IntoIterator<Item = OrderLine>>(lines: I) -> Self {
-        Self(lines.into_iter().collect())
+        let lines = lines.into_iter().collect();
+        Self(lines)
     }
 }
 

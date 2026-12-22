@@ -50,11 +50,12 @@ pub struct Account {
 impl Account {
     #[must_use]
     pub const fn new(id: UserId, username: Username, role: Role) -> Self {
+        let state = AccountState::Active;
         Self {
             id,
             username,
             role,
-            state: AccountState::Active,
+            state,
         }
     }
 
@@ -80,12 +81,14 @@ impl Account {
         blocked_at: SystemTime,
     ) -> Result<AccountBlocked, BlockAccountError> {
         self.can_block()?;
+        let account = self.id;
+        let stored_reason = reason.clone();
         self.state = AccountState::Blocked {
-            reason: reason.clone(),
+            reason: stored_reason,
             blocked_at,
         };
         Ok(AccountBlocked {
-            account: self.id,
+            account,
             reason,
             blocked_at,
         })

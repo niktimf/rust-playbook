@@ -16,7 +16,8 @@ fn at(seconds: u64) -> SystemTime {
 #[case::at_the_deadline(DEADLINE, true)]
 #[case::after_the_deadline(DEADLINE + 1, true)]
 fn session_expires_at_its_deadline(#[case] now: u64, #[case] expected: bool) {
-    let sut = Session::new(at(DEADLINE));
+    let expires_at = at(DEADLINE);
+    let sut = Session::new(expires_at);
 
     let expired = sut.is_expired_at(at(now));
 

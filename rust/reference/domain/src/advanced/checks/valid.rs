@@ -24,10 +24,8 @@ impl<Checks: RunChecks> Valid<Checks> {
         limits: Limits,
     ) -> Result<Self, Rejection> {
         Checks::run(&order, limits)?;
-        Ok(Self {
-            order,
-            checks: PhantomData,
-        })
+        let checks = PhantomData;
+        Ok(Self { order, checks })
     }
 }
 
@@ -40,7 +38,8 @@ impl<Checks: RunChecks> Valid<Checks> {
 /// #     book, HCons, HNil, IncomingOrder, Limits, NonZeroQuantity, Valid,
 /// # };
 /// let limits = Limits { max_quantity: NonZeroU64::MIN };
-/// let order = IncomingOrder { quantity: 1 };
+/// let quantity = 1;
+/// let order = IncomingOrder { quantity };
 /// let valid = Valid::<HCons<NonZeroQuantity, HNil>>::accept(order, limits);
 /// book(valid.unwrap()); // RiskLimit is missing from the checks
 /// ```

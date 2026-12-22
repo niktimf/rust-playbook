@@ -24,9 +24,10 @@ pub(crate) struct Args {
 impl Args {
     /// The request in domain types.
     pub(crate) const fn request(&self) -> Command {
+        let Self { user, amount, .. } = *self;
         Command {
-            user_id: self.user,
-            requested_credits: self.amount,
+            user_id: user,
+            requested_credits: amount,
         }
     }
 

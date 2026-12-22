@@ -32,8 +32,9 @@ enum Outcome {
 fn handle(args: &Args) -> anyhow::Result<Outcome> {
     let command = args.request();
     let _span = info_span!("credits", user = command.user_id.get()).entered();
-    let ledger = Ledger::read(args.ledger())
-        .with_context(|| format!("reading {}", args.ledger().display()))?;
+    let path = args.ledger();
+    let ledger = Ledger::read(path)
+        .with_context(|| format!("reading {}", path.display()))?;
     let available = ledger.credits(command.user_id).with_context(|| {
         format!("user {} is not in the ledger", command.user_id.get())
     })?;
@@ -46,10 +47,8 @@ fn handle(args: &Args) -> anyhow::Result<Outcome> {
         } => {
             ledger
                 .with_credits(user_id, remaining_credits)
-                .write(args.ledger())
-                .with_context(|| {
-                    format!("writing {}", args.ledger().display())
-                })?;
+                .write(path)
+                .with_context(|| format!("writing {}", path.display()))?;
             info!(credits, remaining_credits, "credits granted");
             writeln!(
                 stdout,

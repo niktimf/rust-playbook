@@ -148,11 +148,11 @@ fn sources(directory: &Path) -> Vec<PathBuf> {
             if path.is_dir() {
                 sources(&path)
             } else {
-                Vec::from_iter(
-                    path.extension()
-                        .is_some_and(|extension| extension == "rs")
-                        .then_some(path),
-                )
+                let source = path
+                    .extension()
+                    .is_some_and(|extension| extension == "rs")
+                    .then_some(path);
+                Vec::from_iter(source)
             }
         })
         .collect()

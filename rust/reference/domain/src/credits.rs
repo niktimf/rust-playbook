@@ -34,14 +34,16 @@ pub enum Decision {
 /// Decides a request against the credits the user has.
 #[must_use]
 pub const fn decide(command: Command, available_credits: u64) -> Decision {
-    match available_credits.checked_sub(command.requested_credits) {
+    let Command {
+        user_id,
+        requested_credits,
+    } = command;
+    match available_credits.checked_sub(requested_credits) {
         Some(remaining_credits) => Decision::Grant {
-            user_id: command.user_id,
-            credits: command.requested_credits,
+            user_id,
+            credits: requested_credits,
             remaining_credits,
         },
-        None => Decision::Reject {
-            user_id: command.user_id,
-        },
+        None => Decision::Reject { user_id },
     }
 }

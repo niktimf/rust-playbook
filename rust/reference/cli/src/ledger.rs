@@ -16,11 +16,9 @@ struct Row {
 }
 
 impl From<(&UserId, &u64)> for Row {
-    fn from((user, credits): (&UserId, &u64)) -> Self {
-        Self {
-            user: user.get(),
-            credits: *credits,
-        }
+    fn from((user, &credits): (&UserId, &u64)) -> Self {
+        let user = user.get();
+        Self { user, credits }
     }
 }
 

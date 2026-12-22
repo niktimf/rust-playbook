@@ -32,8 +32,11 @@ pub(crate) fn run(body: impl FnOnce() -> Result<(), EngineError>) -> c_int {
 
 /// Runs `engine_new`: a panic returns null, as a failed allocation does.
 pub(crate) fn create<T>(new: impl FnOnce() -> T) -> *mut T {
-    panic::catch_unwind(AssertUnwindSafe(|| Box::into_raw(Box::new(new()))))
-        .unwrap_or(ptr::null_mut())
+    panic::catch_unwind(AssertUnwindSafe(|| {
+        let object = new();
+        Box::into_raw(Box::new(object))
+    }))
+    .unwrap_or(ptr::null_mut())
 }
 
 /// Runs an exported call with a handle. A poisoned handle refuses it with

@@ -349,7 +349,7 @@ def advanced_self_check(logs, controls):
 
     labels_source = (fixture("inline-storage") / "src/lib.rs").read_text()
     small = labels_source.replace("Label(String)", "Label(smol_str::SmolStr)").replace(
-        "Self(value.to_owned())", "Self(smol_str::SmolStr::new(value))")
+        "value.to_owned()", "smol_str::SmolStr::new(value)")
     labels = candidate("inline-storage", "repaired-labels", small)
     if not all(labels["checks"].values()):
         raise RuntimeError("Inline-storage positive control failed")

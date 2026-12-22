@@ -35,7 +35,8 @@ where
 {
     #[must_use]
     pub const fn empty() -> Self {
-        Self { levels: [None; N] }
+        let levels = [None; N];
+        Self { levels }
     }
 
     #[must_use]

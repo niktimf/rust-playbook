@@ -6,12 +6,11 @@ use rust_playbook_reference_domain::stock::{
 /// Stock with the given level of each SKU. A test names every level its
 /// result depends on.
 fn stock_with<const N: usize>(levels: [(&str, u64); N]) -> Stock {
-    Stock::new(
-        levels
-            .into_iter()
-            .map(|(sku, available)| (Sku::from(sku), available))
-            .collect(),
-    )
+    let levels = levels
+        .into_iter()
+        .map(|(sku, available)| (Sku::from(sku), available))
+        .collect();
+    Stock::new(levels)
 }
 
 #[test]
@@ -26,13 +25,9 @@ fn order_above_the_stock_lists_the_short_skus() {
 
     let summary = sut.check(&stock);
 
-    assert_eq!(
-        summary,
-        Ok(Summary {
-            total: 5,
-            short: vec![Sku::from("pear")]
-        })
-    );
+    let total = 5;
+    let short = vec![Sku::from("pear")];
+    assert_eq!(summary, Ok(Summary { total, short }));
 }
 
 #[test]

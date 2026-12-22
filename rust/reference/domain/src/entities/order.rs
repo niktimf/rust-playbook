@@ -34,8 +34,7 @@ impl DraftOrder {
 
     #[must_use]
     pub const fn submit(self) -> SubmittedOrder {
-        SubmittedOrder {
-            quantity: self.quantity,
-        }
+        let quantity = self.quantity;
+        SubmittedOrder { quantity }
     }
 }

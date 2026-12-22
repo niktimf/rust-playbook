@@ -3,7 +3,8 @@ pub struct Label(String);
 
 impl Label {
     pub fn new(value: &str) -> Self {
-        Self(value.to_owned())
+        let text = value.to_owned();
+        Self(text)
     }
 
     pub fn as_str(&self) -> &str {

@@ -21,50 +21,42 @@ const fn quantity(value: u64) -> NonZeroU64 {
 }
 
 const fn working(remaining: u64) -> OrderState {
-    OrderState::Working(Working::with(quantity(remaining)))
+    let remaining = quantity(remaining);
+    OrderState::Working(Working::with(remaining))
+}
+
+const fn filled(value: u64) -> OrderEvent {
+    let quantity = quantity(value);
+    OrderEvent::Filled(Filled { quantity })
 }
 
 #[test]
 fn submitted_order_works_on_the_whole_quantity() {
     let sut = OrderState::Draft(Draft);
+    let quantity = quantity(5);
+    let event = OrderEvent::Submitted(Submitted { quantity });
 
-    let state = replay(
-        sut,
-        Submitted {
-            quantity: quantity(5),
-        }
-        .into(),
-    );
+    let state = replay(sut, event);
 
-    assert_eq!(state, Ok(working(5)));
+    let expected = working(5);
+    assert_eq!(state, Ok(expected));
 }
 
 #[test]
 fn partial_fill_leaves_the_rest_working() {
     let sut = working(5);
 
-    let state = replay(
-        sut,
-        Filled {
-            quantity: quantity(2),
-        }
-        .into(),
-    );
+    let state = replay(sut, filled(2));
 
-    assert_eq!(state, Ok(working(3)));
+    let expected = working(3);
+    assert_eq!(state, Ok(expected));
 }
 
 #[test]
 fn fill_of_the_whole_rest_completes_the_order() {
     let sut = working(3);
 
-    let state = replay(
-        sut,
-        Filled {
-            quantity: quantity(3),
-        }
-        .into(),
-    );
+    let state = replay(sut, filled(3));
 
     assert_eq!(state, Ok(OrderState::Filled));
 }
@@ -73,13 +65,7 @@ fn fill_of_the_whole_rest_completes_the_order() {
 fn fill_above_the_rest_is_rejected() {
     let sut = working(3);
 
-    let state = replay(
-        sut,
-        Filled {
-            quantity: quantity(4),
-        }
-        .into(),
-    );
+    let state = replay(sut, filled(4));
 
     assert_eq!(state, Err(ReplayError::QuantityExceedsRemainder));
 }
@@ -88,13 +74,7 @@ fn fill_above_the_rest_is_rejected() {
 fn fill_of_a_draft_order_is_an_invalid_transition() {
     let sut = OrderState::Draft(Draft);
 
-    let state = replay(
-        sut,
-        Filled {
-            quantity: quantity(1),
-        }
-        .into(),
-    );
+    let state = replay(sut, filled(1));
 
     assert_eq!(state, Err(ReplayError::InvalidTransition));
 }
@@ -102,18 +82,11 @@ fn fill_of_a_draft_order_is_an_invalid_transition() {
 #[test]
 fn submit_returns_the_working_order_with_its_event() {
     let sut = Draft;
+    let quantity = quantity(5);
 
-    let (state, event) = sut.submit(quantity(5));
+    let outcome = sut.submit(quantity);
 
-    assert_eq!(
-        (state, event),
-        (
-            Working::with(quantity(5)),
-            Submitted {
-                quantity: quantity(5)
-            }
-        )
-    );
+    assert_eq!(outcome, (Working::with(quantity), Submitted { quantity }));
 }
 
 #[test]
@@ -133,11 +106,12 @@ fn replay_of_written_events_reaches_the_written_state() {
 
 #[test]
 fn submitted_draft_keeps_its_quantity() {
-    let sut = DraftOrder::new(quantity(7));
+    let quantity = quantity(7);
+    let sut = DraftOrder::new(quantity);
 
     let submitted = sut.submit();
 
-    assert_eq!(submitted.quantity(), quantity(7));
+    assert_eq!(submitted.quantity(), quantity);
 }
 
 #[test]

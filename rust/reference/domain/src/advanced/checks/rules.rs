@@ -26,11 +26,10 @@ pub struct RiskLimit;
 
 impl Check for RiskLimit {
     fn check(order: &IncomingOrder, limits: Limits) -> Result<(), Rejection> {
-        if order.quantity > limits.max_quantity.get() {
-            Err(Rejection::AboveLimit {
-                quantity: order.quantity,
-                limit: limits.max_quantity,
-            })
+        let quantity = order.quantity;
+        let limit = limits.max_quantity;
+        if quantity > limit.get() {
+            Err(Rejection::AboveLimit { quantity, limit })
         } else {
             Ok(())
         }

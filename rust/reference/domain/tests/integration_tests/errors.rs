@@ -15,10 +15,6 @@ use rust_playbook_reference_domain::value_types::{
     DuplicateTag, PercentageError, PriceError, UserIdError,
 };
 
-fn parse_error() -> ParseIntError {
-    "x".parse::<u64>().expect_err("x is not a number")
-}
-
 // Only messages that format a field: a fixed `#[error("...")]` text is
 // rendered by thiserror and has no code of ours to test.
 #[rstest]
@@ -27,7 +23,7 @@ fn parse_error() -> ParseIntError {
     "percentage 101 is above 100"
 )]
 #[case::duplicate_tag(
-    Box::new(DuplicateTag("rust".to_owned())),
+    Box::new(DuplicateTag(String::from("rust"))),
     "duplicate tag: rust"
 )]
 #[case::unknown_sku(
@@ -53,7 +49,8 @@ fn error_message_shows_the_offending_value(
 
 #[test]
 fn number_parse_failure_keeps_the_integer_error_as_source() {
-    let sut = UserIdError::NotAnInteger(parse_error());
+    let parse_error = "x".parse::<u64>().expect_err("x is not a number");
+    let sut = UserIdError::NotAnInteger(parse_error);
 
     let source = sut.source();
 

@@ -34,6 +34,10 @@
 # missing. RUST_PLAYBOOK_HOOK_DEBUG=1 prints the decision to stderr.
 set -uo pipefail
 
+# Read before any exit: a client that still writes the payload when the hook
+# is gone gets a broken pipe.
+input=$(cat)
+
 # Resolved before the hook changes into the working directory of the session:
 # the path of the script may be relative.
 plugin_root=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd) || exit 0
@@ -52,7 +56,6 @@ debug() {
 command -v jq > /dev/null 2>&1 || exit 0
 command -v cargo > /dev/null 2>&1 || exit 0
 
-input=$(cat)
 field() {
     jq -r --arg key "$1" '.[$key] // empty | tostring' <<< "$input"
 }

@@ -29,11 +29,13 @@
 # role nor a loaded skill.
 set -uo pipefail
 
+# Read before any exit: a client that still writes the payload when the gate
+# is gone gets a broken pipe.
+input=$(cat)
 plugin_root=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd) || exit 0
 [ -d "$plugin_root/rust/skills" ] || exit 0
 command -v jq > /dev/null 2>&1 || exit 0
 
-input=$(cat)
 event='' session='' agent='' agent_type='' tool='' path='' skill=''
 IFS=$'\x1f' read -r event session agent agent_type tool path skill < <(jq -r '
     [.hook_event_name, .session_id, .agent_id, .agent_type, .tool_name,

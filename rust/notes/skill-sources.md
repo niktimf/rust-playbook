@@ -2001,3 +2001,16 @@ rust-testing, «Различай вход и исходящее взаимоде
 https://docs.rs/crate/http-cache-reqwest/1.0.0-alpha.11/source/src/test.rs
 https://docs.rs/crate/moka/0.12.16/source/src/sync/cache.rs
 https://docs.rs/wiremock/0.6.5/wiremock/struct.Mock.html
+
+rust-application-architecture, «Значения среды в конфиге», выбор вместе с
+объектом вызывающего (2026-12-23). Решение автора. Повод: в проекте автора
+агент положил имя реализации в настройки, а саму реализацию принимал рядом
+как `Option<Arc<dyn Trait>>`; под несовпадение двух частей появились две
+ошибки. После перехода на enum, варианты которого держат объект, обе ушли.
+В tokio-tungstenite 0.30.0 `connect_async_tls_with_config` берёт настройки в
+`config`, а выбор TLS отдельным аргументом: enum `Connector` с вариантами
+`NativeTls(TlsConnector)` и `Rustls(Arc<ClientConfig>)`. В quinn 0.11.12
+`Endpoint::new` принимает `EndpointConfig` и рядом `Arc<dyn Runtime>`.
+https://docs.rs/tokio-tungstenite/0.30.0/tokio_tungstenite/enum.Connector.html
+https://docs.rs/tokio-tungstenite/0.30.0/tokio_tungstenite/fn.connect_async_tls_with_config.html
+https://docs.rs/quinn/0.11.12/quinn/struct.Endpoint.html

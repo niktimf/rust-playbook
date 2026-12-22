@@ -55,5 +55,6 @@ OpenSSL, BoringSSL и Windows CNG. Сравнение `addr()` в Rust опре�
 
 **Эталон:** [`reference/ffi/src/buffers.rs`](../../../reference/ffi/src/buffers.rs)
 (`in_out`, `InOut`),
-[`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs)
-(`engine_fold_case` и его тесты).
+[`reference/ffi/src/abi/exports.rs`](../../../reference/ffi/src/abi/exports.rs)
+(`engine_fold_case`), его тесты в
+[`reference/ffi/src/abi/tests.rs`](../../../reference/ffi/src/abi/tests.rs).

@@ -2,6 +2,10 @@
 //! `abi::engine_new`.
 
 mod exports;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod tests;
 
 pub use exports::{
     DestroyUserData, Engine, EntryVisitor, ForEachEntry, HOST_OK, LogHandler,

@@ -57,5 +57,7 @@ Callback на весь процесс, который ставят незави�
 use-after-free на стороне C, и тесты Rust его не находят.
 
 **Эталон:** [`reference/ffi/src/engine.rs`](../../../reference/ffi/src/engine.rs)
-(`LogSink`), [`reference/ffi/src/abi.rs`](../../../reference/ffi/src/abi.rs) (`engine_set_log_handler`, тест
-`handler_removed_during_its_call_is_destroyed_after_it_returns`).
+(`LogSink`), [`reference/ffi/src/abi/exports.rs`](../../../reference/ffi/src/abi/exports.rs)
+(`engine_set_log_handler`),
+[`reference/ffi/src/abi/tests.rs`](../../../reference/ffi/src/abi/tests.rs)
+(`handler_removed_during_its_call_is_destroyed_after_it_returns`).

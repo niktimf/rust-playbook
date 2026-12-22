@@ -1981,3 +1981,11 @@ rust-testing, «Проверяй публичное поведение», код
 прошивки в отдельные крейты и тестировать их на обычной машине.
 https://docs.rs/crate/android_logger/0.15.1/source/src/lib.rs
 https://ferrous-systems.com/blog/test-embedded-app/
+
+rust-testing, «Логирование в тестах», код, через который проходит каждая
+запись (2026-12-22). Решение автора. Повод: в проекте автора писатель
+журнала заменяет в записи нулевой байт, а по прежнему тексту карточки его
+тесты проверяли отладочный журнал, то есть были лишними. Тесты
+tracing-subscriber 0.3.24 подставляют вместо stderr буфер
+(`MockMakeWriter`) и сверяют текст записи.
+https://docs.rs/crate/tracing-subscriber/0.3.24/source/src/fmt/fmt_layer.rs

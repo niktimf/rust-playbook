@@ -1915,3 +1915,26 @@ rust-code-style, имена трейтов, модулей и констант (
 `request` в 27 и `req` ни в одном, `connection` в 24 и `conn` в 9. Наоборот
 у `util` и `utils` (157 crate, `utility` и `utilities` в 7), у `args` и
 `env`, которые так названы в std, и у `expr`.
+
+rust-testing, «Integration tests одним бинарником», тест, который меняет
+состояние всего процесса (2026-12-22). Решение автора: макрос, а не
+отдельный файл на каждый такой тест. Повод: в проекте автора агент в трёх
+файлах тестов писал повторный запуск своего бинарника руками
+(`current_exe`, `--exact`, переменная окружения). Проба: движок помнит
+первую настройку (`OnceLock`), два теста настраивают его по-разному. Без
+атрибута упали 30 запусков из 30, с `--test-threads=1` 10 из 10, с
+test-fork 0.1.8 ни один из 20; сто тестов с атрибутом заняли 0,02 с на
+macOS. `#[test_fork::fork]` выше `#[case]` действует только на первый
+случай, прямо над `fn` на все, в том числе вместе с `#[tokio::test]`; над
+`#[tokio::test]` он не компилируется. Аргументы, с которыми тест запускает
+nextest (`--nocapture --exact`), проходят, сам nextest не запускался.
+Таймаута у test-fork нет, вывод дочернего процесса тест не получает.
+rusty-fork 0.3.1 не взят: rustfmt не форматирует тесты внутри
+`rusty_fork_test!`, а `async fn` макрос не принимает. Отдельный файл для
+такого теста держат std (`library/std/tests/create_dir_all_bare.rs`,
+`env_modify.rs`), tracing 0.1.45 и turmoil 0.7.2, wgpu запускает тесты
+через nextest.
+https://docs.rs/crate/test-fork/0.1.8
+https://docs.rs/crate/rusty-fork/0.3.1
+https://nexte.st/docs/design/why-process-per-test/
+https://nexte.st/docs/design/custom-test-harnesses/

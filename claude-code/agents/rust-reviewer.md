@@ -98,8 +98,8 @@ references в контекст не входят: карточки с прави
    - `anyhow` ниже верхней границы, source ошибки превращён в `String`
      («Типизированная ошибка»); `.ok()`, `filter_map(Result::ok)` или
      `flatten` по `Result` («Ошибка элемента набора»); `unwrap` или
-     `expect` без `#[expect(.., reason = "..")]` («Паника при нарушенном
-     инварианте»);
+     `expect` без `#[expect(.., reason = "..")]` вне значения `const`
+     («Паника при нарушенном инварианте»);
    - данные внешнего формата (JSON, SQL row, CLI args) идут в core без
      преобразования в доменный тип; I/O и решение по данным в одной
      функции («Transport и domain», «Functional core / imperative

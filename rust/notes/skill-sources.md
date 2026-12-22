@@ -1773,3 +1773,9 @@ rust-testing, `unit-tests.md`: `pub(super)`, фабрики и вложенны�
 проверено на clippy из Rust 1.100 с порогом шаблона (4): `for` в
 помощнике внутри `#[tokio::test]` в `mod tests` lint отмечает, в обычном
 тесте нет.
+
+rust-application-architecture, «Паника при нарушенном инварианте», `unwrap`
+в `const` (2026-12-22). Проверено на clippy из Rust 1.100: в значении
+`const` и `static` и в блоке `const { .. }` `unwrap_used` и `expect_used`
+молчат, а `#[expect(clippy::unwrap_used)]` на такой константе даёт
+`unfulfilled_lint_expectations`. В теле `const fn` lint срабатывает.

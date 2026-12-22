@@ -1926,9 +1926,9 @@ rust-testing, «Integration tests одним бинарником», тест, �
 test-fork 0.1.8 ни один из 20; сто тестов с атрибутом заняли 0,02 с на
 macOS. `#[test_fork::fork]` выше `#[case]` действует только на первый
 случай, прямо над `fn` на все, в том числе вместе с `#[tokio::test]`; над
-`#[tokio::test]` он не компилируется. Аргументы, с которыми тест запускает
-nextest (`--nocapture --exact`), проходят, сам nextest не запускался.
-Таймаута у test-fork нет, вывод дочернего процесса тест не получает.
+`#[tokio::test]` он не компилируется. Под nextest 0.9.152 тесты с атрибутом
+тоже проходят. Таймаута у test-fork нет, вывод дочернего процесса тест не
+получает.
 rusty-fork 0.3.1 не взят: rustfmt не форматирует тесты внутри
 `rusty_fork_test!`, а `async fn` макрос не принимает. Отдельный файл для
 такого теста держат std (`library/std/tests/create_dir_all_bare.rs`,
@@ -1937,4 +1937,18 @@ rusty-fork 0.3.1 не взят: rustfmt не форматирует тесты �
 https://docs.rs/crate/test-fork/0.1.8
 https://docs.rs/crate/rusty-fork/0.3.1
 https://nexte.st/docs/design/why-process-per-test/
-https://nexte.st/docs/design/custom-test-harnesses/
+
+rust-testing, «Nextest test groups», и hook плагина (2026-12-22). Решение
+автора по замечанию из рабочей сессии: карточка советовала группы и для
+состояния процесса, а hook запускал `cargo test`, который
+`.config/nextest.toml` не читает. Документация nextest относит группы к
+общему ресурсу системы, к которому обращаются несколько процессов: у
+каждого теста свой процесс. Проба на nextest 0.9.152: два теста занимают
+одно «устройство» (каталог), под `cargo test` один из них падает, под
+hook-ом с группой `max-threads = 1` проходят оба. `--no-tests pass` стоит
+потому, что с 0.9.85 прогон, в котором нет тестов, завершается с кодом 4.
+`cargo test --workspace --doc` в workspace без библиотек завершается с
+ошибкой (cargo 1.100.1), поэтому hook смотрит на поле `doctest` в
+`cargo metadata`.
+https://nexte.st/docs/configuration/test-groups/
+https://nexte.st/docs/running/

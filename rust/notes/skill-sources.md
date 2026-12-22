@@ -1419,9 +1419,13 @@ stable-поддержку, но [async fn в traits доступны с Rust 1.7
     https://github.com/regexident/cargo-modules/issues/219
   - #307: `impl Trait for Foo` может дать ложный цикл.
     https://github.com/regexident/cargo-modules/issues/307
-- sccmap из Graphviz: сильно связные компоненты графа, `-s` печатает
-  только их число.
-  https://graphviz.org/pdf/sccmap.1.pdf
+- tsort: о цикле пишет в stderr и называет его узлы, пара одинаковых
+  имён цикла не образует. Код возврата при цикле у реализаций разный
+  (GNU 1, macOS 0), поэтому проверка смотрит на stderr.
+  https://pubs.opengroup.org/onlinepubs/9799919799/utilities/tsort.html
+- До 2026-12-22 циклы искал `sccmap` из Graphviz. В Ubuntu 26.04 он
+  лежит в отдельном пакете `graphviz-tools`, и без него шаг называл
+  циклом любой граф.
 
 Применимость: замер на шести проектах 2026-12-04 нашёл циклы, и каждый
 проверен вручную как настоящий; ложных срабатываний от #307 на них не

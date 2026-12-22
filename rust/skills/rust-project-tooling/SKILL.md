@@ -28,8 +28,7 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    файлы, сеть, процессы, задачи.
 4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
    проверку и CI. Им нужны `cargo-deny`, `cargo-machete`, `cargo-playbook`,
-   `cargo-modules`, `jq` и Graphviz (команды установки — в шапке
-   `ci/check.sh`).
+   `cargo-modules` и `jq` (команды установки — в шапке `ci/check.sh`).
    `cargo playbook` проверяет файлы в `src/`:
    - файл не длиннее 250 строк кода без тестов и комментариев и отдаёт за
      свои пределы не больше 5 элементов (`pub`, `pub(crate)`,
@@ -49,9 +48,9 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
 
    Циклы между модулями проверяет блок `ci/check.sh` после `cargo
    playbook`: `cargo modules dependencies` строит граф `use` между
-   модулями каждого lib- и bin-таргета, `sccmap` из Graphviz ищет в нём
-   циклы, и при цикле блок печатает его рёбра. Hook плагина запускает ту
-   же проверку, если `cargo-modules` и `sccmap` установлены.
+   модулями каждого lib- и bin-таргета, `tsort` ищет в нём циклы, и при
+   цикле блок печатает модули, которые его образуют. Hook плагина
+   запускает ту же проверку, если установлен `cargo-modules`.
 
    Если крейты лежат в `crates/<уровень>/<имя>`, следующий блок сверяет
    по `cargo metadata` уровни обычных зависимостей внутри workspace

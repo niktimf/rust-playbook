@@ -25,8 +25,8 @@
 # - the crate deny check of ci/check.sh passes on reference/, whose domain
 #   crate has its own deny.toml, and rejects a crate whose deny.toml bans a
 #   crate it takes.
-# Needs cargo, git, jq, cargo-deny, cargo-playbook, cargo-modules and sccmap
-# from Graphviz. Exits non-zero on the first mismatch report.
+# Needs cargo, git, jq, cargo-deny, cargo-playbook and cargo-modules. Exits
+# non-zero on the first mismatch report.
 set -euo pipefail
 
 rust=$(cd "$(dirname "$0")/.." && pwd)
@@ -187,7 +187,8 @@ printf '%s\n' 'use crate::rule::Rule;' 'pub(crate) struct Store;' \
 if (cd "$work/cycle" && sh -eu "$work/cycles.sh" 2> "$work/cycles.err"); then
     echo "the module cycle check accepted two modules that use each other" >&2
     status=1
-elif ! grep -q '"cycle::store" -> "cycle::rule"' "$work/cycles.err"; then
+elif ! grep -q 'cycle::store' "$work/cycles.err" \
+    || ! grep -q 'cycle::rule' "$work/cycles.err"; then
     echo "the module cycle check failed without naming the cycle:" >&2
     cat "$work/cycles.err" >&2
     status=1

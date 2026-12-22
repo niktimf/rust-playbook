@@ -2014,3 +2014,14 @@ rust-application-architecture, «Значения среды в конфиге»
 https://docs.rs/tokio-tungstenite/0.30.0/tokio_tungstenite/enum.Connector.html
 https://docs.rs/tokio-tungstenite/0.30.0/tokio_tungstenite/fn.connect_async_tls_with_config.html
 https://docs.rs/quinn/0.11.12/quinn/struct.Endpoint.html
+
+rust-domain-modeling, «Поведение варианта в его типе», несколько `match` в
+`impl` самого enum (2026-12-23). Решение автора. Повод: в проекте автора
+ревьюер отметил, что карточка требует типов вариантов и для enum ошибки, у
+которого рядом с `Display` один метод достаёт путь файла. У `ignore::Error`
+0.4.35 пять методов с `match` по вариантам (`is_partial`, `is_io`,
+`io_error`, `into_io_error`, `depth`), у `time::Month` 0.3.55 так написаны
+`next` и `previous`. Пункт роли rust-critic про enum без полей поправлен под
+эту же границу.
+https://docs.rs/ignore/0.4.35/ignore/enum.Error.html
+https://docs.rs/time/0.3.55/time/enum.Month.html

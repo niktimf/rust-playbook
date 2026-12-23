@@ -2065,3 +2065,12 @@ https://docs.rs/hyper/1.13.1/src/hyper/proto/h2/ping.rs.html
 https://docs.rs/h2/0.4.21/src/h2/proto/streams/flow_control.rs.html
 https://docs.rs/s2n-quic-core/0.93.0/s2n_quic_core/recovery/index.html
 https://docs.rs/yamux/0.14.1/src/yamux/connection/stream/flow_control.rs.html
+
+Шаблоны `core-clippy.toml` и `core-deny.toml`, шаги 3 и 5 «Базовой
+настройки» rust-project-tooling: крейт контракта (2026-12-23). Решение
+автора: контракт адаптеров, который сам не делает ввода-вывода, берёт те же
+файлы, что крейт логики, а с типами tokio в сигнатурах только `clippy.toml`.
+Причины запретов начинаются с `this crate`, чтобы файл копировался без
+правок. Повод: в проекте автора в двух контрактах вручную переписали по 50
+причин из-за слов `core is pure`, сами запреты подошли. Новых внешних
+источников нет.

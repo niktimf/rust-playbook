@@ -86,7 +86,7 @@ if [ -n "$levels" ]; then
 fi
 
 # A crate with its own deny.toml next to its Cargo.toml checks the graph of
-# its dependencies with it: the functional core takes templates/core-deny.toml.
+# its dependencies with it: a crate without I/O takes templates/core-deny.toml.
 # The root package is checked by `cargo deny check` above.
 metadata=$(mktemp)
 cargo metadata --no-deps --format-version 1 --locked > "$metadata"

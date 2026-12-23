@@ -25,7 +25,9 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    `clippy.toml` в каталог крейта логики, рядом с его `Cargo.toml`. Clippy не
    сливает его с корневым файлом, поэтому в нём повторены все корневые
    настройки и добавлены запреты эффектов: время, окружение, случайность,
-   файлы, сеть, процессы, задачи.
+   файлы, сеть, процессы, задачи. Тот же файл получает крейт контракта на
+   уровне `io` (карточка «Уровни крейтов» rust-application-architecture),
+   если сам не делает ввода-вывода.
 4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
    проверку и CI. Им нужны `cargo-deny`, `cargo-machete`, `cargo-playbook`,
    `cargo-modules` и `jq` (команды установки — в шапке `ci/check.sh`).
@@ -70,7 +72,9 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    рядом с `Cargo.toml` каждого крейта workspace и запускает с ним
    `cargo deny check bans`: cargo-deny проверит граф зависимостей от
    этого крейта, включая транзитивные, и запретит сеть, async runtime, БД
-   и процессы. Отдельный тест для этого не нужен.
+   и процессы. Отдельный тест для этого не нужен. Тот же файл получает
+   крейт контракта, если сам не делает ввода-вывода и не использует типы
+   tokio: шаблон запрещает tokio целиком.
 
 ## Cargo-nextest — запуск тестов
 

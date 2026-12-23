@@ -1,12 +1,13 @@
-# Copy to the directory of the functional core crate (next to its
-# Cargo.toml). ci/check.sh finds it there and checks the dependency graph
-# rooted at core only:
+# Copy to the directory of a crate without I/O (next to its Cargo.toml): the
+# functional core or the contract of one kind of adapters. ci/check.sh finds
+# it there and checks the dependency graph rooted at this crate only:
 #
-#     cargo deny --locked --manifest-path <core>/Cargo.toml \
-#         --config <core>/deny.toml check bans
+#     cargo deny --locked --manifest-path <crate>/Cargo.toml \
+#         --config <crate>/deny.toml check bans
 #
-# Transitive dependencies count; dev-dependencies do not, so tests of core
-# may still use a runtime.
+# Transitive dependencies count; dev-dependencies do not, so tests of the
+# crate may still use a runtime. A contract whose signatures name tokio types
+# does not take this file.
 
 [graph]
 exclude-dev = true
@@ -14,21 +15,21 @@ exclude-dev = true
 [bans]
 deny = [
     # Network.
-    { crate = "reqwest", reason = "core performs no network I/O; the shell does" },
-    { crate = "hyper", reason = "core performs no network I/O; the shell does" },
-    { crate = "axum", reason = "core performs no network I/O; the shell does" },
-    { crate = "tonic", reason = "core performs no network I/O; the shell does" },
-    { crate = "ureq", reason = "core performs no network I/O; the shell does" },
+    { crate = "reqwest", reason = "this crate performs no network I/O; the shell does" },
+    { crate = "hyper", reason = "this crate performs no network I/O; the shell does" },
+    { crate = "axum", reason = "this crate performs no network I/O; the shell does" },
+    { crate = "tonic", reason = "this crate performs no network I/O; the shell does" },
+    { crate = "ureq", reason = "this crate performs no network I/O; the shell does" },
     # Async runtimes.
-    { crate = "tokio", reason = "core is synchronous and pure; the runtime belongs to the shell" },
-    { crate = "async-std", reason = "core is synchronous and pure; the runtime belongs to the shell" },
-    { crate = "smol", reason = "core is synchronous and pure; the runtime belongs to the shell" },
+    { crate = "tokio", reason = "this crate is synchronous and pure; the runtime belongs to the shell" },
+    { crate = "async-std", reason = "this crate is synchronous and pure; the runtime belongs to the shell" },
+    { crate = "smol", reason = "this crate is synchronous and pure; the runtime belongs to the shell" },
     # Databases.
-    { crate = "sqlx", reason = "core does not talk to a database; the shell does" },
-    { crate = "diesel", reason = "core does not talk to a database; the shell does" },
-    { crate = "rusqlite", reason = "core does not talk to a database; the shell does" },
-    { crate = "sea-orm", reason = "core does not talk to a database; the shell does" },
-    { crate = "redis", reason = "core does not talk to a database; the shell does" },
+    { crate = "sqlx", reason = "this crate does not talk to a database; the shell does" },
+    { crate = "diesel", reason = "this crate does not talk to a database; the shell does" },
+    { crate = "rusqlite", reason = "this crate does not talk to a database; the shell does" },
+    { crate = "sea-orm", reason = "this crate does not talk to a database; the shell does" },
+    { crate = "redis", reason = "this crate does not talk to a database; the shell does" },
     # Processes and remote shells.
-    { crate = "openssh", reason = "core runs no processes or remote sessions; the shell does" },
+    { crate = "openssh", reason = "this crate runs no processes or remote sessions; the shell does" },
 ]

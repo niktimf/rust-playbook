@@ -2149,3 +2149,12 @@ rust-code-style, «Значение собирается итераторами�
 советуют свой тип вместо `bool`; имя через `let` нужно для чужих функций,
 сигнатуру которых не изменить.
 https://rust-lang.github.io/api-guidelines/type-safety.html#c-custom-type
+
+rust-code-style, «Значение собирается итераторами»: свободная функция,
+которая собирает чужой тип, не считается конструктором (2026-12-24). Решение
+автора по вопросу ревьюера о `Arc::new(crypto_provider())`: по вызову
+свободной функции не видно, собирает она значение или делает что-то ещё.
+Метод к чужому типу не дописать, потому что inherent `impl` разрешён только
+в крейте, где тип объявлен (E0116).
+https://doc.rust-lang.org/error_codes/E0116.html
+https://doc.rust-lang.org/reference/items/implementations.html#inherent-implementations

@@ -2235,3 +2235,14 @@ tokio 1.55 в `timeout` складывает через `checked_add`, а зад
 ограничивает 30 годами (`src/time/mod.rs`).
 https://doc.rust-lang.org/std/time/struct.Instant.html
 https://github.com/tokio-rs/tokio/blob/tokio-1.55.0/tokio/src/time/mod.rs
+
+rust-domain-modeling value-types.md, «Точные числа, float и секреты»: секрет
+в форме UUID и значение, которому не место в журнале (2026-12-24). Решение
+автора по замечаниям критика от 2026-12-12 и ревьюера от 2026-12-23.
+secrecy 0.10.3 объявляет `SecretBox<S: Zeroize + ?Sized>`, `Eq` и `Hash` не
+реализует; в uuid 1.30.0 среди features нет `zeroize`. Проба с настройками
+шаблона: `SecretBox<Uuid>` не собирается, `SecretBox<[u8; 16]>` и ручной
+`Debug` проходят clippy, значений в выводе нет.
+https://docs.rs/secrecy/0.10.3/secrecy/struct.SecretBox.html
+https://docs.rs/crate/uuid/1.30.0/features
+https://doc.rust-lang.org/std/fmt/struct.DebugTuple.html#method.finish_non_exhaustive

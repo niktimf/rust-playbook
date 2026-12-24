@@ -2290,3 +2290,25 @@ rust-application-architecture runtime.md, «Выбор async»: порог дл�
 - Alice Ryhl, мейнтейнер tokio: не больше 10–100 микросекунд между `.await`,
   точное число зависит от приложения.
   https://ryhl.io/blog/async-what-is-blocking/
+
+rust-application-architecture runtime.md, «Выбор async» и «Lifecycle фоновой
+задачи»: свой поток для цикла на весь срок сервиса (2026-12-24). Решение
+автора по замечаниям ролей от 2026-12-23. По просьбе автора пример упрощён,
+а готовые crate проверены по исходникам.
+
+- Документация tokio 1.55.0: для постоянных циклов нужен `thread::spawn`, а
+  `spawn_blocking` рассчитан на работу, которая заканчивается.
+  https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html
+- Документация `tokio::sync::mpsc`: ограниченный канал tokio годится в обе
+  стороны, синхронный код вызывает `blocking_recv` и `blocking_send`.
+  https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html
+- Исходник tokio 1.55.0, `src/runtime/blocking/pool.rs`: без потока от ОС
+  `spawn_blocking` паникует («OS can't spawn worker thread»).
+- Alice Ryhl: отдельный поток для работы, которая не заканчивается.
+  https://ryhl.io/blog/async-what-is-blocking/
+- `sqlx-sqlite` 0.9.1, `src/connection/worker.rs`, и `tokio-rusqlite` 0.11.0:
+  соединение SQLite живёт в своём потоке за каналом.
+- `kameo` 0.22.2, `src/actor/spawn.rs`: `spawn_in_thread` запускает актор в
+  своём потоке. В карточку не взят: при отказе ОС внутри стоит `unwrap()`, а
+  на однопоточном runtime (он же по умолчанию у `#[tokio::test]`) вызов
+  паникует.

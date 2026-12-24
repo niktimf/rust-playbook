@@ -2158,3 +2158,19 @@ rust-code-style, «Значение собирается итераторами�
 в крейте, где тип объявлен (E0116).
 https://doc.rust-lang.org/error_codes/E0116.html
 https://doc.rust-lang.org/reference/items/implementations.html#inherent-implementations
+
+rust-domain-modeling value-types.md, «Единицы и время»: часы, которые
+считают сон (2026-12-24). Решение автора по замечанию исследователя от
+2026-12-12. Документация std не обещает, что `Instant` считает сон, и
+называет `CLOCK_MONOTONIC` для Unix и `CLOCK_UPTIME_RAW` для Darwin; Android
+пишет, что такие часы стоят в глубоком сне. Просьба о таймерах tokio, которые
+считают сон, открыта с 2020 года, замена часов в std для Android закрыта без
+слияния. У Mullvad свой `Instant` в крейте `talpid-time`. `boot-time` 0.1.3
+(MIT, 2026-04): Linux, Android и OpenBSD через `CLOCK_BOOTTIME`, остальные
+Unix через `CLOCK_MONOTONIC`; на FreeBSD эти часы сон не считают.
+https://doc.rust-lang.org/std/time/struct.Instant.html
+https://developer.android.com/reference/android/os/SystemClock
+https://github.com/tokio-rs/tokio/issues/3185
+https://github.com/rust-lang/rust/pull/132331
+https://github.com/mullvad/mullvadvpn-app/blob/main/talpid-time/src/lib.rs
+https://docs.rs/boot-time/0.1.3/boot_time/

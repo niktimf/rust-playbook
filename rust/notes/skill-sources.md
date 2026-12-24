@@ -2324,3 +2324,23 @@ rust-application-architecture runtime.md, «Graceful shutdown сервиса»:
   обработчик при вызове.
   https://docs.rs/tokio/latest/tokio/signal/unix/fn.signal.html
 - Код автора: тип с `install` до захвата порта и `requested` для ожидания.
+
+rust-application-architecture runtime.md, «Порядок веток `select!`»:
+необязательный срок, бюджет tokio и общий счёт проверок (2026-12-24).
+Решение автора по замечаниям ролей от 2026-12-15, 2026-12-16 и 2026-12-23.
+
+- Документация tokio 1.55.0, `task::coop`: у задачи есть бюджет операций,
+  после которого ресурсы tokio отвечают `Pending`; `unconstrained` его
+  снимает.
+  https://docs.rs/tokio/latest/tokio/task/coop/index.html
+- Исходник tokio 1.55.0, `src/sync/mpsc/chan.rs`: `recv` проверяет бюджет
+  через `poll_proceed`, `try_recv` нет.
+- Документация `select!`: ветка выключается, если образец не подошёл; если
+  выключены все ветки и нет `else`, макрос паникует. Выражение ветки с `if`
+  вычисляется и при ложном условии.
+  https://docs.rs/tokio/latest/tokio/macro.select.html
+- `futures-util`, `OptionFuture`: для `None` future сразу даёт `None`.
+  https://docs.rs/futures-util/latest/futures_util/future/struct.OptionFuture.html
+- Проект автора: драйвер сессии закрывал её по тишине при ждущей датаграмме,
+  а после первого исправления датаграммы из соседней ветки не входили в
+  предел.

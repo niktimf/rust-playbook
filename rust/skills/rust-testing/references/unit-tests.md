@@ -183,10 +183,7 @@ black-box тестами CLI).
 остальные тест получает сложением: `start() + LIFETIME`.
 
 ```rust
-#[expect(
-    clippy::disallowed_methods,
-    reason = "nothing else makes an Instant"
-)]
+#[expect(clippy::disallowed_methods, reason = "nothing else makes an Instant")]
 fn start() -> Instant {
     Instant::now()
 }

@@ -2102,3 +2102,13 @@ rust-project-tooling: крейт в `crates/core/<имя>` без своего `
 есть. Крейт `crates/core` без вложенного каталога и крейты контрактов в
 `crates/io/` блок не проверяет.
 https://doc.rust-lang.org/stable/clippy/configuration.html
+
+rust-testing, «Тестовые данные из фабрики»: первый `Instant` в тестах крейта
+логики (2026-12-24). Решение автора. Повод: `core-clippy.toml` запрещает
+`Instant::now` во всём крейте, а отдельной настройки для тестов у lint-а
+`disallowed_methods` нет, в отличие от `allow-unwrap-in-tests`. В std
+`Instant` получают только из `Instant::now()` и сложением с `Duration`.
+Проверено на clippy 0.1.100: с одной фабрикой и `#[expect]` на ней крейт с
+файлом шаблона проходит clippy и тесты.
+https://doc.rust-lang.org/stable/clippy/lint_configuration.html
+https://doc.rust-lang.org/std/time/struct.Instant.html

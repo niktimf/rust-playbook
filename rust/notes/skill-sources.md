@@ -2174,3 +2174,11 @@ https://github.com/tokio-rs/tokio/issues/3185
 https://github.com/rust-lang/rust/pull/132331
 https://github.com/mullvad/mullvadvpn-app/blob/main/talpid-time/src/lib.rs
 https://docs.rs/boot-time/0.1.3/boot_time/
+
+rust-domain-modeling entities-and-states.md, «Typestate»: форма состояний
+выбирается по общим методам, а не по полям (2026-12-24). Решение автора по
+замечанию исполнителя от 2026-12-15: карточка велела брать generic при
+одинаковых полях, а эталон `order.rs` держит две структуры с одним полем.
+В rustls `ConfigBuilder<Side, State>` метод `provider()` написан один раз для
+любого состояния, а данные шага лежат в типе состояния (`WantsVerifier`).
+https://github.com/rustls/rustls/blob/main/rustls/src/builder.rs

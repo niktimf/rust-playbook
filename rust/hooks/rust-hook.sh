@@ -322,6 +322,25 @@ crate_levels() {
     return 1
 }
 
+# core_configs: fails when a crate in crates/core/ of the workspace in the
+# current directory has no clippy.toml or deny.toml of its own, and names the
+# crate and the template to copy; the same check as in templates/ci/check.sh.
+core_configs() {
+    local crate config status=0
+    while IFS= read -r crate; do
+        for config in clippy deny; do
+            [ -f "$crate/$config.toml" ] && continue
+            printf '%s has no %s.toml: copy templates/core-%s.toml\n' \
+                "${crate#"$PWD"/}" "$config" "$config"
+            status=1
+        done
+    done < <(cargo metadata --no-deps --format-version 1 --offline \
+        | jq -r '(.workspace_root + "/crates/core/") as $core
+            | .packages[].manifest_path | rtrimstr("/Cargo.toml")
+            | select(startswith($core))')
+    return "$status"
+}
+
 failed_roots=()
 # check_root ROOT: runs the checks in one workspace when it opted in and its
 # Rust files changed after the stamp.
@@ -367,6 +386,7 @@ check_root() {
         -- -D warnings
     project_tests
     run_check crate_levels
+    run_check core_configs
     # cargo-playbook reads the sources only and takes its limits from
     # [workspace.metadata.playbook]; the check runs where it is installed.
     if command -v cargo-playbook > /dev/null 2>&1; then

@@ -71,6 +71,12 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    берёт `core`, `io`, `app`, `bin` и `dev`, а на `dev` ссылаются только
    dev-зависимости. Крейт вне известного уровня тоже ошибка. Workspace
    без уровней блок пропускает. Hook плагина запускает ту же проверку.
+
+   Ещё один блок падает, если у крейта в `crates/core/<имя>` нет своего
+   `clippy.toml` или `deny.toml` (шаги 3 и 5), и называет шаблон, который
+   надо скопировать. Без этих файлов clippy пропустит в крейте логики
+   вызов часов, а cargo-deny сетевую зависимость. Hook плагина запускает
+   ту же проверку.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
    `deny.toml` в каталог крейта логики. `ci/check.sh` находит `deny.toml`
    рядом с `Cargo.toml` каждого крейта workspace и запускает с ним

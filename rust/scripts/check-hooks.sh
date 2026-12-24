@@ -220,7 +220,7 @@ rm "$crate/src/rule.rs" "$crate/src/store.rs"
 levels="$work/levels"
 for crate_path in core/rules io/store; do
     mkdir -p "$levels/crates/$crate_path/src"
-    touch "$levels/crates/$crate_path/src/lib.rs"
+    echo '//! A crate of its level.' > "$levels/crates/$crate_path/src/lib.rs"
 done
 printf '%s\n' '[workspace]' 'members = ["crates/*/*"]' 'resolver = "3"' '' \
     '[workspace.metadata.rust-playbook]' 'hooks = true' > "$levels/Cargo.toml"
@@ -237,6 +237,23 @@ check "Stop reports a crate that takes a level above its own" \
     bash -c '[ "$1" -eq 2 ] &&
         grep -q "levels-core-rules (core) takes levels-io-store (io)" \
             <<< "$2"' _ "$rc" "$err"
+
+# A crate in crates/core/ needs its own clippy.toml and deny.toml, a crate of
+# another level does not.
+check "Stop reports a core crate without its own configs" \
+    bash -c '[ "$1" -eq 2 ] &&
+        grep -q "^crates/core/rules has no clippy.toml" <<< "$2" &&
+        grep -q "^crates/core/rules has no deny.toml" <<< "$2" &&
+        ! grep -q "^crates/io/store has no" <<< "$2"' _ "$rc" "$err"
+printf '%s\n' '[package]' 'name = "levels-core-rules"' 'edition = "2024"' \
+    > "$levels/crates/core/rules/Cargo.toml"
+cp "$repo/rust/templates/core-clippy.toml" \
+    "$levels/crates/core/rules/clippy.toml"
+cp "$repo/rust/templates/core-deny.toml" "$levels/crates/core/rules/deny.toml"
+run "$(payload Stop "$levels")"
+check "Stop passes once the core crate has both configs" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "check: passed" <<< "$2"' \
+    _ "$rc" "$err"
 
 # levels_program FILE BLOCK: the jq program of the crate level check after
 # the line that contains BLOCK, without the indentation.

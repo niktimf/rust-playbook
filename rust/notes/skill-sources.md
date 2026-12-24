@@ -2091,3 +2091,14 @@ https://doc.rust-lang.org/stable/cargo/reference/resolver.html
 https://doc.rust-lang.org/stable/cargo/guide/continuous-integration.html
 https://rust-lang.github.io/rfcs/3923-cargo-min-publish-age.html
 https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns
+
+Шаблон `ci/check.sh`, hook и шаг 4 «Базовой настройки»
+rust-project-tooling: крейт в `crates/core/<имя>` без своего `clippy.toml`
+или `deny.toml` роняет проверку (2026-12-24). Решение автора. Повод: в
+проекте автора новый крейт логики больше недели стоял без `clippy.toml`, и
+вызовы `Instant::now()` в его тестах никто не заметил. Clippy ищет файл от
+каталога крейта вверх и без своего берёт корневой, где время не запрещено;
+`cargo deny` из `ci/check.sh` проверяет только крейты, у которых `deny.toml`
+есть. Крейт `crates/core` без вложенного каталога и крейты контрактов в
+`crates/io/` блок не проверяет.
+https://doc.rust-lang.org/stable/clippy/configuration.html

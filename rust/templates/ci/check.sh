@@ -85,6 +85,32 @@ if [ -n "$levels" ]; then
     exit 1
 fi
 
+# A crate in crates/core/ has its own clippy.toml and deny.toml next to its
+# Cargo.toml: templates/core-clippy.toml and templates/core-deny.toml. Without
+# them clippy accepts a call to the clock in the crate and cargo-deny a network
+# crate among its dependencies. The plugin hook runs the same check.
+metadata=$(mktemp)
+cargo metadata --no-deps --format-version 1 --locked > "$metadata"
+crates=$(jq -r '(.workspace_root + "/crates/core/") as $core
+    | .packages[].manifest_path | rtrimstr("/Cargo.toml")
+    | select(startswith($core))' "$metadata")
+rm -f "$metadata"
+missing=false
+while IFS= read -r crate; do
+    for config in clippy deny; do
+        if [ -n "$crate" ] && [ ! -f "$crate/$config.toml" ]; then
+            echo "${crate#"$(pwd -P)"/} has no $config.toml:" \
+                "copy templates/core-$config.toml" >&2
+            missing=true
+        fi
+    done
+done <<EOF
+$crates
+EOF
+if "$missing"; then
+    exit 1
+fi
+
 # A crate with its own deny.toml next to its Cargo.toml checks the graph of
 # its dependencies with it: a crate without I/O takes templates/core-deny.toml.
 # The root package is checked by `cargo deny check` above.

@@ -22,6 +22,9 @@
 #   two modules that use each other;
 # - the crate level check of ci/check.sh skips reference/, which has no
 #   levels, passes io taking core and rejects core taking io;
+# - the core config check of ci/check.sh skips reference/, which has no
+#   crates/core/, rejects a core crate without its own clippy.toml and
+#   deny.toml and passes with both, whatever a crate of another level has;
 # - the crate deny check of ci/check.sh passes on reference/, whose domain
 #   crate has its own deny.toml, and rejects a crate whose deny.toml bans a
 #   crate it takes.
@@ -226,6 +229,27 @@ elif ! grep -q 'levels-core-rules (core) takes levels-io-store (io)' \
         "$work/levels.err"; then
     echo "the crate level check failed without naming the crates:" >&2
     cat "$work/levels.err" >&2
+    status=1
+fi
+
+echo "== core configs"
+sed -n '/^# A crate in crates\/core\//,/^fi$/p' \
+    "$rust/templates/ci/check.sh" > "$work/core-configs.sh"
+(cd "$rust/reference" && sh -eu "$work/core-configs.sh") || status=1
+if (cd "$work/levels" && sh -eu "$work/core-configs.sh" \
+        2> "$work/core-configs.err"); then
+    echo "the core config check accepted a core crate without configs" >&2
+    status=1
+fi
+for config in clippy deny; do
+    echo "crates/core/rules has no $config.toml:" \
+        "copy templates/core-$config.toml"
+done > "$work/core-configs.expected"
+diff -u "$work/core-configs.expected" "$work/core-configs.err" || status=1
+cp "$rust/templates/core-clippy.toml" "$levels/core/rules/clippy.toml"
+cp "$rust/templates/core-deny.toml" "$levels/core/rules/deny.toml"
+if ! (cd "$work/levels" && sh -eu "$work/core-configs.sh"); then
+    echo "the core config check rejected a core crate with both configs" >&2
     status=1
 fi
 

@@ -2394,3 +2394,23 @@ rust-code-style, «Значение собирается итераторами�
 - Clippy `unnecessary_filter_map` из шаблона отвергает
   `filter_map(|id| act(id).then_some(id))`, поэтому действие стоит в `map`,
   а отбор идёт следующим шагом. Образец карточки clippy принимает.
+
+rust-code-style, «Builder собирается цепочкой»: `#[must_use]` на типе
+builder-а и ответ HTTP без `Result` (2026-12-24). Решение автора, находки 479
+и 495.
+
+- Документация clippy: `return_self_not_must_use` предлагает атрибут на
+  методе или на самом типе.
+  https://rust-lang.github.io/rust-clippy/master/index.html#return_self_not_must_use
+- Проба на Rust 1.101 с lint-ами шаблона: приватный builder без атрибута не
+  даёт ни одного предупреждения, у типа с `#[must_use]` компилятор
+  предупреждает `unused_must_use`.
+- `reqwest` 0.13.5: `#[must_use]` стоит на типах `ClientBuilder` и
+  `RequestBuilder`.
+  https://github.com/seanmonstar/reqwest/blob/v0.13.5/src/async_impl/request.rs
+- `axum-core` 0.5.6 и `tower-http` 0.7.1 собирают ответ через
+  `Response::new` и `*response.status_mut() = ..`.
+  https://docs.rs/axum-core/0.5.6/src/axum_core/response/into_response.rs.html
+- Документация `http`: `Builder::body` возвращает отложенную ошибку
+  статуса или заголовка.
+  https://docs.rs/http/latest/http/response/struct.Builder.html#method.body

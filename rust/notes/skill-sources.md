@@ -2112,3 +2112,16 @@ rust-testing, «Тестовые данные из фабрики»: первы�
 файлом шаблона проходит clippy и тесты.
 https://doc.rust-lang.org/stable/clippy/lint_configuration.html
 https://doc.rust-lang.org/std/time/struct.Instant.html
+
+rust-application-architecture boundaries.md, «Значения среды в конфиге»:
+раздел без зависимостей своей стороны разбирается без фичи (2026-12-24).
+Решение автора по замечанию ревьюера от 2026-12-11. Фича нужна, чтобы
+бинарник другого места не подключал чужие крейты; если раздел их не требует,
+она только скрывает от этого бинарника ошибки внутри раздела. Проба на serde
+1.0 и toml 1.2: поле `Option<IgnoredAny>` принимает раздел с опечаткой в
+имени поля и со строкой вместо числа, поле `Option<RetryConfig>` с
+`deny_unknown_fields` на `RetryConfig` отвергает оба файла, а отсутствие
+раздела принимают обе формы.
+https://docs.rs/serde/latest/serde/de/struct.IgnoredAny.html
+https://serde.rs/container-attrs.html#deny_unknown_fields
+https://doc.rust-lang.org/stable/cargo/reference/features.html

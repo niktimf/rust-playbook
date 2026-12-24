@@ -2125,3 +2125,19 @@ rust-application-architecture boundaries.md, «Значения среды в к
 https://docs.rs/serde/latest/serde/de/struct.IgnoredAny.html
 https://serde.rs/container-attrs.html#deny_unknown_fields
 https://doc.rust-lang.org/stable/cargo/reference/features.html
+
+rust-code-style, «Builder собирается цепочкой»: чужая структура с
+`#[non_exhaustive]`, открытыми полями и без builder-а (2026-12-24). Решение
+автора по замечанию R-28: в его проекте один метод заполнял настройки
+DNS-клиента и собирал сам клиент. Проба на Rust 1.100: литерал с
+`..Options::default()` вне крейта структуры даёт E0639, метод с
+присваиваниями проходит clippy с группами `all` и `pedantic`. В
+linkerd2-proxy поля `ResolverOpts` тоже заполняет отдельный метод
+(`configure_resolver`), но он берёт `&mut ResolverOpts`, так требует его
+trait. reqwest меняет одно поле через `options_mut()` builder-а прямо в
+функции сборки. Ограничить изменяемость временем настройки советует Rust
+Design Patterns.
+https://doc.rust-lang.org/reference/attributes/type_system.html
+https://rust-unofficial.github.io/patterns/idioms/temporary-mutability.html
+https://github.com/linkerd/linkerd2-proxy/blob/main/linkerd/app/core/src/dns.rs
+https://github.com/seanmonstar/reqwest/blob/master/src/dns/hickory.rs

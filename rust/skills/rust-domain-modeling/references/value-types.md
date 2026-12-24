@@ -280,6 +280,25 @@ next.try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
 нарушении соответствует ошибке программиста. Внешние данные под это исключение
 не подпадают.
 
+Сужение через `as` допустимо в двух случаях, в отдельной функции или
+константе и с причиной в `#[expect]`:
+
+- старшие биты нужно отбросить по контракту: часы протокола идут по модулю
+  2^32, контрольная сумма берёт младший байт. `TryFrom` вернул бы ошибку на
+  верном значении, а `truncate()` в std пока нестабилен;
+- код стоит в `const` или `const fn`, где `TryFrom` не вызвать. Причина
+  объясняет, почему значение помещается.
+
+```rust
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the protocol clock wraps at 2^32 ms"
+)]
+const fn clock(elapsed: Duration) -> u32 {
+    elapsed.as_millis() as u32
+}
+```
+
 **Почему:** поведение не должно случайно различаться между debug и release.
 
 **Эталон:** [`reference/domain/src/value_types/percentage.rs`](../../../reference/domain/src/value_types/percentage.rs) (`Percentage::checked_add`).

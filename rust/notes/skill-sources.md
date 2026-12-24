@@ -2182,3 +2182,13 @@ rust-domain-modeling entities-and-states.md, «Typestate»: форма сост�
 В rustls `ConfigBuilder<Side, State>` метод `provider()` написан один раз для
 любого состояния, а данные шага лежат в типе состояния (`WantsVerifier`).
 https://github.com/rustls/rustls/blob/main/rustls/src/builder.rs
+
+rust-domain-modeling value-types.md, «Арифметика и сужающие
+преобразования»: два случая, где допустимо `as` (2026-12-24). Решение автора
+по замечанию исполнителя от 2026-12-16. `integer_widen_truncate`
+(`truncate()`) в std 1.100 нестабилен, вызов методов `TryFrom` в `const`
+тоже. Документация std описывает `as` между целыми как отбрасывание старших
+битов.
+https://github.com/rust-lang/rust/issues/154330
+https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast
+https://rust-lang.github.io/rust-clippy/stable/index.html#cast_possible_truncation

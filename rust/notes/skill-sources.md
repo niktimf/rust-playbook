@@ -2226,3 +2226,12 @@ trait-а нет.
 https://doc.rust-lang.org/std/convert/trait.From.html#when-to-implement-from
 https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8_lossy
 https://docs.rs/ed25519-dalek/latest/ed25519_dalek/struct.SigningKey.html
+
+rust-domain-modeling value-types.md, «Единицы и время»: слишком длинный
+таймаут (2026-12-24). Решение автора по замечанию ревьюера от 2026-12-17.
+Документация `Instant`: сложение паникует, если платформа не может
+представить момент, на всех платформах спокойно помещается около ста лет.
+tokio 1.55 в `timeout` складывает через `checked_add`, а задержку таймеров
+ограничивает 30 годами (`src/time/mod.rs`).
+https://doc.rust-lang.org/std/time/struct.Instant.html
+https://github.com/tokio-rs/tokio/blob/tokio-1.55.0/tokio/src/time/mod.rs

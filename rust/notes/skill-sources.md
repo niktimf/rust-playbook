@@ -2276,3 +2276,17 @@ rust-domain-modeling entities-and-states.md, «Одна операция на о
   https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Sender.html#method.reserve
 - sans-IO в Firezone: отправка отдаётся значением, состояние уже `Sent`.
   https://www.firezone.dev/blog/sans-io
+
+rust-application-architecture runtime.md, «Выбор async»: порог для выноса
+вычисления и семафор с разрешением внутри замыкания (2026-12-24). Решение
+автора по замечаниям ролей от 2026-12-23.
+
+- Документация tokio 1.55.0: начатый `spawn_blocking` отменить нельзя, для
+  многих CPU-bound вычислений нужен семафор или другой ограничитель, предел
+  потоков пула по умолчанию очень большой.
+  https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html
+- Исходник tokio 1.55.0: `src/net/addr.rs` ищет адреса через тот же
+  `spawn_blocking`, `src/fs/mod.rs` пишет это же о файлах.
+- Alice Ryhl, мейнтейнер tokio: не больше 10–100 микросекунд между `.await`,
+  точное число зависит от приложения.
+  https://ryhl.io/blog/async-what-is-blocking/

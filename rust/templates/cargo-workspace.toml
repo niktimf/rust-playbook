@@ -166,3 +166,6 @@ unused_dependencies = "deny"
 [profile.release]
 # Integer overflow behaves the same in debug and release builds.
 overflow-checks = true
+# The files of a release do not name the user and the folders of the build
+# machine. Cargo older than 1.101 stops here with an error.
+trim-paths = "object"

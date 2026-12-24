@@ -2360,3 +2360,17 @@ feature `alloc` (2026-12-24). Решение автора по замечани�
   https://docs.rs/futures-util/latest/futures_util/stream/trait.StreamExt.html
 - Проект автора: тесты носителя собирают датаграммы через
   `stream::iter(..).then(..)`.
+
+rust/templates/cargo-workspace.toml, `trim-paths = "object"` в
+`[profile.release]` (2026-12-24). Решение автора после выхода Rust 1.101.
+
+- Анонс 1.101: настройка убирает из собранных файлов абсолютные пути, в
+  которых видны имя пользователя и домашний каталог.
+  https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/
+- Документация Cargo: значение по умолчанию `none`; при debuginfo рядом с
+  файлом появляется `*.trim-paths.json` с настоящими путями, его не
+  публикуют; пути, которые добавляет компоновщик, не меняются.
+  https://doc.rust-lang.org/stable/cargo/reference/profiles.html#trim-paths
+- Проба: Cargo 1.100.0 останавливается с ошибкой «feature `trim-paths` is
+  required», на 1.101.0 в файле нет ни одного пути из домашнего каталога, а
+  паника показывает `src/main.rs:1:97`.

@@ -1,0 +1,10 @@
+# Copy to .cargo/config.toml at the root of the workspace and commit it, so
+# that the limit holds for everyone who changes Cargo.lock.
+#
+# Cargo older than 1.100 does not apply the limit.
+[registry]
+# `cargo add` and `cargo update` skip a release younger than this: a hijacked
+# release is usually found and yanked within days. Versions that are already
+# in Cargo.lock still build. For an urgent fix of a vulnerability see the card
+# on updates in the skill rust-dependency-selection.
+global-min-publish-age = "7 days"

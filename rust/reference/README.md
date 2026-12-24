@@ -41,7 +41,8 @@ Cargo-workspace с крейтом на роль. Карточки skills ссы�
   - rust-performance: `labels.md`.
 
 Конфиги в корне (`Cargo.toml` с таблицами lint-ов, `clippy.toml`,
-`deny.toml`, `rustfmt.toml`) — эталон rust-project-tooling;
+`deny.toml`, `rustfmt.toml`, `.cargo/config.toml`) — эталон
+rust-project-tooling;
 `scripts/check-templates.sh` сверяет их с `templates/`. Корневой
 `clippy.toml` действует на крейты без своего: clippy ищет его и в
 родительских каталогах. У `domain/`, functional core, свои `clippy.toml` и

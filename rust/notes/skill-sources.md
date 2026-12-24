@@ -2074,3 +2074,20 @@ https://docs.rs/yamux/0.14.1/src/yamux/connection/stream/flow_control.rs.html
 правок. Повод: в проекте автора в двух контрактах вручную переписали по 50
 причин из-за слов `core is pure`, сами запреты подошли. Новых внешних
 источников нет.
+
+rust-dependency-selection, «Обновление зависимостей», и шаблон
+`cargo-config.toml` (2026-12-24). Решение автора: зависимости всегда свежие,
+выпуски моложе 7 дней не берутся. `registry.global-min-publish-age` стабилен
+с Rust 1.100 (RFC 3923), в примерах RFC стоит 14 дней. Порог в 7 дней взят у
+W. Woodruff: в 8 из 10 разобранных атак подменённая версия была опасна
+меньше недели. Обновлять регулярно советует Cargo Book, а срок «раз в
+неделю» и исключение для срочного исправления предложены здесь и одобрены
+автором вместе с карточкой. Проверено на cargo 1.100.1: `cargo add` порог
+соблюдает; `--precise` без `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`
+завершается ошибкой; общий `cargo update` откатывает версию, которую взяли в
+обход порога (`etherparse` 0.21.2 -> 0.21.1, RUSTSEC-2026-0720 и 0721).
+https://doc.rust-lang.org/stable/cargo/reference/config.html
+https://doc.rust-lang.org/stable/cargo/reference/resolver.html
+https://doc.rust-lang.org/stable/cargo/guide/continuous-integration.html
+https://rust-lang.github.io/rfcs/3923-cargo-min-publish-age.html
+https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns

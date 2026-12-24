@@ -20,7 +20,11 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
 2. Скопируй в корень workspace [clippy.toml](../../templates/clippy.toml),
    [rustfmt.toml](../../templates/rustfmt.toml),
    [rust-toolchain.toml](../../templates/rust-toolchain.toml) и
-   [deny.toml](../../templates/deny.toml).
+   [deny.toml](../../templates/deny.toml), а
+   [cargo-config.toml](../../templates/cargo-config.toml) положи в
+   `.cargo/config.toml`: с ним Cargo не берёт выпуски моложе 7 дней.
+   Как обновлять зависимости, описывает карточка «Обновление
+   зависимостей» в rust-dependency-selection.
 3. Положи [core-clippy.toml](../../templates/core-clippy.toml) под именем
    `clippy.toml` в каталог крейта логики, рядом с его `Cargo.toml`. Clippy не
    сливает его с корневым файлом, поэтому в нём повторены все корневые

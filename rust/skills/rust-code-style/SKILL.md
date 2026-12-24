@@ -76,6 +76,11 @@ Ok(Balance {
   правило: `Err(Error::TooLarge(name))`, `Arc::new(Mutex::new(state))`;
 - массив и `vec![..]` из всего перечисленного.
 
+`true` и `false` пиши на месте, только если в скобках больше ничего нет:
+`Ok(true)`, `AtomicBool::new(false)`. Рядом с другими значениями сначала
+дай им имя, иначе по вызову не видно, что включено:
+`let keep_alive = true; Connection::new(address, keep_alive)`.
+
 Конструктор — это кортежная структура, вариант enum с данными и функция
 типа, которая создаёт его значение: `Self(..)`, `Type::new(..)`,
 `Duration::from_secs(..)`. `Arc::clone(..)` к ним не относится: он

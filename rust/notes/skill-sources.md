@@ -2141,3 +2141,11 @@ https://doc.rust-lang.org/reference/attributes/type_system.html
 https://rust-unofficial.github.io/patterns/idioms/temporary-mutability.html
 https://github.com/linkerd/linkerd2-proxy/blob/main/linkerd/app/core/src/dns.rs
 https://github.com/seanmonstar/reqwest/blob/master/src/dns/hickory.rs
+
+rust-code-style, «Значение собирается итераторами»: `true` и `false` в
+скобках (2026-12-24). Решение автора по вопросу ревьюера: в списке готовых
+значений их не было. Rust API Guidelines (C-CUSTOM-TYPE) называют тот же
+недостаток: по `Widget::new(true, false)` не видно смысла аргументов. Там
+советуют свой тип вместо `bool`; имя через `let` нужно для чужих функций,
+сигнатуру которых не изменить.
+https://rust-lang.github.io/api-guidelines/type-safety.html#c-custom-type

@@ -2214,3 +2214,15 @@ DTO и ненулевой `Duration` (2026-12-24). Решение автора �
 `tokio::time::interval` паникует с `period must be non-zero`.
 https://docs.rs/serde/latest/serde/trait.Deserialize.html
 https://docs.rs/tokio/latest/tokio/time/fn.interval.html
+
+rust-domain-modeling, «Parse, don't validate» и «Стандартные traits»:
+преобразование с потерей данных и сырые байты точной длины (2026-12-24).
+Решение автора по замечаниям ревьюера и исполнителя от 2026-12-16, 12-17 и
+12-23. Документация `From` требует преобразования без потерь и советует для
+остальных именованный метод; `String::from_utf8_lossy` называет потерю в
+имени. ed25519-dalek реализует `TryFrom<&[u8]>` для `SigningKey`; RustCrypto
+держит `new_from_slice` в общем trait-е `KeyInit`, у своего типа ключа такого
+trait-а нет.
+https://doc.rust-lang.org/std/convert/trait.From.html#when-to-implement-from
+https://doc.rust-lang.org/std/string/struct.String.html#method.from_utf8_lossy
+https://docs.rs/ed25519-dalek/latest/ed25519_dalek/struct.SigningKey.html

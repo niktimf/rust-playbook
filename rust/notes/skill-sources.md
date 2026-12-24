@@ -2246,3 +2246,33 @@ secrecy 0.10.3 объявляет `SecretBox<S: Zeroize + ?Sized>`, `Eq` и `Has
 https://docs.rs/secrecy/0.10.3/secrecy/struct.SecretBox.html
 https://docs.rs/crate/uuid/1.30.0/features
 https://doc.rust-lang.org/std/fmt/struct.DebugTuple.html#method.finish_non_exhaustive
+
+rust-domain-modeling entities-and-states.md, «Одна операция на одну цель
+клиента»: внешний вызов посреди операции (2026-12-24). Решение автора по
+замечанию ревьюера от 2026-12-23 после сравнения подходов. Первый вариант
+(решение, вызов, запись после ответа) отброшен: при таймауте чужая система
+могла выполнить действие, а своей записи о нём нет.
+
+- Mark Seemann: внешние действия стоят до и после чистой части, фаз с ними
+  не больше двух.
+  https://blog.ploeh.dk/2023/10/09/whats-a-sandwich/
+- Vladimir Khorikov: домен не обращается к чужим процессам, решения делятся
+  между доменом и контроллером; вариант с зависимостью внутри домена он
+  разбирает и не советует.
+  https://enterprisecraftsmanship.com/posts/domain-model-purity-completeness/
+- Jérémie Chassaing: ядро возвращает внешние действия значениями, событие
+  снаружи приходит новым входом.
+  https://thinkbeforecoding.com/post/2021/12/17/functional-event-sourcing-decider
+- Сага: заказ создаётся в состоянии `PENDING`, при неудаче сделанное
+  отменяют компенсирующие действия.
+  https://microservices.io/patterns/data/saga.html
+- Brandur Leach: своя запись сохраняется до изменения чужого состояния,
+  повтор идёт с ключом идемпотентности.
+  https://brandur.org/idempotency-keys
+- Бронь с подтверждением или отменой: Tentative Operation у Gregor Hohpe,
+  двухфазный перевод в TigerBeetle, `reserve` и `Permit` в tokio.
+  https://www.enterpriseintegrationpatterns.com/patterns/conversation/TryConfirmCancel.html
+  https://docs.tigerbeetle.com/coding/two-phase-transfers/
+  https://docs.rs/tokio/latest/tokio/sync/mpsc/struct.Sender.html#method.reserve
+- sans-IO в Firezone: отправка отдаётся значением, состояние уже `Sent`.
+  https://www.firezone.dev/blog/sans-io

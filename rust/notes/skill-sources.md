@@ -2344,3 +2344,19 @@ rust-application-architecture runtime.md, «Порядок веток `select!`�
 - Проект автора: драйвер сессии закрывал её по тишине при ждущей датаграмме,
   а после первого исправления датаграммы из соседней ветки не входили в
   предел.
+
+rust-dependency-selection preferred-crates.md, «Futures», и rust-code-style,
+«Значение собирается итераторами»: общий предел, несколько ожиданий подряд и
+feature `alloc` (2026-12-24). Решение автора по замечаниям ролей от
+2026-12-12 и 2026-12-23.
+
+- Исходник `futures-util` 0.3.34, `src/stream/stream/mod.rs`: `buffered`,
+  `buffer_unordered` и `for_each_concurrent` стоят под
+  `#[cfg(feature = "alloc")]`, `then` и `take` нет.
+- Документация `tokio::sync::Semaphore`: предел одновременных операций,
+  общий для задач.
+  https://docs.rs/tokio/latest/tokio/sync/struct.Semaphore.html
+- Документация `StreamExt::then` и `stream::poll_fn`.
+  https://docs.rs/futures-util/latest/futures_util/stream/trait.StreamExt.html
+- Проект автора: тесты носителя собирают датаграммы через
+  `stream::iter(..).then(..)`.

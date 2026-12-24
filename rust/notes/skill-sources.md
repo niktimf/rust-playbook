@@ -2206,3 +2206,11 @@ https://doc.rust-lang.org/std/convert/type.Infallible.html
 https://doc.rust-lang.org/std/primitive.never.html
 https://github.com/rust-lang/rust/blob/master/RELEASES.md#version-11000-2026-11-12
 https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#empty_enums
+
+rust-domain-modeling value-types.md, «Ненулевые и ограниченные числа»: ноль в
+DTO и ненулевой `Duration` (2026-12-24). Решение автора по замечаниям
+исполнителя и ревьюера от 2026-12-16 и подборщика от 2026-12-24. serde
+разбирает `NonZero*` и отвечает на ноль `expected a nonzero u32`;
+`tokio::time::interval` паникует с `period must be non-zero`.
+https://docs.rs/serde/latest/serde/trait.Deserialize.html
+https://docs.rs/tokio/latest/tokio/time/fn.interval.html

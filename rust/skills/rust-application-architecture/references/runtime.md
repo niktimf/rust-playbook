@@ -321,10 +321,23 @@ shutdown пусть уничтожит отправителей и ждёт `Rec
 ограничением по времени, затем останови фоновые задачи через их токены
 отмены и закрой пул БД. Порядок остановки обратен порядку запуска. Сигнал
 создаёт composition root бинарника (`app::run`) и передаёт работе
-future-ом: `server::run(config, shutdown_signal())`, где
-`shutdown_signal` ждёт `tokio::signal::ctrl_c()` или `SIGTERM`. Тест
-вызывает ту же работу со своим future и останавливает её без сигнала
-процессу.
+future-ом. Тест вызывает ту же работу со своим future и останавливает её
+без сигнала процессу.
+
+Обработчики сигналов ставь первым шагом, до захвата порта и других ресурсов:
+
+```rust
+let shutdown = Shutdown::install()?;
+let listener = TcpListener::bind(address).await?;
+serve(listener, shutdown.requested()).await
+```
+
+`install` вызывает `signal(SignalKind::interrupt())?` и
+`signal(SignalKind::terminate())?` из `tokio::signal::unix` (на Windows
+`tokio::signal::windows::ctrl_c()?`) и хранит результат, а `requested` ждёт
+первый из них. Эти функции ставят обработчик сразу. Общая
+`tokio::signal::ctrl_c()` ставит его при первом poll: до этого Ctrl-C
+обрывает процесс, а ошибка установки приходит уже после захвата порта.
 
 **Не делай, когда:** процесс короткий и не держит работу между запусками:
 CLI-команда, одноразовый скрипт.

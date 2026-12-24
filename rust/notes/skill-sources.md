@@ -2312,3 +2312,15 @@ rust-application-architecture runtime.md, «Выбор async» и «Lifecycle ф
   своём потоке. В карточку не взят: при отказе ОС внутри стоит `unwrap()`, а
   на однопоточном runtime (он же по умолчанию у `#[tokio::test]`) вызов
   паникует.
+
+rust-application-architecture runtime.md, «Graceful shutdown сервиса»:
+обработчики сигналов до захвата порта (2026-12-24). Решение автора по
+замечанию ревьюера от 2026-12-11.
+
+- Документация tokio 1.55.0: `ctrl_c` регистрирует слушателя при первом poll
+  future.
+  https://docs.rs/tokio/latest/tokio/signal/fn.ctrl_c.html
+- `signal(kind)` возвращает `io::Result<Signal>` без `.await` и ставит
+  обработчик при вызове.
+  https://docs.rs/tokio/latest/tokio/signal/unix/fn.signal.html
+- Код автора: тип с `install` до захвата порта и `requested` для ожидания.

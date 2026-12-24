@@ -2192,3 +2192,17 @@ rust-domain-modeling value-types.md, «Арифметика и сужающие
 https://github.com/rust-lang/rust/issues/154330
 https://doc.rust-lang.org/reference/expressions/operator-expr.html#numeric-cast
 https://rust-lang.github.io/rust-clippy/stable/index.html#cast_possible_truncation
+
+rust-domain-modeling, «Невозможные исходы» и «Phantom types»: `!` вместо
+`Infallible` и пустого enum (2026-12-24). Решение автора. `!` стабилен с Rust
+1.100, `Infallible` стал его псевдонимом; документация std советует писать
+`!` и предупреждает, что `Infallible` могут объявить устаревшим. Проба с
+настройками шаблона на clippy 0.1.100: `enum Filled {}` отклоняет
+`empty_enums` (в 1.100 группа pedantic, позже nursery, в шаблоне включены
+обе), `struct Filled(!)` с `Debug` проходит и как публичный, и как приватный
+маркер. Статья «Часть 1» советует `Infallible` и пустой enum: она написана до
+1.100 и остаётся копией опубликованного текста.
+https://doc.rust-lang.org/std/convert/type.Infallible.html
+https://doc.rust-lang.org/std/primitive.never.html
+https://github.com/rust-lang/rust/blob/master/RELEASES.md#version-11000-2026-11-12
+https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#empty_enums

@@ -2377,3 +2377,20 @@ rust/templates/cargo-workspace.toml, `trim-paths = "object"` в
 - Проект автора: образ, в котором собирается релиз, закреплял Rust 1.100.1,
   и сборка образа с этой настройкой не проходит. Комментарий в шаблоне
   поэтому называет и версию Rust в образе.
+
+rust-code-style, «Значение собирается итераторами»: действие отдельно от
+подсчёта, действие в условии `filter`, список у вызывающего кода, `*took`
+как готовое значение (2026-12-24). Решение автора, находки 478, 481, 683,
+684.
+
+- Документация `Iterator::map`: для побочного действия идиоматичнее `for`,
+  чем `map`.
+  https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map
+- Документация `tokio::select!`, раздел Cancellation safety: брошенная
+  future теряет уже сделанное, если оно хранилось внутри неё.
+  https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety
+- Проба на tokio 1.55: поток даёт число в секунду, таймаут 3,5 с. Чтение в
+  `&mut Vec` сохранило 1, 2 и 3, `try_collect` вернул только `Elapsed`.
+- Clippy `unnecessary_filter_map` из шаблона отвергает
+  `filter_map(|id| act(id).then_some(id))`, поэтому действие стоит в `map`,
+  а отбор идёт следующим шагом. Образец карточки clippy принимает.

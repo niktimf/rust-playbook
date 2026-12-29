@@ -33,12 +33,15 @@ avoid-breaking-exported-api = false
 
 # Logs go through `tracing`. The paths of a crate that is not a direct
 # dependency are ignored, so `log` pulled in by another crate costs nothing.
+# `allow-invalid` on the paths of other crates: many of them exist only with a
+# feature (`Uuid::new_v4` with `v4`), and without it clippy warns about the
+# entry on every run.
 disallowed-macros = [
-    { path = "log::error", reason = "log with tracing::error, with structured fields" },
-    { path = "log::warn", reason = "log with tracing::warn, with structured fields" },
-    { path = "log::info", reason = "log with tracing::info, with structured fields" },
-    { path = "log::debug", reason = "log with tracing::debug, with structured fields" },
-    { path = "log::trace", reason = "log with tracing::trace, with structured fields" },
+    { path = "log::error", reason = "log with tracing::error, with structured fields", allow-invalid = true },
+    { path = "log::warn", reason = "log with tracing::warn, with structured fields", allow-invalid = true },
+    { path = "log::info", reason = "log with tracing::info, with structured fields", allow-invalid = true },
+    { path = "log::debug", reason = "log with tracing::debug, with structured fields", allow-invalid = true },
+    { path = "log::trace", reason = "log with tracing::trace, with structured fields", allow-invalid = true },
 ]
 
 # Tests may fail fast, but they stay silent: `cargo test` shows output only
@@ -66,12 +69,12 @@ max-struct-bools = 1
 # `#[expect(clippy::disallowed_methods, reason = "...")]`.
 disallowed-methods = [
     { path = "std::sync::mpsc::channel", reason = "unbounded queue: use std::sync::mpsc::sync_channel with a capacity" },
-    { path = "tokio::sync::mpsc::unbounded_channel", reason = "unbounded queue: use tokio::sync::mpsc::channel with a capacity" },
-    { path = "crossbeam_channel::unbounded", reason = "unbounded queue: use crossbeam_channel::bounded" },
-    { path = "crossbeam::channel::unbounded", reason = "unbounded queue: use crossbeam::channel::bounded" },
-    { path = "futures::channel::mpsc::unbounded", reason = "unbounded queue: use futures::channel::mpsc::channel" },
-    { path = "flume::unbounded", reason = "unbounded queue: use flume::bounded" },
-    { path = "async_channel::unbounded", reason = "unbounded queue: use async_channel::bounded" },
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "unbounded queue: use tokio::sync::mpsc::channel with a capacity", allow-invalid = true },
+    { path = "crossbeam_channel::unbounded", reason = "unbounded queue: use crossbeam_channel::bounded", allow-invalid = true },
+    { path = "crossbeam::channel::unbounded", reason = "unbounded queue: use crossbeam::channel::bounded", allow-invalid = true },
+    { path = "futures::channel::mpsc::unbounded", reason = "unbounded queue: use futures::channel::mpsc::channel", allow-invalid = true },
+    { path = "flume::unbounded", reason = "unbounded queue: use flume::bounded", allow-invalid = true },
+    { path = "async_channel::unbounded", reason = "unbounded queue: use async_channel::bounded", allow-invalid = true },
     # The working directory belongs to the whole process, and under
     # `cargo test` the tests of one binary run as threads of one process.
     # A program that changes it on purpose states it with
@@ -82,6 +85,6 @@ disallowed-methods = [
 # A span guard held across `.await` attaches events of other tasks to the
 # span.
 await-holding-invalid-types = [
-    { path = "tracing::span::Entered", reason = "instrument the future with tracing::Instrument::instrument instead of holding span.enter() across .await" },
-    { path = "tracing::span::EnteredSpan", reason = "instrument the future with tracing::Instrument::instrument instead of holding span.entered() across .await" },
+    { path = "tracing::span::Entered", reason = "instrument the future with tracing::Instrument::instrument instead of holding span.enter() across .await", allow-invalid = true },
+    { path = "tracing::span::EnteredSpan", reason = "instrument the future with tracing::Instrument::instrument instead of holding span.entered() across .await", allow-invalid = true },
 ]

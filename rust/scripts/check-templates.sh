@@ -277,6 +277,15 @@ elif ! grep -q 'levels-io-store' "$work/crate-deny.err"; then
     status=1
 fi
 
+echo "== paths of other crates in clippy.toml"
+# Without allow-invalid clippy warns when a feature leaves the path out.
+if grep -n 'path = "' "$rust/templates/clippy.toml" \
+        "$rust/templates/core-clippy.toml" \
+    | grep -v 'path = "std::' | grep -v 'allow-invalid = true'; then
+    echo "these entries need allow-invalid = true" >&2
+    status=1
+fi
+
 echo "== lock"
 # The block of ci/check.sh, then a run that notes when it starts and ends.
 {

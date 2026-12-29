@@ -36,12 +36,15 @@ avoid-breaking-exported-api = false
 
 # Logs go through `tracing`. The paths of a crate that is not a direct
 # dependency are ignored, so `log` pulled in by another crate costs nothing.
+# `allow-invalid` on the paths of other crates: many of them exist only with a
+# feature (`Uuid::new_v4` with `v4`), and without it clippy warns about the
+# entry on every run.
 disallowed-macros = [
-    { path = "log::error", reason = "log with tracing::error, with structured fields" },
-    { path = "log::warn", reason = "log with tracing::warn, with structured fields" },
-    { path = "log::info", reason = "log with tracing::info, with structured fields" },
-    { path = "log::debug", reason = "log with tracing::debug, with structured fields" },
-    { path = "log::trace", reason = "log with tracing::trace, with structured fields" },
+    { path = "log::error", reason = "log with tracing::error, with structured fields", allow-invalid = true },
+    { path = "log::warn", reason = "log with tracing::warn, with structured fields", allow-invalid = true },
+    { path = "log::info", reason = "log with tracing::info, with structured fields", allow-invalid = true },
+    { path = "log::debug", reason = "log with tracing::debug, with structured fields", allow-invalid = true },
+    { path = "log::trace", reason = "log with tracing::trace, with structured fields", allow-invalid = true },
 ]
 
 # Root settings, kept identical to templates/clippy.toml.
@@ -56,29 +59,29 @@ max-fn-params-bools = 0
 max-struct-bools = 1
 
 await-holding-invalid-types = [
-    { path = "tracing::span::Entered", reason = "instrument the future with tracing::Instrument::instrument instead of holding span.enter() across .await" },
-    { path = "tracing::span::EnteredSpan", reason = "instrument the future with tracing::Instrument::instrument instead of holding span.entered() across .await" },
+    { path = "tracing::span::Entered", reason = "instrument the future with tracing::Instrument::instrument instead of holding span.enter() across .await", allow-invalid = true },
+    { path = "tracing::span::EnteredSpan", reason = "instrument the future with tracing::Instrument::instrument instead of holding span.entered() across .await", allow-invalid = true },
 ]
 
 disallowed-methods = [
     # Root settings: queues are bounded.
     { path = "std::sync::mpsc::channel", reason = "unbounded queue: use std::sync::mpsc::sync_channel with a capacity" },
-    { path = "tokio::sync::mpsc::unbounded_channel", reason = "unbounded queue: use tokio::sync::mpsc::channel with a capacity" },
-    { path = "crossbeam_channel::unbounded", reason = "unbounded queue: use crossbeam_channel::bounded" },
-    { path = "crossbeam::channel::unbounded", reason = "unbounded queue: use crossbeam::channel::bounded" },
-    { path = "futures::channel::mpsc::unbounded", reason = "unbounded queue: use futures::channel::mpsc::channel" },
-    { path = "flume::unbounded", reason = "unbounded queue: use flume::bounded" },
-    { path = "async_channel::unbounded", reason = "unbounded queue: use async_channel::bounded" },
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "unbounded queue: use tokio::sync::mpsc::channel with a capacity", allow-invalid = true },
+    { path = "crossbeam_channel::unbounded", reason = "unbounded queue: use crossbeam_channel::bounded", allow-invalid = true },
+    { path = "crossbeam::channel::unbounded", reason = "unbounded queue: use crossbeam::channel::bounded", allow-invalid = true },
+    { path = "futures::channel::mpsc::unbounded", reason = "unbounded queue: use futures::channel::mpsc::channel", allow-invalid = true },
+    { path = "flume::unbounded", reason = "unbounded queue: use flume::bounded", allow-invalid = true },
+    { path = "async_channel::unbounded", reason = "unbounded queue: use async_channel::bounded", allow-invalid = true },
     # Root settings: the working directory belongs to the whole process.
     { path = "std::env::set_current_dir", reason = "changes the working directory of the whole process: pass paths explicitly, or use std::process::Command::current_dir for a child process" },
     # Time comes from the shell.
     { path = "std::time::SystemTime::now", reason = "this crate is pure: read the clock in the shell and pass the time as an argument" },
     { path = "std::time::Instant::now", reason = "this crate is pure: read the clock in the shell and pass the instant as an argument" },
-    { path = "tokio::time::Instant::now", reason = "this crate is pure: read the clock in the shell and pass the instant as an argument" },
-    { path = "chrono::Utc::now", reason = "this crate is pure: read the clock in the shell and pass the time as an argument" },
-    { path = "chrono::Local::now", reason = "this crate is pure: read the clock in the shell and pass the time as an argument" },
-    { path = "time::OffsetDateTime::now_utc", reason = "this crate is pure: read the clock in the shell and pass the time as an argument" },
-    { path = "time::OffsetDateTime::now_local", reason = "this crate is pure: read the clock in the shell and pass the time as an argument" },
+    { path = "tokio::time::Instant::now", reason = "this crate is pure: read the clock in the shell and pass the instant as an argument", allow-invalid = true },
+    { path = "chrono::Utc::now", reason = "this crate is pure: read the clock in the shell and pass the time as an argument", allow-invalid = true },
+    { path = "chrono::Local::now", reason = "this crate is pure: read the clock in the shell and pass the time as an argument", allow-invalid = true },
+    { path = "time::OffsetDateTime::now_utc", reason = "this crate is pure: read the clock in the shell and pass the time as an argument", allow-invalid = true },
+    { path = "time::OffsetDateTime::now_local", reason = "this crate is pure: read the clock in the shell and pass the time as an argument", allow-invalid = true },
     # Environment, arguments and working directory come from the shell.
     { path = "std::env::var", reason = "this crate is pure: read configuration in the shell and pass a typed value" },
     { path = "std::env::var_os", reason = "this crate is pure: read configuration in the shell and pass a typed value" },
@@ -88,16 +91,16 @@ disallowed-methods = [
     { path = "std::env::args_os", reason = "this crate is pure: parse arguments in the shell and pass a typed value" },
     { path = "std::env::current_dir", reason = "this crate is pure: resolve paths in the shell and pass them as arguments" },
     # Randomness and generated identifiers come from the shell.
-    { path = "rand::random", reason = "this crate is pure: generate randomness in the shell and pass the value" },
-    { path = "rand::rng", reason = "this crate is pure: generate randomness in the shell and pass the value" },
-    { path = "rand::thread_rng", reason = "this crate is pure: generate randomness in the shell and pass the value" },
-    { path = "uuid::Uuid::new_v4", reason = "this crate is pure: generate identifiers in the shell and pass them" },
-    { path = "uuid::Uuid::now_v7", reason = "this crate is pure: generate identifiers in the shell and pass them" },
+    { path = "rand::random", reason = "this crate is pure: generate randomness in the shell and pass the value", allow-invalid = true },
+    { path = "rand::rng", reason = "this crate is pure: generate randomness in the shell and pass the value", allow-invalid = true },
+    { path = "rand::thread_rng", reason = "this crate is pure: generate randomness in the shell and pass the value", allow-invalid = true },
+    { path = "uuid::Uuid::new_v4", reason = "this crate is pure: generate identifiers in the shell and pass them", allow-invalid = true },
+    { path = "uuid::Uuid::now_v7", reason = "this crate is pure: generate identifiers in the shell and pass them", allow-invalid = true },
     # Threads and tasks belong to the shell.
     { path = "std::thread::spawn", reason = "this crate is pure: spawning belongs to the shell" },
-    { path = "tokio::spawn", reason = "this crate is pure: spawning belongs to the shell" },
-    { path = "tokio::task::spawn", reason = "this crate is pure: spawning belongs to the shell" },
-    { path = "tokio::task::spawn_blocking", reason = "this crate is pure: spawning belongs to the shell" },
+    { path = "tokio::spawn", reason = "this crate is pure: spawning belongs to the shell", allow-invalid = true },
+    { path = "tokio::task::spawn", reason = "this crate is pure: spawning belongs to the shell", allow-invalid = true },
+    { path = "tokio::task::spawn_blocking", reason = "this crate is pure: spawning belongs to the shell", allow-invalid = true },
     # Standard streams and the file system belong to the shell.
     { path = "std::io::stdin", reason = "this crate is pure: read input in the shell and pass the data" },
     { path = "std::io::stdout", reason = "this crate is pure: write output in the shell" },
@@ -125,9 +128,9 @@ disallowed-types = [
     { path = "std::net::UdpSocket", reason = "this crate is pure: network I/O belongs to the shell" },
     { path = "std::process::Command", reason = "this crate is pure: run processes in the shell" },
     { path = "std::process::Child", reason = "this crate is pure: run processes in the shell" },
-    { path = "tokio::fs::File", reason = "this crate is pure: open files in the shell and pass the data" },
-    { path = "tokio::net::TcpStream", reason = "this crate is pure: network I/O belongs to the shell" },
-    { path = "tokio::net::TcpListener", reason = "this crate is pure: network I/O belongs to the shell" },
-    { path = "tokio::net::UdpSocket", reason = "this crate is pure: network I/O belongs to the shell" },
-    { path = "tokio::process::Command", reason = "this crate is pure: run processes in the shell" },
+    { path = "tokio::fs::File", reason = "this crate is pure: open files in the shell and pass the data", allow-invalid = true },
+    { path = "tokio::net::TcpStream", reason = "this crate is pure: network I/O belongs to the shell", allow-invalid = true },
+    { path = "tokio::net::TcpListener", reason = "this crate is pure: network I/O belongs to the shell", allow-invalid = true },
+    { path = "tokio::net::UdpSocket", reason = "this crate is pure: network I/O belongs to the shell", allow-invalid = true },
+    { path = "tokio::process::Command", reason = "this crate is pure: run processes in the shell", allow-invalid = true },
 ]

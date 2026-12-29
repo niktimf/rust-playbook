@@ -2476,3 +2476,14 @@ rust/templates/cargo-workspace.toml: шаг `korsai` с 12 правилами
   https://git.secluded.site/zed/commit/356fb94cae3b9ed6f128a2a52fa66792ffe50580
 - У Codex события `PostToolUse` в `codex/hooks.json` нет, там hook
   проверяет только workspace сессии.
+
+## `allow-invalid` в шаблонах `clippy.toml` (2026-12-29)
+
+- Восемь замечаний ролей (2026-12-04..23): clippy предупреждает о записи,
+  чьей функции нет без feature библиотеки (`rand` 0.10, `uuid`, `time`).
+- Проба на clippy 0.1.101: крейт, где у 12 библиотек включён минимум
+  features, получал 21 предупреждение от `core-clippy.toml` и 3 от
+  `clippy.toml`. С `allow-invalid = true`, который предлагает сам clippy,
+  предупреждений нет, а вызов `rand::random()` по-прежнему отклоняется.
+- У записей `std` ключа нет: такие пути есть всегда, и опечатку в них clippy
+  назовёт.

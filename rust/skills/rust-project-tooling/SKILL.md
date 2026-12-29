@@ -12,11 +12,13 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
 
 1. Перенеси секции из
    [cargo-workspace.toml](../../templates/cargo-workspace.toml) в корневой
-   `Cargo.toml`. Корневой пакет объявляет `[workspace]`: `members = [".",
-   "<крейт логики>"]`, если есть крейт логики, и `members = ["."]`, если
-   пакет один. Когда нужен крейт логики и как его назвать, описывает
-   карточка «Границы крейтов» в rust-application-architecture. Каждый
-   крейт пишет `publish.workspace = true` и `[lints] workspace = true`.
+   `Cargo.toml`. Корневой пакет объявляет `[workspace]`:
+   `members = [".", "<крейт логики>"]`, если есть крейт логики, и
+   `members = ["."]`, если пакет один. Если крейты лежат по уровням (карточка
+   «Уровни крейтов»), в корне нет `[package]`, а `members` перечисляет крейты в
+   `crates/`. Когда нужен крейт логики и как его назвать, описывает карточка
+   «Границы крейтов» в rust-application-architecture. Каждый крейт пишет
+   `publish.workspace = true` и `[lints] workspace = true`.
 2. Скопируй в корень workspace [clippy.toml](../../templates/clippy.toml),
    [rustfmt.toml](../../templates/rustfmt.toml),
    [rust-toolchain.toml](../../templates/rust-toolchain.toml) и
@@ -49,7 +51,17 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    ошибка называет этот тип только в своём `impl` (`impl From<&Library>
    for InsertError`), `cargo playbook` 0.2.0 отмечает `item-order` при
    любом порядке. Тогда оставь ошибку выше и поставь в файле пометку
-   `item-order`.
+   `item-order`. То же происходит с любыми двумя типами, чьи `impl` называют
+   друг друга: разнеси их по файлам или поставь пометку. За использование
+   функции он принимает и локальную переменную с её именем: переименуй
+   переменную.
+
+   Тестовые файлы (`x/tests.rs`, `x/test_support.rs`) версия 0.2.0 тоже
+   считает кодом: если такой файл не укладывается в лимит, раздели его.
+
+   Если в лимит строк не укладывается `impl` одного типа, ищи в нём второй
+   тип: поля, с которыми работает только часть методов, вынеси вместе с
+   ними. Разнести один `impl` по файлам не даёт `multiple_inherent_impl`.
 
    Лимиты задаются в `[workspace.metadata.playbook]` корневого
    `Cargo.toml` (`max-code-lines`, `max-visible-items`); hook плагина
@@ -61,11 +73,14 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    Циклы между модулями проверяет блок `ci/check.sh` после `cargo
    playbook`: `cargo modules dependencies` строит граф `use` между
    модулями каждого lib- и bin-таргета, `tsort` ищет в нём циклы, и при
-   цикле блок печатает модули, которые его образуют. Hook плагина
-   запускает ту же проверку, если установлен `cargo-modules`.
+   цикле блок печатает модули, которые его образуют. Он видит `use` типов,
+   трейтов и функций между файлами. Цикл из-за константы, вызова по полному
+   пути или подмодуля соседа он пропускает: часть таких циклов находит
+   korsai. Hook плагина запускает ту же проверку, если установлен
+   `cargo-modules`.
 
    Если крейты лежат в `crates/<уровень>/<имя>`, следующий блок сверяет
-   по `cargo metadata` уровни обычных зависимостей внутри workspace
+   по `cargo metadata` уровни обычных и build-зависимостей внутри workspace
    (карточка «Уровни крейтов» rust-application-architecture): `core`
    берёт `core`, `io` ещё `core`, `app` ещё `io`, `bin` ещё `app`, `dev`
    берёт `core`, `io`, `app`, `bin` и `dev`, а на `dev` ссылаются только
@@ -90,13 +105,14 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    workspace используют снаружи без публикации, убери из списка
    `unwired-code`: их функции некому вызвать внутри.
 5. Положи [core-deny.toml](../../templates/core-deny.toml) под именем
-   `deny.toml` в каталог крейта логики. `ci/check.sh` находит `deny.toml`
-   рядом с `Cargo.toml` каждого крейта workspace и запускает с ним
-   `cargo deny check bans`: cargo-deny проверит граф зависимостей от
-   этого крейта, включая транзитивные, и запретит сеть, async runtime, БД
-   и процессы. Отдельный тест для этого не нужен. Тот же файл получает
-   крейт контракта, если сам не делает ввода-вывода и не использует типы
-   tokio: шаблон запрещает tokio целиком.
+   `deny.toml` в каталог крейта логики. `ci/check.sh` находит `deny.toml` рядом
+   с `Cargo.toml` каждого крейта workspace и запускает с ним
+   `cargo deny check bans`: cargo-deny проверит граф зависимостей от этого
+   крейта, включая транзитивные, и запретит сеть, async runtime и БД; запуск
+   процессов через `std::process` запрещает `clippy.toml` из шага 3. Отдельный
+   тест для этого не нужен. Тот же файл получает крейт контракта, если сам не
+   делает ввода-вывода и не использует типы tokio: шаблон запрещает tokio
+   целиком.
 
 ## Cargo-nextest — запуск тестов
 
@@ -146,8 +162,15 @@ hook работает только в workspace с таблицей
 - Вспомогательные функции в integration tests (`tests/`) clippy считает
   обычным кодом. Такой файл начинается с
   `#![allow(clippy::unwrap_used, clippy::expect_used, reason = "...")]`.
-  `#[expect(dead_code)]` на хелпере, который вызывают только тесты, ломает
-  тестовую сборку: там ожидание не выполняется.
+  В корневом пакете clippy их прощает, в остальных крейтах workspace нет,
+  поэтому нужен `allow`, а не `expect`.
+- `#[expect(dead_code)]` на хелпере, который вызывают только тесты, ломает
+  тестовую сборку: там ожидание не выполняется. У кода под фичей условие
+  такое: `#[cfg_attr(not(any(feature = "client", test)), expect(dead_code,
+  reason = "..."))]`.
+- Модуль тестов под фичей пиши двумя атрибутами, `#[cfg(test)]` и
+  `#[cfg(feature = "client")]`: в `#[cfg(all(test, feature = "client"))]`
+  clippy тестов не узнаёт и отклоняет `unwrap`.
 - Структура на границе с независимыми флагами, например аргументы CLI,
   получает `#[expect(clippy::struct_excessive_bools, reason = "...")]`.
   Доменное состояние из нескольких `bool` переписывается на enum.
@@ -166,7 +189,10 @@ hook работает только в workspace с таблицей
   только конкретным крейтам. Новая лицензия вне списка или новый крейт под
   этими тремя лицензиями требуют отдельного решения.
 - TLS идёт через rustls: `openssl-sys` и `native-tls` запрещены. Запрет
-  снимается только в `deny.toml` проекта, которому нужен OpenSSL.
+  снимается только в `deny.toml` проекта, которому нужен OpenSSL. TLS внутри
+  готовой C-библиотеки, которую линкует `build.rs`, cargo-deny не видит:
+  такое решение и его причину запиши в проекте и в комментарии этого
+  `build.rs`.
 - Advisory игнорируется в `[advisories] ignore` только с `reason`.
 - Release-бинарник бэкенда собирай командой
   `cargo auditable build --release --locked`: список зависимостей попадает в

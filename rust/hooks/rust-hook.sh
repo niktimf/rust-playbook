@@ -333,13 +333,20 @@ project_tests() {
 # the cycle. cargo-modules builds the graph of `use` between modules, tsort
 # finds a cycle in it; the same check as in templates/ci/check.sh.
 module_cycles() {
-    local package target name graph cycle status=0
+    local targets package target name graph cycle status=0
+    targets=$(cargo metadata --no-deps --format-version 1 --offline \
+        | jq -r '.packages[] | .name as $package | .targets[]
+            | if any(.kind[]; . == "bin") then "\($package) --bin \(.name)"
+              elif any(.kind[]; test("lib|proc-macro")) then
+                  "\($package) --lib"
+              else empty end') || return 1
     graph=$(mktemp) || return 0
     while read -r package target name; do
+        [ -n "$package" ] || continue
         if ! cargo modules dependencies \
             --package "$package" $target ${name:+"$name"} \
             --no-externs --no-sysroot --no-fns --no-types --no-traits \
-            --no-owns > "$graph"; then
+            --no-owns > "$graph" < /dev/null; then
             status=1
             continue
         fi
@@ -351,12 +358,7 @@ module_cycles() {
                 "${name:+ $name}" "$cycle"
             status=1
         fi
-    done < <(cargo metadata --no-deps --format-version 1 --offline \
-        | jq -r '.packages[] | .name as $package | .targets[]
-            | if any(.kind[]; . == "bin") then "\($package) --bin \(.name)"
-              elif any(.kind[]; test("lib|proc-macro")) then
-                  "\($package) --lib"
-              else empty end')
+    done <<< "$targets"
     rm -f "$graph"
     return "$status"
 }
@@ -385,7 +387,7 @@ crate_levels() {
     | if $allowed[$from] == null
       then "\($package) is not in crates/<level>/"
       else .dependencies[]
-        | select(.kind == null
+        | select(.kind != "dev"
             and (.path // "" | startswith($root + "/crates/")))
         | (.path | level($root)) as $to
         | select($allowed[$from] | index($to) | not)
@@ -400,18 +402,20 @@ crate_levels() {
 # current directory has no clippy.toml or deny.toml of its own, and names the
 # crate and the template to copy; the same check as in templates/ci/check.sh.
 core_configs() {
-    local crate config status=0
+    local crates crate config status=0
+    crates=$(cargo metadata --no-deps --format-version 1 --offline \
+        | jq -r '(.workspace_root + "/crates/core/") as $core
+            | .packages[].manifest_path | rtrimstr("/Cargo.toml")
+            | select(startswith($core))') || return 1
     while IFS= read -r crate; do
+        [ -n "$crate" ] || continue
         for config in clippy deny; do
             [ -f "$crate/$config.toml" ] && continue
             printf '%s has no %s.toml: copy templates/core-%s.toml\n' \
                 "${crate#"$PWD"/}" "$config" "$config"
             status=1
         done
-    done < <(cargo metadata --no-deps --format-version 1 --offline \
-        | jq -r '(.workspace_root + "/crates/core/") as $core
-            | .packages[].manifest_path | rtrimstr("/Cargo.toml")
-            | select(startswith($core))')
+    done <<< "$crates"
     return "$status"
 }
 

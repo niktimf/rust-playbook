@@ -19,9 +19,11 @@
 # - cargo playbook passes on reference/ and rejects a type declared below
 #   its first use; its own tests cover the rest of its rules.
 # - the module cycle check of ci/check.sh passes on reference/ and rejects
-#   two modules that use each other;
+#   two modules that use each other, and the script stops when cargo cannot
+#   read the workspace;
 # - the crate level check of ci/check.sh skips reference/, which has no
-#   levels, passes io taking core and rejects core taking io;
+#   levels, passes io taking core and rejects core taking io, also as a
+#   build dependency;
 # - the core config check of ci/check.sh skips reference/, which has no
 #   crates/core/, rejects a core crate without its own clippy.toml and
 #   deny.toml and passes with both, whatever a crate of another level has;
@@ -178,11 +180,16 @@ if cargo playbook --root "$work/order" > /dev/null; then
     status=1
 fi
 
+# block FROM TO: a block of ci/check.sh itself, from the comment FROM to the
+# line TO, after the lines that read the workspace for all the blocks.
+block() {
+    sed -n '/^# The crates and targets of the workspace/,/^cargo metadata/p' \
+        "$check_sh"
+    sed -n "\\|^# $1|,/^$2\$/p" "$check_sh"
+}
+
 echo "== module cycles"
-# The block of ci/check.sh itself, from its comment to the removal of the
-# temporary graph.
-sed -n '/^# No cycle between the modules/,/^rm -f "\$graph"/p' \
-    "$rust/templates/ci/check.sh" > "$work/cycles.sh"
+block 'No cycle between the modules' EOF > "$work/cycles.sh"
 (cd "$rust/reference" && sh -eu "$work/cycles.sh") || status=1
 # Its own workspace: `cargo new` would add it to the members of the fixture.
 mkdir -p "$work/cycle/src"
@@ -203,9 +210,15 @@ elif ! grep -q 'cycle::store' "$work/cycles.err" \
     status=1
 fi
 
+mkdir "$work/broken"
+echo '[package' > "$work/broken/Cargo.toml"
+if (cd "$work/broken" && sh -eu "$work/cycles.sh" 2> /dev/null); then
+    echo "ci/check.sh went on after cargo metadata had failed" >&2
+    status=1
+fi
+
 echo "== crate levels"
-sed -n '/^# Crate levels/,/^fi$/p' "$rust/templates/ci/check.sh" \
-    > "$work/levels.sh"
+block 'Crate levels' fi > "$work/levels.sh"
 (cd "$rust/reference" && sh -eu "$work/levels.sh") || status=1
 levels="$work/levels/crates"
 mkdir -p "$levels/core/rules/src" "$levels/io/store/src"
@@ -223,22 +236,25 @@ if ! (cd "$work/levels" && cargo generate-lockfile --offline --quiet \
     echo "the crate level check rejected io taking core" >&2
     status=1
 fi
-manifest core-rules io-store io/store > "$levels/core/rules/Cargo.toml"
 manifest io-store > "$levels/io/store/Cargo.toml"
-if (cd "$work/levels" && cargo generate-lockfile --offline --quiet \
-        && sh -eu "$work/levels.sh" 2> "$work/levels.err"); then
-    echo "the crate level check accepted core taking io" >&2
-    status=1
-elif ! grep -q 'levels-core-rules (core) takes levels-io-store (io)' \
-        "$work/levels.err"; then
-    echo "the crate level check failed without naming the crates:" >&2
-    cat "$work/levels.err" >&2
-    status=1
-fi
+# The last kind stays: the checks below need core taking io.
+for kind in build-dependencies dependencies; do
+    manifest core-rules io-store io/store \
+        | sed "s/^\[dependencies\]/[$kind]/" > "$levels/core/rules/Cargo.toml"
+    if (cd "$work/levels" && cargo generate-lockfile --offline --quiet \
+            && sh -eu "$work/levels.sh" 2> "$work/levels.err"); then
+        echo "the crate level check accepted core taking io in $kind" >&2
+        status=1
+    elif ! grep -q 'levels-core-rules (core) takes levels-io-store (io)' \
+            "$work/levels.err"; then
+        echo "the crate level check failed without naming the crates:" >&2
+        cat "$work/levels.err" >&2
+        status=1
+    fi
+done
 
 echo "== core configs"
-sed -n '/^# A crate in crates\/core\//,/^fi$/p' \
-    "$rust/templates/ci/check.sh" > "$work/core-configs.sh"
+block 'A crate in crates/core/' fi > "$work/core-configs.sh"
 (cd "$rust/reference" && sh -eu "$work/core-configs.sh") || status=1
 if (cd "$work/levels" && sh -eu "$work/core-configs.sh" \
         2> "$work/core-configs.err"); then
@@ -258,8 +274,7 @@ if ! (cd "$work/levels" && sh -eu "$work/core-configs.sh"); then
 fi
 
 echo "== crate deny.toml"
-sed -n '/^# A crate with its own deny.toml/,/^EOF$/p' \
-    "$rust/templates/ci/check.sh" > "$work/crate-deny.sh"
+block 'A crate with its own deny.toml' EOF > "$work/crate-deny.sh"
 # cargo-deny reads the crates of every platform, and a clean machine has none
 # of them. With all of them downloaded the fetch needs no network.
 (cd "$rust/reference" && cargo fetch --locked --quiet \

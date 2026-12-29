@@ -57,39 +57,45 @@ cargo machete
 # plugin hook runs the same command.
 cargo playbook
 
+# The crates and targets of the workspace, for the blocks below. A failed
+# read stops the script here: in a pipeline the shell would not notice it.
+metadata=$(mktemp)
+graph=$(mktemp)
+trap 'rm -f "$metadata" "$graph"' EXIT
+cargo metadata --no-deps --format-version 1 --locked > "$metadata"
+
 # No cycle between the modules of a crate: cargo-modules builds the graph
 # of `use` between the modules of every lib and bin target, and tsort names
 # the modules that form a cycle. The plugin hook runs the same check where
 # cargo-modules is installed.
-graph=$(mktemp)
-cargo metadata --no-deps --format-version 1 --locked \
-    | jq -r '.packages[] | .name as $package | .targets[]
-        | if any(.kind[]; . == "bin") then "\($package) --bin \(.name)"
-          elif any(.kind[]; test("lib|proc-macro")) then "\($package) --lib"
-          else empty end' \
-    | while read -r package target name; do
-        cargo modules dependencies \
-            --package "$package" $target ${name:+"$name"} \
-            --no-externs --no-sysroot --no-fns --no-types --no-traits \
-            --no-owns > "$graph"
-        # On a cycle GNU tsort fails, BSD tsort only writes to stderr.
-        cycle=$(awk '$2 == "->" { gsub(/"/, ""); print $1, $3 }' "$graph" \
-            | tsort 2>&1 > /dev/null) || true
-        if [ -n "$cycle" ]; then
-            echo "module cycle in $package $target${name:+ $name}:" >&2
-            echo "$cycle" >&2
-            exit 1
-        fi
-    done
-rm -f "$graph"
+targets=$(jq -r '.packages[] | .name as $package | .targets[]
+    | if any(.kind[]; . == "bin") then "\($package) --bin \(.name)"
+      elif any(.kind[]; test("lib|proc-macro")) then "\($package) --lib"
+      else empty end' "$metadata")
+while read -r package target name; do
+    [ -n "$package" ] || continue
+    cargo modules dependencies \
+        --package "$package" $target ${name:+"$name"} \
+        --no-externs --no-sysroot --no-fns --no-types --no-traits \
+        --no-owns > "$graph" < /dev/null
+    # On a cycle GNU tsort fails, BSD tsort only writes to stderr.
+    cycle=$(awk '$2 == "->" { gsub(/"/, ""); print $1, $3 }' "$graph" \
+        | tsort 2>&1 > /dev/null) || true
+    if [ -n "$cycle" ]; then
+        echo "module cycle in $package $target${name:+ $name}:" >&2
+        echo "$cycle" >&2
+        exit 1
+    fi
+done <<EOF
+$targets
+EOF
 
 # Crate levels, when the crates lie in crates/<level>/<name>: a crate takes
 # only its own level and the levels below it (core, io, app, bin); dev holds
 # development code and its binaries, takes core, io, app, bin and dev, and
-# only dev-dependencies take it. A crate outside a known level fails too. A
-# workspace without levels skips the check.
-metadata=$(mktemp)
-cargo metadata --no-deps --format-version 1 --locked > "$metadata"
+# only dev-dependencies take it. Build dependencies count as ordinary ones. A
+# crate outside a known level fails too. A workspace without levels skips the
+# check.
 levels=$(jq -r '
     def level($root):
         if startswith($root + "/crates/")
@@ -106,13 +112,12 @@ levels=$(jq -r '
     | if $allowed[$from] == null
       then "\($package) is not in crates/<level>/"
       else .dependencies[]
-        | select(.kind == null
+        | select(.kind != "dev"
             and (.path // "" | startswith($root + "/crates/")))
         | (.path | level($root)) as $to
         | select($allowed[$from] | index($to) | not)
         | "\($package) (\($from)) takes \(.name) (\($to))"
       end' "$metadata")
-rm -f "$metadata"
 if [ -n "$levels" ]; then
     echo "crate levels:" >&2
     echo "$levels" >&2
@@ -123,12 +128,9 @@ fi
 # Cargo.toml: templates/core-clippy.toml and templates/core-deny.toml. Without
 # them clippy accepts a call to the clock in the crate and cargo-deny a network
 # crate among its dependencies. The plugin hook runs the same check.
-metadata=$(mktemp)
-cargo metadata --no-deps --format-version 1 --locked > "$metadata"
 crates=$(jq -r '(.workspace_root + "/crates/core/") as $core
     | .packages[].manifest_path | rtrimstr("/Cargo.toml")
     | select(startswith($core))' "$metadata")
-rm -f "$metadata"
 missing=false
 while IFS= read -r crate; do
     for config in clippy deny; do
@@ -148,11 +150,8 @@ fi
 # A crate with its own deny.toml next to its Cargo.toml checks the graph of
 # its dependencies with it: a crate without I/O takes templates/core-deny.toml.
 # The root package is checked by `cargo deny check` above.
-metadata=$(mktemp)
-cargo metadata --no-deps --format-version 1 --locked > "$metadata"
 crates=$(jq -r '.workspace_root as $root | .packages[].manifest_path
     | rtrimstr("/Cargo.toml") | select(. != $root)' "$metadata")
-rm -f "$metadata"
 while IFS= read -r crate; do
     if [ -f "$crate/deny.toml" ]; then
         cargo deny --locked --manifest-path "$crate/Cargo.toml" \

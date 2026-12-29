@@ -8,6 +8,9 @@ real_home=$(perl -e 'print +(getpwuid $<)[7]')
 for dir in .rustup .cargo; do
     [ -e "$HOME/$dir" ] || ln -s "$real_home/$dir" "$HOME/$dir"
 done
+# The project sets `hooks = true`; the checks also need the switch of the user.
+mkdir -p "$HOME/.local/state/rust-playbook"
+touch "$HOME/.local/state/rust-playbook/checks-enabled"
 
 # A library domain written earlier with the playbook: a workspace with a
 # domain crate, the template lints and the ci/ scripts. Clippy, the tests,

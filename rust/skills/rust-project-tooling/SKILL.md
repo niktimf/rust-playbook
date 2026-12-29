@@ -162,9 +162,11 @@ Hook плагина запускает `cargo fmt --all --check`, clippy с `-D 
 `.config/nextest.toml` и nextest установлен, тесты запускает
 `cargo nextest run`, а примеры из документации `cargo test --doc`.
 Проверки выполняют build-скрипты, процедурные макросы и тесты проекта, поэтому
-hook работает только в workspace с таблицей
-`[workspace.metadata.rust-playbook]` и ключом `hooks = true`. В шаблоне она
-уже есть; не удаляй её.
+hook запускает их только на машине, где пользователь создал файл
+`~/.local/state/rust-playbook/checks-enabled`, и только в workspace с таблицей
+`[workspace.metadata.rust-playbook]` и ключом `hooks = true`. В шаблоне таблица
+уже есть; не удаляй её. Файл сам не создавай: включать проверки решает
+пользователь.
 
 ## Исключения из lint-ов
 

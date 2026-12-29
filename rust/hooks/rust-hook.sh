@@ -33,13 +33,21 @@
 # failure exit 2 with a report on stderr; the client sends it back to the
 # agent. A turn that was already continued by this hook (stop_hook_active)
 # is let through to avoid a loop. A role that only reads is let
-# through too: what fails is the unfinished work of another agent. The checks execute code of the project
-# (build scripts, procedural macros, tests) with the user's rights and
-# outside any agent sandbox, so they run only in a workspace whose
-# Cargo.toml contains
+# through too: what fails is the unfinished work of another agent.
+#
+# The checks execute code of the project (build scripts, procedural macros,
+# tests) with the user's rights and outside any agent sandbox. So they are
+# off until the user turns them on for the machine by creating the file
+#
+#     ~/.local/state/rust-playbook/checks-enabled
+#
+# and then run only in a workspace whose Cargo.toml contains
 #
 #     [workspace.metadata.rust-playbook]
 #     hooks = true
+#
+# The key alone is not enough: it comes with the repository, and a cloned one
+# would turn on the run of its own code.
 #
 # The checks hold a lock shared by all worktrees of the repository, the one
 # templates/ci/check.sh takes: two full runs at a time slow each other down
@@ -266,6 +274,11 @@ read_only_role() {
     esac
     return 1
 }
+
+if [ ! -f "$HOME/.local/state/rust-playbook/checks-enabled" ]; then
+    debug "skip: the checks are off on this machine"
+    finish 0
+fi
 
 if [ "$event" = "SubagentStop" ] && read_only_role; then
     debug "skip: a role that only reads"

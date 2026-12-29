@@ -23,7 +23,8 @@ thiserror = "2.0"
 [workspace.metadata.rust-playbook]
 # The rust-playbook hook runs cargo fmt, clippy and the tests before an agent
 # finishes. These checks execute build scripts, procedural macros and tests of
-# the workspace, so the hook runs them only where this key is set.
+# the workspace, so the hook runs them only where this key is set and only on
+# a machine with the file ~/.local/state/rust-playbook/checks-enabled.
 hooks = true
 
 [workspace.lints.rust]

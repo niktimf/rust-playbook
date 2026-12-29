@@ -17,6 +17,14 @@ work=$(cd "$work" && pwd -P) || exit 1
 export RUST_PLAYBOOK_HOOK_DATA="$work/data"
 export CARGO_TARGET_DIR="$work/target"
 export RUST_PLAYBOOK_HOOK_DEBUG=1
+# The switches of the hooks lie in the home directory. The tests get their
+# own, with the checks turned on; cargo and rustup keep the real one.
+export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+export HOME="$work/home"
+switch="$HOME/.local/state/rust-playbook/checks-enabled"
+mkdir -p "$(dirname "$switch")"
+touch "$switch"
 
 crate="$work/crate"
 foreign="$work/foreign"
@@ -797,6 +805,24 @@ left_process_has_no_lock() {
 check "a process left by a test does not keep the lock" \
     left_process_has_no_lock
 kill "$(cat "$work/left")" 2> /dev/null
+
+# The checks run only where the user turned them on, whatever the project says.
+session="switch"
+run "$(payload SessionStart "$crate")"
+write_lib 'pub fn broken( -> u32 { 7 }'
+touch -t 203001010000 "$crate/src/lib.rs"
+rm "$switch"
+for event in Stop SubagentStop; do
+    run "$(payload "$event" "$crate")"
+    check "$event checks nothing until the user turns the checks on" \
+        bash -c '[ "$1" -eq 0 ] && [ -z "$2" ] &&
+            grep -q "skip: the checks are off on this machine" <<< "$3"' \
+        _ "$rc" "$out" "$err"
+done
+touch "$switch"
+run "$(payload Stop "$crate")"
+check "Stop checks the same project once they are on" \
+    bash -c '[ "$1" -eq 2 ] && grep -q "cargo fmt" <<< "$2"' _ "$rc" "$err"
 
 # findings-hook.sh prints nothing until the file with the findings exists.
 findings_home="$work/findings-home"

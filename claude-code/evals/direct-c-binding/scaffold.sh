@@ -8,6 +8,9 @@ real_home=$(perl -e 'print +(getpwuid $<)[7]')
 for dir in .rustup .cargo; do
     [ -e "$HOME/$dir" ] || ln -s "$real_home/$dir" "$HOME/$dir"
 done
+# The project sets `hooks = true`; the checks also need the switch of the user.
+mkdir -p "$HOME/.local/state/rust-playbook"
+touch "$HOME/.local/state/rust-playbook/checks-enabled"
 
 mkdir -p src vendor/libgeo
 

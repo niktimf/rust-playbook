@@ -56,6 +56,10 @@ allow-wildcard-paths = true
 deny = [
     { crate = "openssl-sys", reason = "TLS goes through rustls; lift this ban only in a project that needs OpenSSL" },
     { crate = "native-tls", reason = "TLS goes through rustls; lift this ban only in a project that needs OpenSSL" },
+    # Bindings to BoringSSL. RustSec has no entries for them, so cargo-deny
+    # does not report a vulnerability of the C library inside.
+    { crate = "boring-sys", reason = "TLS goes through rustls; lift this ban only in a project that needs BoringSSL" },
+    { crate = "btls-sys", reason = "TLS goes through rustls; lift this ban only in a project that needs BoringSSL" },
 ]
 
 [sources]

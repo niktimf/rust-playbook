@@ -2701,3 +2701,17 @@ callback-ом, и условие, когда библиотеку загружа
   позже. https://www.man7.org/linux/man-pages/man3/dlopen.3.html
 - Поводом для условия о `dlopen` стал проект автора: у двух библиотек совпали
   имена функций.
+
+## Запрет BoringSSL рядом с OpenSSL (2026-12-29)
+
+Решение автора: `boring-sys` и `btls-sys` запрещены в шаблоне `deny.toml`, сами
+`wreq`, `boring` и `tls-parser` в каталог не внесены.
+
+- Проба: проект с `boring` 5 и прежним шаблоном проходил
+  `cargo deny check bans licenses advisories` без замечаний. С новым шаблоном
+  его отклоняет запрет `boring-sys`.
+- RustSec на 2026-12-29: каталогов `boring`, `boring-sys` и `btls-sys` нет, у
+  `openssl-src` 25 записей, у `aws-lc-sys` пять.
+  https://github.com/rustsec/advisory-db/tree/main/crates
+- `boring-sys` 5.7.2 и `btls-sys` 0.5.6, оба MIT.
+  https://github.com/cloudflare/boring https://github.com/0x676e67/btls

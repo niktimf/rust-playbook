@@ -58,6 +58,15 @@ let answers: Vec<Answer> = stream::iter(0..3)
 Так же без `while let` с `push` обходится метод, который на каждом шаге меняет
 `self` и отдаёт `Option`: `iter::from_fn(|| self.take_next()).collect()`.
 
+Цепочку, где следующий элемент получается из предыдущего (от папки к
+родительской, от ошибки к её причине), собирай через `iter::successors`:
+
+```rust
+let chain: Vec<City> =
+    iter::successors(Some(city), |city| parents.get(city).copied())
+        .collect();
+```
+
 Текст из элементов собирай через список строк:
 `rows.iter().map(|row| format!("{row}\n")).collect::<Vec<_>>().concat()`. Прямой
 `collect::<String>()` после `format!` отклоняет clippy (`format_collect`).
@@ -109,6 +118,9 @@ let removed: Vec<Id> = ids
 let mut answers = Vec::new();
 let ended = timeout(limit, read(&mut stream, &mut answers)).await;
 ```
+
+Метод чужого trait-а получает `&mut self` и ничего не возвращает, как
+`visit_ident` у `syn::visit::Visit`: результат накапливай в поле через `push`.
 
 Правило о цепочках не относится и к значению из фиксированного набора
 полей внешнего формата (заголовок, кадр, адрес в протоколе): его пиши

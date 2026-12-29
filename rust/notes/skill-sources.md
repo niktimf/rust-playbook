@@ -2812,3 +2812,13 @@ callback-ом, и условие, когда библиотеку загружа
   https://github.com/dtolnay/anyhow#comparison-to-thiserror
 - В `rust/reference/cli` стоят обе: `LedgerError` через `thiserror`, верхняя
   граница через `anyhow`.
+
+## Накопление без цепочки (2026-12-30)
+
+Поводом стали замечания о карточке «Значение собирается итераторами».
+
+- `iter::successors`: каждый следующий элемент считается из предыдущего.
+  https://doc.rust-lang.org/std/iter/fn.successors.html
+- `syn::visit::Visit`: методы получают `&mut self` и ничего не возвращают,
+  поэтому результат остаётся в поле.
+  https://docs.rs/syn/latest/syn/visit/trait.Visit.html

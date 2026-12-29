@@ -2787,3 +2787,15 @@ callback-ом, и условие, когда библиотеку загружа
   https://docs.rs/secrecy/0.10.3/secrecy/struct.SecretBox.html
 - Проба: `matches` из карточки даёт `true` для равной строки и `false` для
   отличия в последнем байте и для другой длины.
+
+## Сравнение Arc (2026-12-30)
+
+Поводом стало замечание подборщика о ручном `Arc::ptr_eq` в `PartialEq`.
+
+- `Arc`, `impl PartialEq`: при `T: Eq` два `Arc` на одну аллокацию равны всегда.
+  https://doc.rust-lang.org/std/sync/struct.Arc.html#method.eq
+- `ArcEqIdent` в `rcs/arc.rs` и `RcEqIdent` в `rcs/rc.rs`: для `T: Eq` сначала
+  `ptr_eq`, потом сравнение содержимого.
+  https://github.com/rust-lang/rust/blob/1.101.0/library/alloc/src/rcs/arc.rs
+- Проба на Rust 1.101: для одной аллокации `eq` содержимого не вызван ни разу,
+  в структуре с derive тоже; если у `T` только `PartialEq`, вызван один раз.

@@ -24,7 +24,8 @@
 # workspace has .config/nextest.toml, otherwise with `cargo test`. On
 # failure exit 2 with a report on stderr; the client sends it back to the
 # agent. A turn that was already continued by this hook (stop_hook_active)
-# is let through to avoid a loop. The checks execute code of the project
+# is let through to avoid a loop. A role that only reads is let
+# through too: what fails is the unfinished work of another agent. The checks execute code of the project
 # (build scripts, procedural macros, tests) with the user's rights and
 # outside any agent sandbox, so they run only in a workspace whose
 # Cargo.toml contains
@@ -204,6 +205,24 @@ finish() {
     fi
     exit "$1"
 }
+
+# read_only_role: the subagent is a role of the plugin that changes no code,
+# the ones with readOnly in rust/agents/. Claude Code puts the name of the
+# plugin before the role, Codex does not.
+read_only_role() {
+    local role
+    role=$(field agent_type)
+    case "${role#rust-playbook:}" in
+        rust-critic | rust-dependency-scout | rust-researcher \
+            | rust-reviewer) return 0 ;;
+    esac
+    return 1
+}
+
+if [ "$event" = "SubagentStop" ] && read_only_role; then
+    debug "skip: a role that only reads"
+    finish 0
+fi
 
 if [ "$(field stop_hook_active)" = "true" ]; then
     debug "skip: already continued once"

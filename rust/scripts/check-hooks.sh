@@ -32,14 +32,15 @@ printf '\n[workspace]\n\n[workspace.metadata.rust-playbook]\nhooks = true\n' \
 session="session-1"
 failures=0
 
-# payload EVENT CWD [AGENT_ID] [STOP_HOOK_ACTIVE]
+# payload EVENT CWD [AGENT_ID] [STOP_HOOK_ACTIVE] [AGENT_TYPE]
 payload() {
     jq -n --arg event "$1" --arg cwd "$2" --arg session "$session" \
-        --arg agent "${3:-}" --argjson active "${4:-false}" '
+        --arg agent "${3:-}" --argjson active "${4:-false}" \
+        --arg type "${5:-general-purpose}" '
         {hook_event_name: $event, cwd: $cwd, session_id: $session,
          transcript_path: null, stop_hook_active: $active}
         + (if $agent == "" then {}
-           else {agent_id: $agent, agent_type: "general-purpose"} end)'
+           else {agent_id: $agent, agent_type: $type} end)'
 }
 
 # run PAYLOAD [HOOK_ARGS...]: sets rc, out, err
@@ -171,6 +172,27 @@ run "$(payload SubagentStop "$crate" writer)"
 check "SubagentStop reports a failing test of the subagent change" \
     bash -c '[ "$1" -eq 2 ] && grep -q "answer_is_forty_one" <<< "$2"' \
     _ "$rc" "$err"
+
+# The change is still broken, and it is not theirs.
+for definition in "$repo"/rust/agents/*.md; do
+    role=$(basename "$definition" .md)
+    if ! grep -qx 'readOnly: true' "$definition"; then
+        run "$(payload SubagentStop "$crate" writer false \
+            "rust-playbook:$role")"
+        check "SubagentStop of $role checks the change" \
+            bash -c '[ "$1" -eq 2 ] && grep -q "answer_is_forty_one" <<< "$2"' \
+            _ "$rc" "$err"
+        continue
+    fi
+    for type in "rust-playbook:$role" "$role"; do
+        run "$(payload SubagentStart "$crate" reading false "$type")"
+        touch "$crate/src/lib.rs"
+        run "$(payload SubagentStop "$crate" reading false "$type")"
+        check "SubagentStop of $type skips the checks" \
+            bash -c '[ "$1" -eq 0 ] && grep -q "only reads" <<< "$2"' \
+            _ "$rc" "$err"
+    done
+done
 
 run "$(payload SubagentStop "$crate" writer true)"
 check "SubagentStop with stop_hook_active lets the subagent stop" \

@@ -2625,3 +2625,15 @@ Rust 1.101.0:
   https://github.com/rust-lang/rust-clippy/issues/18188
 - Проверку отключают `Cargo.toml` проектов egui, reth, oxc, foundry, rerun,
   pnpm (поиск по коду GitHub).
+
+## Файлы с примерами в крейте логики (2026-12-29)
+
+Решение автора: тест остаётся в крейте логики. Четыре замечания ролей: пример
+карточки «Rstest `#[files]`» не проходил clippy с `core-clippy.toml`.
+
+- `rstest` 0.29.1: `#[mode = str]` и `#[mode = bytes]` подставляют содержимое
+  файла через `include_str!` и `include_bytes!`.
+  https://docs.rs/rstest/0.29.1/rstest/attr.rstest.html
+- Проба на Rust 1.101.0 с `core-clippy.toml`: встроенный файл, `#[mode = str]` и
+  функция чтения с `#[expect]` проходят, `fs::read_to_string` в другом месте
+  теста clippy отклоняет.

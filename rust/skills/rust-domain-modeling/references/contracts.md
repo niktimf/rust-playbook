@@ -43,6 +43,14 @@ generics/`impl Trait`; для runtime-набора и гетерогенной �
 
 Для async-trait заранее установи, нужен ли `dyn Trait` и должен ли future быть
 `Send`: простой `async fn` в trait-е не отвечает на эти вопросы автоматически.
+Если trait нужен как `dyn Trait`, метод возвращает `BoxFuture` из `futures`, а
+реализация заканчивается `.boxed()`; crate `async-trait` для этого не добавляй:
+
+```rust
+trait Rates: Send + Sync {
+    fn load(&self) -> BoxFuture<'_, Result<Rate, RatesError>>;
+}
+```
 
 Trait на границе с внешней системой описывает карточка [«Адаптер и trait
 на границе»](../../rust-application-architecture/references/boundaries.md#адаптер-и-trait-на-границе).

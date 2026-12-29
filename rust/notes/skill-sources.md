@@ -2729,3 +2729,21 @@ callback-ом, и условие, когда библиотеку загружа
   https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html
 - Граница между настройкой адаптера и второй реализацией проходит по
   зависимостям, чистая логика стендов лежит в `dev`: решение автора.
+
+## Семь коротких правил (2026-12-29)
+
+Решение автора по замечаниям ролей. Проверено:
+
+- `tokio` 1.55.1, `src/time/timeout.rs`: `poll` сначала опрашивает операцию,
+  потом срок. Проба: `timeout_at` со сроком, который прошёл пять секунд назад, и
+  `timeout(Duration::ZERO, ..)` возвращают `Ok` готовой операции.
+  https://docs.rs/tokio/latest/tokio/time/fn.timeout.html
+- `axum` 0.8.9, `src/serve/listener.rs`: после ошибки приёма соединения запись в
+  журнал и пауза в одну секунду, предела попыток нет.
+  https://github.com/tokio-rs/axum/blob/main/axum/src/serve/listener.rs
+- Проба: trait с методом `fn load(&self) -> BoxFuture<'_, _>` вызывается через
+  `Box<dyn Rates>`, реализация заканчивается `.boxed()`.
+  https://docs.rs/futures/latest/futures/future/type.BoxFuture.html
+- Момент не в `Duration`, место общей константы, выбор из двух равных crate и
+  каталог `support/`: решение автора. Файл `limits.rs` из одной константы
+  пропускают `cargo playbook` 0.2.0 и clippy с lint-ами шаблона.

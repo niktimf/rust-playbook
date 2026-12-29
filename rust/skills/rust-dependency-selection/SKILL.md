@@ -37,8 +37,10 @@ description: Use when starting a new Rust project, application, or command-line 
 Зафиксируй конкретную пользу; проверь качество API и документации,
 сопровождение, MSRV и transitive dependencies; лицензии и advisories проверяет
 `cargo deny check` по `deny.toml` (rust-project-tooling). Сравни с
-уже выбранными инструментами того же назначения. Отключи тяжёлые default
-features и включи только реально используемые.
+уже выбранными инструментами того же назначения. Если два crate подходят
+одинаково, бери тот, который уже есть в `Cargo.lock` (кто его привёл, покажет
+`cargo tree -i <crate>`). Отключи тяжёлые default features и включи только
+реально используемые.
 
 Общие версии и features объявляй в `[workspace.dependencies]`; member-крейты
 подключают их через `workspace = true`. `cargo add` новую запись там не создаёт:

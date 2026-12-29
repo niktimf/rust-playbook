@@ -7,6 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use assert_cmd::Command;
+use assert_cmd::cargo::cargo_bin_cmd;
 use predicates::str::contains;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -46,8 +47,7 @@ impl Ledger {
     }
 
     fn credits(&self, user: &str, amount: &str) -> Command {
-        let mut command =
-            Command::cargo_bin("credits").expect("the binary is built");
+        let mut command = cargo_bin_cmd!("credits");
         command
             .args(["--user", user, "--amount", amount, "--ledger"])
             .arg(self.path());

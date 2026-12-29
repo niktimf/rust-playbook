@@ -46,6 +46,13 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    бинарника. Hook плагина этот шаг не запускает: каждый крейт собирается
    по разу на каждую свою feature.
 
+   Инструмент со своим `Cargo.lock` (генератор, стенд, `fuzz/`) в workspace не
+   входит, и команды выше его не видят. Блок после `cargo machete` находит такие
+   файлы через `git ls-files` и запускает для каждого `cargo fmt`, clippy,
+   тесты и `cargo deny`. Запреты он берёт из корневого `deny.toml`; если
+   инструменту нужны свои, положи `deny.toml` рядом с его `Cargo.toml`. Hook
+   этот блок не запускает.
+
    `cargo playbook` проверяет файлы в `src/`:
    - файл не длиннее 250 строк кода без тестов и комментариев и отдаёт за
      свои пределы не больше 5 элементов (`pub`, `pub(crate)`,

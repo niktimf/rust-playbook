@@ -20,6 +20,9 @@
 #   its first use; its own tests cover the rest of its rules.
 # - the feature check of ci/check.sh passes on reference/ and rejects a crate
 #   that builds only together with its neighbor;
+# - the check of tools with their own Cargo.lock rejects a tool with an unused
+#   variable, a lock behind the manifest and a banned crate, and passes on a
+#   tool without them and on reference/, which has no tools;
 # - the module cycle check of ci/check.sh passes on reference/ and rejects
 #   two modules that use each other, and the script stops when cargo cannot
 #   read the workspace;
@@ -239,6 +242,53 @@ if ! (cd "$work/features" && sh -eu "$work/features.sh" \
     cat "$work/features.err" >&2
     status=1
 fi
+
+echo "== tools with their own Cargo.lock"
+sed -n '/^# A tool with its own Cargo.lock/,/^done$/p' "$check_sh" \
+    > "$work/tools.sh"
+(cd "$rust/reference" && sh -eu "$work/tools.sh") || status=1
+tool="$work/tools/gen"
+mkdir -p "$tool/src"
+cp "$rust/templates/deny.toml" "$work/tools/"
+tool_manifest() {
+    printf '%s\n' '[package]' 'name = "gen"' "version = \"$1\"" \
+        'edition = "2024"' 'publish = false' '' '[workspace]' \
+        > "$tool/Cargo.toml"
+}
+tool_manifest 0.1.0
+echo 'fn main() {}' > "$tool/src/main.rs"
+(cd "$tool" && cargo generate-lockfile --offline --quiet)
+git -C "$work/tools" init --quiet
+git -C "$work/tools" add gen
+tools_check() {
+    (cd "$work/tools" && CARGO_NET_OFFLINE=true sh -eu "$work/tools.sh") \
+        > "$work/tools.out" 2>&1
+}
+# rejects WHAT TEXT: the check fails and its output has TEXT.
+rejects() {
+    if tools_check; then
+        echo "the check of tools accepted $1" >&2
+        status=1
+    elif ! grep -q "$2" "$work/tools.out"; then
+        echo "the check of tools failed for another reason than $1:" >&2
+        cat "$work/tools.out" >&2
+        status=1
+    fi
+}
+if ! tools_check || ! grep -q 'gen/Cargo.toml' "$work/tools.out"; then
+    echo "the check of tools rejected or missed a clean tool:" >&2
+    cat "$work/tools.out" >&2
+    status=1
+fi
+printf '%s\n' 'fn main() {' '    let forgotten = 1;' '}' > "$tool/src/main.rs"
+rejects "an unused variable" 'unused variable: `forgotten`'
+echo 'fn main() {}' > "$tool/src/main.rs"
+tool_manifest 0.2.0
+rejects "a lock behind the manifest" '\-\-locked'
+tool_manifest 0.1.0
+printf '%s\n' '[bans]' 'deny = [{ crate = "gen", reason = "probe" }]' \
+    > "$tool/deny.toml"
+rejects "a crate banned by the deny.toml of the tool" 'gen.*banned'
 
 echo "== module cycles"
 block 'No cycle between the modules' EOF > "$work/cycles.sh"

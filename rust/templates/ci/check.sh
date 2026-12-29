@@ -54,6 +54,22 @@ cargo hack clippy --workspace --each-feature --locked -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 cargo deny --locked check
 cargo machete
+
+# A tool with its own Cargo.lock (a generator, a bench rig, fuzz/) is no
+# member of the workspace, and the commands above do not see it. --locked also
+# fails when the lock is behind the manifest. cargo-deny takes the deny.toml
+# of the root unless the tool has its own. The plugin hook leaves this out.
+git ls-files '*/Cargo.lock' | while IFS= read -r lock; do
+    manifest="$(dirname "$lock")/Cargo.toml"
+    echo "tool with its own lock: $manifest"
+    cargo fmt --manifest-path "$manifest" --check
+    cargo clippy --manifest-path "$manifest" --all-targets --all-features \
+        --locked -- -D warnings
+    # A test that reads its input must not take the rest of the list.
+    cargo test --manifest-path "$manifest" --locked < /dev/null
+    cargo deny --locked --manifest-path "$manifest" check
+done
+
 # The shape of the files under src/: no file over 250 code lines or with
 # more than 5 items visible outside it, tests and comments not counted; a
 # type declared above the first type, impl or function that uses it, a

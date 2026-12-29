@@ -2747,3 +2747,16 @@ callback-ом, и условие, когда библиотеку загружа
 - Момент не в `Duration`, место общей константы, выбор из двух равных crate и
   каталог `support/`: решение автора. Файл `limits.rs` из одной константы
   пропускают `cargo playbook` 0.2.0 и clippy с lint-ами шаблона.
+
+## Инструмент со своим Cargo.lock (2026-12-29)
+
+Решение автора: цикл в `ci/check.sh` по `git ls-files '*/Cargo.lock'`, hook его
+не запускает. Поводом стало замечание ревьюера от 2026-12-16 о генераторе
+привязок. Проверяет самотест `== tools with their own Cargo.lock` в
+`check-templates.sh`.
+
+- `cargo clippy --workspace` из корня не видит ошибку в таком инструменте.
+- `cargo pkgid --locked` не замечает, что lock отстал от манифеста, а
+  `cargo clippy --locked` падает (cargo 1.101).
+- cargo-deny 0.22.2 с `--manifest-path` берёт `deny.toml` рядом с манифестом, а
+  если его нет, то из текущего каталога.

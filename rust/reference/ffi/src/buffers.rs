@@ -84,15 +84,15 @@ unsafe fn output_buffer<'a>(
 
 /// The buffers of a call that may work in place. Equal pointers give one
 /// buffer of `len` bytes; partially overlapping ones are refused before any
-/// reference exists, since a `&[u8]` and a `&mut [u8]` over the same bytes
-/// are undefined behavior.
+/// reference to them exists, since a `&[u8]` and a `&mut [u8]` over the same
+/// bytes are undefined behavior.
 ///
 /// # Safety
 ///
-/// `input` is null with `len` zero or points to `len` readable bytes,
-/// writable too when it equals `output`. `output` is null with `capacity`
-/// zero or points to `capacity` writable bytes. Nothing else accesses them
-/// during `'a`.
+/// `input` is null with `len` zero or points to `len` readable bytes.
+/// `output` is null with `capacity` zero or points to `capacity` writable
+/// bytes. The two may overlap. During `'a` nothing else changes `input` or
+/// accesses `output`.
 pub(crate) unsafe fn in_out<'a>(
     input: *const u8,
     len: usize,
@@ -105,9 +105,9 @@ pub(crate) unsafe fn in_out<'a>(
         }
         let output = checked(output, "output")?;
         fits_a_slice(len, "input")?;
-        // SAFETY: non-null, at most isize::MAX bytes; `len` readable and
-        // writable bytes that nothing else accesses, as the caller
-        // guarantees.
+        // SAFETY: non-null, at most isize::MAX bytes; `len` readable bytes
+        // that lie in `output`, since `capacity` is not less, so they are
+        // writable and nothing else accesses them, as the caller guarantees.
         let output = unsafe { slice::from_raw_parts_mut(output.as_ptr(), len) };
         return Ok(InOut::InPlace(output));
     }
@@ -118,11 +118,11 @@ pub(crate) unsafe fn in_out<'a>(
     if overlap {
         return Err(EngineError::Overlap);
     }
-    // SAFETY: `len` readable bytes that nothing changes, as the caller
-    // guarantees; they do not overlap `output`.
+    // SAFETY: `len` readable bytes that nothing else changes, as the caller
+    // guarantees; they do not overlap `output`, as checked above.
     let input_bytes = unsafe { self::input(input, len, "input") }?;
-    // SAFETY: `capacity` writable bytes, as the caller guarantees; they do
-    // not overlap `input`.
+    // SAFETY: `capacity` writable bytes that nothing else accesses, as the
+    // caller guarantees; they do not overlap `input`, as checked above.
     let output = unsafe { output_buffer(output, capacity, "output") }?;
     Ok(InOut::Separate {
         input: input_bytes,

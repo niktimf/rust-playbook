@@ -109,7 +109,7 @@ pub(crate) unsafe fn free<T>(handle: *mut T) -> c_int {
 ///
 /// `context` is null, misaligned, or the `Visit` that `engine_scan` passed to
 /// the host, alive and unaliased during the call. `name` is null or a
-/// NUL-terminated string that lives during the call.
+/// NUL-terminated string that stays unchanged during the call.
 pub(crate) unsafe fn visit<'r>(
     context: *mut c_void,
     name: *const c_char,
@@ -126,8 +126,8 @@ pub(crate) unsafe fn visit<'r>(
     // The failure is recorded inside `catch_unwind` too: dropping an error
     // that the visit already holds may panic.
     let caught = panic::catch_unwind(AssertUnwindSafe(|| {
-        // SAFETY: null or NUL-terminated during the call, as the caller
-        // guarantees.
+        // SAFETY: null or NUL-terminated and unchanged during the call, as
+        // the caller guarantees.
         match unsafe { raw::c_str(name, "entry name") } {
             Ok(name) => body(&mut *visit, name),
             Err(error) => visit.fail(error),

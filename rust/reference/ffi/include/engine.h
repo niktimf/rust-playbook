@@ -125,7 +125,7 @@ int engine_free(struct Engine *engine);
  # Safety
 
  `engine` is null or a live handle from `engine_new`. `rule` is null or a
- NUL-terminated string.
+ NUL-terminated string that stays unchanged during the call.
  */
 int engine_add_rule(struct Engine *engine, const char *rule);
 
@@ -168,30 +168,35 @@ int engine_set_log_handler(struct Engine *engine,
 
 /*
  Asks the host for every entry and writes to `matched` how many names
- match a rule.
+ match a rule. An error code leaves `matched` unchanged.
 
  # Safety
 
  `engine` is null or a live handle from `engine_new`. `matched` is null or
- valid for writing one value. `for_each_entry` is null or calls `visit`
- only before it returns, with `context` and a name that is null or
- NUL-terminated; it does not unwind and does not free this engine. It may
- call this engine otherwise: the scan uses the rules it started with, and
- rules added or cleared meanwhile apply from the next scan.
+ valid for writing one value, and nothing else accesses it during the call,
+ a nested `engine_scan` included. `for_each_entry` is null or calls `visit`
+ only before it returns, one call at a time, with `context` and a name that
+ is null or NUL-terminated and stays unchanged until `visit` returns; it
+ does not unwind and does not free this engine. It may call this engine
+ otherwise: the scan uses the rules it started with, and rules added or
+ cleared meanwhile apply from the next scan.
  */
 int engine_scan(struct Engine *engine, ForEachEntry for_each_entry, void *host, size_t *matched);
 
 /*
  Writes `name` with its ASCII letters lowercased to `output` and its
  length to `written`. `output` may be `name` itself: the call then works in
- place.
+ place. An error code leaves `written` unchanged.
 
  # Safety
 
  `name` is null with `len` zero or points to `len` readable bytes.
  `output` is null with `capacity` zero or points to `capacity` writable
- bytes. The two are the same buffer or do not overlap. `written` is null
- or valid for writing one value and overlaps neither buffer.
+ bytes. The two may overlap: equal pointers work in place, and on a partial
+ overlap the call returns `ENGINE_ERR_OVERLAP` without reading or writing
+ either buffer. `written` is null or valid for writing one value and
+ overlaps neither buffer. During the call nothing else changes `name` or
+ accesses `output` or `written`.
  */
 int engine_fold_case(const uint8_t *name,
                      size_t len,

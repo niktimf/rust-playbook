@@ -16,6 +16,10 @@ resolver = "3"
 # license checks and versionless path dependencies of workspace crates.
 publish = false
 
+[workspace.dependencies]
+# Only what several crates use; they take it with `workspace = true`.
+thiserror = "2.0"
+
 [workspace.metadata.rust-playbook]
 # The rust-playbook hook runs cargo fmt, clippy and the tests before an agent
 # finishes. These checks execute build scripts, procedural macros and tests of

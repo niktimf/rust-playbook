@@ -69,7 +69,7 @@ pub unsafe extern "C" fn engine_free(engine: *mut Engine) -> c_int {
 /// # Safety
 ///
 /// `engine` is null or a live handle from `engine_new`. `rule` is null or a
-/// NUL-terminated string.
+/// NUL-terminated string that stays unchanged during the call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_add_rule(
     engine: *mut Engine,
@@ -150,23 +150,25 @@ pub unsafe extern "C" fn engine_set_log_handler(
 
 /// The [`EntryVisitor`] of `engine_scan`.
 unsafe extern "C" fn visit_entry(context: *mut c_void, name: *const c_char) {
-    // SAFETY: the host passes the `context` that `engine_scan` gave it and a
-    // name that is null or NUL-terminated, as the contract of `engine_scan`
-    // says.
+    // SAFETY: as the contract of `engine_scan` says, the host passes the
+    // `context` it got, one call at a time, and a name that is null or
+    // NUL-terminated and unchanged during the call.
     unsafe { guard::visit(context, name, Visit::record) }
 }
 
 /// Asks the host for every entry and writes to `matched` how many names
-/// match a rule.
+/// match a rule. An error code leaves `matched` unchanged.
 ///
 /// # Safety
 ///
 /// `engine` is null or a live handle from `engine_new`. `matched` is null or
-/// valid for writing one value. `for_each_entry` is null or calls `visit`
-/// only before it returns, with `context` and a name that is null or
-/// NUL-terminated; it does not unwind and does not free this engine. It may
-/// call this engine otherwise: the scan uses the rules it started with, and
-/// rules added or cleared meanwhile apply from the next scan.
+/// valid for writing one value, and nothing else accesses it during the call,
+/// a nested `engine_scan` included. `for_each_entry` is null or calls `visit`
+/// only before it returns, one call at a time, with `context` and a name that
+/// is null or NUL-terminated and stays unchanged until `visit` returns; it
+/// does not unwind and does not free this engine. It may call this engine
+/// otherwise: the scan uses the rules it started with, and rules added or
+/// cleared meanwhile apply from the next scan.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_scan(
     engine: *mut Engine,
@@ -175,13 +177,14 @@ pub unsafe extern "C" fn engine_scan(
     matched: *mut usize,
 ) -> c_int {
     let scan = |rules: &Rules| {
-        // SAFETY: `matched` is null or writable, as the caller guarantees.
+        // SAFETY: `matched` is null or writable, and nothing else accesses it
+        // during the call, as the caller guarantees.
         let matched = unsafe { raw::output(matched, "matched") }?;
         let for_each_entry =
             for_each_entry.ok_or(EngineError::Null("for_each_entry"))?;
         let mut visit = Visit::new(rules);
         // SAFETY: the host calls `visit_entry` with the `Visit` above only
-        // before it returns, as the caller guarantees.
+        // before it returns, one call at a time, as the caller guarantees.
         let code = unsafe {
             for_each_entry(host, visit_entry, (&raw mut visit).cast())
         };
@@ -197,14 +200,17 @@ pub unsafe extern "C" fn engine_scan(
 
 /// Writes `name` with its ASCII letters lowercased to `output` and its
 /// length to `written`. `output` may be `name` itself: the call then works in
-/// place.
+/// place. An error code leaves `written` unchanged.
 ///
 /// # Safety
 ///
 /// `name` is null with `len` zero or points to `len` readable bytes.
 /// `output` is null with `capacity` zero or points to `capacity` writable
-/// bytes. The two are the same buffer or do not overlap. `written` is null
-/// or valid for writing one value and overlaps neither buffer.
+/// bytes. The two may overlap: equal pointers work in place, and on a partial
+/// overlap the call returns `ENGINE_ERR_OVERLAP` without reading or writing
+/// either buffer. `written` is null or valid for writing one value and
+/// overlaps neither buffer. During the call nothing else changes `name` or
+/// accesses `output` or `written`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_fold_case(
     name: *const u8,
@@ -214,11 +220,11 @@ pub unsafe extern "C" fn engine_fold_case(
     written: *mut usize,
 ) -> c_int {
     let fold = || {
-        // SAFETY: `written` is null or writable and overlaps neither buffer,
-        // as the caller guarantees.
+        // SAFETY: `written` is null or writable, overlaps neither buffer, and
+        // nothing else accesses it during the call, as the caller guarantees.
         let written = unsafe { raw::output(written, "written") }?;
-        // SAFETY: valid buffers, as the caller guarantees; `in_out` refuses
-        // a partial overlap.
+        // SAFETY: valid buffers, and nothing else changes `name` or accesses
+        // `output` during the call, as the caller guarantees.
         let in_out = unsafe { buffers::in_out(name, len, output, capacity) }?;
         written.write(rules::fold_case(in_out)?);
         Ok(())

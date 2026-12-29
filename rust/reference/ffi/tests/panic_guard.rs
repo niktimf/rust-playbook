@@ -13,7 +13,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use syn::visit::{self, Visit};
-use syn::{Abi, Block, Expr, ImplItemFn, ItemFn, ItemMod, Signature, Stmt};
+use syn::{
+    Abi, Block, Expr, ImplItemFn, ItemFn, ItemMod, Signature, Stmt, TraitItemFn,
+};
 use syn_inline_mod::InlinerBuilder;
 
 #[derive(Default)]
@@ -58,6 +60,13 @@ impl<'ast> Visit<'ast> for CAbiFunctions {
             self.modules.pop();
         }
     }
+
+    fn visit_trait_item_fn(&mut self, function: &'ast TraitItemFn) {
+        if let Some(body) = &function.default {
+            self.check(&function.sig, body);
+        }
+        visit::visit_trait_item_fn(self, function);
+    }
 }
 
 /// The functions with a C ABI in `file` whose body is not one call of a
@@ -69,13 +78,17 @@ fn unguarded(file: &syn::File) -> Vec<String> {
     functions.unguarded
 }
 
+/// Whether C or C++ can call a function of this ABI. Every ABI counts except
+/// the listed ones, so an ABI that the compiler gains later is checked too;
+/// `extern` alone means "C".
 fn has_c_abi(abi: &Abi) -> bool {
-    /// ABIs whose functions C or C++ can call; `extern` alone means "C".
-    const C_ABIS: &[&str] = &["C", "C-unwind", "system", "system-unwind"];
+    /// "Rust" is the ABI of ordinary functions. Only a naked function has
+    /// "custom", and there is no Rust code in its body to wrap.
+    const NOT_CHECKED: &[&str] = &["Rust", "custom"];
 
     abi.name
         .as_ref()
-        .is_none_or(|name| C_ABIS.contains(&name.value().as_str()))
+        .is_none_or(|name| !NOT_CHECKED.contains(&name.value().as_str()))
 }
 
 /// Closures bound with `let`, then one call of a function from `guard`,
@@ -262,13 +275,24 @@ fn statement_before_the_wrapper_is_unguarded() {
 }
 
 #[test]
-fn system_abi_and_bare_extern_are_checked() {
+fn bare_extern_and_an_abi_this_test_does_not_know_are_checked() {
     let source = r#"
-        extern "system" fn window(handle: Hwnd) -> i32 { record(handle) }
-        extern fn plain() { work(); }
+        extern fn bare() { work(); }
+        extern "abi-of-the-future" fn unknown() { work(); }
     "#;
 
-    assert_eq!(unguarded(&parsed(source)), ["window", "plain"]);
+    assert_eq!(unguarded(&parsed(source)), ["bare", "unknown"]);
+}
+
+#[test]
+fn rust_abi_and_custom_abi_are_not_checked() {
+    let source = r#"
+        extern "Rust" fn ordinary() { work(); }
+        #[unsafe(naked)]
+        unsafe extern "custom" fn naked() { naked_asm!("ret") }
+    "#;
+
+    assert_eq!(unguarded(&parsed(source)), Vec::<String>::new());
 }
 
 #[test]
@@ -277,6 +301,18 @@ fn function_in_an_impl_block_is_checked() {
         r#"impl Bridge { extern "C" fn callback(&self) { self.record(); } }"#;
 
     assert_eq!(unguarded(&parsed(source)), ["callback"]);
+}
+
+#[test]
+fn trait_method_is_checked_when_it_has_a_body() {
+    let source = r#"
+        trait Bridge {
+            extern "C" fn declared(&self);
+            extern "C" fn with_a_body(&self) { self.record(); }
+        }
+    "#;
+
+    assert_eq!(unguarded(&parsed(source)), ["with_a_body"]);
 }
 
 #[test]

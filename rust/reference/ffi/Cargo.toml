@@ -10,7 +10,7 @@ publish.workspace = true
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
-thiserror = "2.0"
+thiserror.workspace = true
 
 [dev-dependencies]
 # tests/panic_guard.rs walks the parsed sources; `full` and `visit` reach

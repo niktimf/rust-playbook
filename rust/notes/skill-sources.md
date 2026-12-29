@@ -2637,3 +2637,19 @@ Rust 1.101.0:
 - Проба на Rust 1.101.0 с `core-clippy.toml`: встроенный файл, `#[mode = str]` и
   функция чтения с `#[expect]` проходят, `fs::read_to_string` в другом месте
   теста clippy отклоняет.
+
+## Четыре правила для тестов (2026-12-29)
+
+Решение автора по замечаниям ролей: имена у стратегий в кортеже, повтор списка
+`#[case]`, `PartialEq` ради теста, feature `test-util`.
+
+- `rstest_reuse` 0.7.2 выносит список случаев в шаблон `#[template]`; не
+  подключается. https://docs.rs/rstest_reuse/0.7.2/
+- Rust API Guidelines, C-COMMON-TRAITS: публичные типы сразу реализуют обычные
+  трейты, в том числе `PartialEq`.
+  https://rust-lang.github.io/api-guidelines/interoperability.html
+- Feature `test-util` в tokio: в набор `full` она не входит.
+  https://docs.rs/tokio/latest/tokio/#feature-flags
+- Проба на Rust 1.101.0: после `derive(PartialEq)` пометка
+  `#[expect(dead_code)]` на поле не выполняется; тест соседнего крейта видит
+  метод за `test-util`, обычная сборка этого крейта собирается без feature.

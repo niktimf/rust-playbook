@@ -83,9 +83,15 @@ description: Use when starting a new Rust project, crate, binary, or service, ad
 
 ## Отчёты по diff
 
-Замечания `rust-reviewer` уровня `blocking` возвращай
-`rust-implementer`. Замену из отчёта `rust-dependency-scout` тоже
-возвращай `rust-implementer`. Если замена добавляет crate, которого нет в
+Замечания `rust-reviewer` уровней `blocking` и `should` возвращай
+`rust-implementer` одним списком. Если среди них есть `blocking`, после
+исправления запусти `rust-reviewer` ещё раз; после одних `should` второе
+ревью не нужно. Замечания `nit` исправлять не обязательно: перечисли их в
+итоге задачи. Раздел «Вопросы автору» покажи автору, до его ответа этот
+код не меняй.
+
+Замену из отчёта `rust-dependency-scout` тоже возвращай
+`rust-implementer`. Если замена добавляет crate, которого нет в
 утверждённом проекте, сначала покажи её автору. Пробел без замены (свой
 код не покрывает случай стандарта, протокола или crate) покажи автору в
 итоге задачи; `rust-implementer` исправляет его после решения автора.

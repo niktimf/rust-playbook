@@ -2681,3 +2681,23 @@ Rust 1.101.0:
   https://github.com/matrix-org/matrix-rust-sdk
   https://github.com/nymtech/nym-vpn-client
   https://github.com/bitwarden/sdk-internal
+
+## Rust вызывает чужую C-библиотеку (2026-12-29)
+
+Решение автора: карточка о данных, которые Rust отдаёт библиотеке вместе с
+callback-ом, и условие, когда библиотеку загружают через `dlopen`.
+
+- Rustonomicon, «Asynchronous callbacks»: после уничтожения объекта Rust
+  библиотека не должна вызывать callback.
+  https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks
+- rusqlite отдаёт `Box::into_raw` вместе с функцией `free_boxed_value`.
+  https://github.com/rusqlite/rusqlite/blob/master/src/functions.rs
+- curl-rust вызывает `curl_easy_cleanup` в `Drop` владельца.
+  https://github.com/alexcrichton/curl-rust/blob/main/src/easy/handler.rs
+- Проба под Miri с двойником библиотеки, который вызывает callback из своего
+  потока: владелец уничтожен раньше завершения, запуск вернул ошибку; утечек и
+  чтения освобождённой памяти нет.
+- `dlopen(3)`: `RTLD_LOCAL` не отдаёт символы библиотеки тем, которые загружены
+  позже. https://www.man7.org/linux/man-pages/man3/dlopen.3.html
+- Поводом для условия о `dlopen` стал проект автора: у двух библиотек совпали
+  имена функций.

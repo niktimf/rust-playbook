@@ -277,6 +277,53 @@ elif ! grep -q 'levels-io-store' "$work/crate-deny.err"; then
     status=1
 fi
 
+echo "== lock"
+# The block of ci/check.sh, then a run that notes when it starts and ends.
+{
+    echo 'set -eu'
+    sed -n '/^# One full run at a time/,/^rm -f "$answer"$/p' "$check_sh"
+    echo 'echo "start $1" >> "$LOG"; sleep "$2"; echo "end $1" >> "$LOG"'
+    echo 'sleep 30 > /dev/null 2>&1 & echo $! >> "$LEFT"'
+} > "$work/lock.sh"
+git -c init.defaultBranch=main init --quiet "$work/lock"
+git -C "$work/lock" -c user.name=test -c user.email=test@example.test \
+    commit --quiet --no-verify --allow-empty --message init
+git -C "$work/lock" worktree add --quiet --detach "$work/lock-neighbor"
+export LOG="$work/lock.log" LEFT="$work/lock.left"
+(cd "$work/lock" && sh "$work/lock.sh" first 2) &
+until grep -qs 'start first' "$LOG"; do sleep 0.1; done
+# The first run leaves a process behind, the second must not wait for it.
+(cd "$work/lock-neighbor" && sh "$work/lock.sh" second 0 \
+    2> "$work/lock.err") || status=1
+if ! kill -0 "$(head -n 1 "$LEFT")" 2> /dev/null; then
+    echo "the lock was kept by a process that the first run left" >&2
+    status=1
+fi
+wait
+if [ "$(tr '\n' ' ' < "$LOG")" != "start first end first start second end second " ]
+then
+    echo "two runs in one repository did not wait for each other:" >&2
+    cat "$LOG" >&2
+    status=1
+fi
+if ! grep -q 'waiting for another check' "$work/lock.err"; then
+    echo "the second run did not say that it waits" >&2
+    status=1
+fi
+# Without git there is nothing to lock, the checks still run.
+if ! (cd "$work" && GIT_DIR="$work/none" sh "$work/lock.sh" bare 0 \
+        2> "$work/lock.err") \
+    || ! grep -q 'without a lock' "$work/lock.err"; then
+    echo "a run outside git did not go on without a lock" >&2
+    status=1
+fi
+xargs kill < "$LEFT" 2> /dev/null
+# The hook has to take the lock under the same name.
+if ! grep -q '/rust-playbook-check' "$rust/hooks/rust-hook.sh"; then
+    echo "the hook and ci/check.sh name their lock differently" >&2
+    status=1
+fi
+
 echo "== korsai"
 if command -v korsai > /dev/null; then
     pinned=$(sed -n '/korsai/s/.*--tag v\([0-9.]*\).*/\1/p' "$check_sh")

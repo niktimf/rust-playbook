@@ -32,6 +32,11 @@
 #     [workspace.metadata.rust-playbook]
 #     hooks = true
 #
+# The checks hold a lock shared by all worktrees of the repository, the one
+# templates/ci/check.sh takes: two full runs at a time slow each other down
+# until tests with deadlines fail. When the lock is still taken after five
+# minutes, the checks are left to the next Stop and the user gets a message.
+#
 # The hook never blocks outside such a workspace or when its own tools are
 # missing. RUST_PLAYBOOK_HOOK_DEBUG=1 prints the decision to stderr.
 set -uo pipefail
@@ -212,7 +217,9 @@ trap 'rm -f "$report" "$started"' EXIT
 root_failed=false
 run_check() {
     local output status lines
-    output=$("$@" 2>&1)
+    # Descriptor 9 holds the lock: a process that outlives the check must
+    # not keep it.
+    output=$("$@" 2>&1 9>&-)
     status=$?
     [ "$status" -eq 0 ] && return 0
     root_failed=true
@@ -341,7 +348,34 @@ core_configs() {
     return "$status"
 }
 
+# The hook has ten minutes for everything, half of them may pass in the queue.
+lock_wait=${RUST_PLAYBOOK_HOOK_LOCK_WAIT:-300}
+lock_held=
+# take_lock: takes the lock of the repository of the current directory on
+# descriptor 9 and keeps it until the hook ends. Fails only when another run
+# has not let it go in time; without git, lockf (macOS) or flock (Linux) the
+# checks run without a lock.
+take_lock() {
+    local lock left status=0
+    lock=$(git rev-parse --path-format=absolute --git-common-dir \
+        2> /dev/null)/rust-playbook-check || return 0
+    [ "$lock" = "$lock_held" ] && return 0
+    { exec 9> "$lock"; } 2> /dev/null || return 0
+    lock_held=$lock
+    left=$((lock_wait > SECONDS ? lock_wait - SECONDS : 0))
+    if command -v lockf > /dev/null 2>&1; then
+        lockf -s -t "$left" 9 2> /dev/null || status=$?
+    elif command -v flock > /dev/null 2>&1; then
+        flock -E 75 -w "$left" 9 2> /dev/null || status=$?
+    fi
+    # Any other status is a tool that cannot lock a descriptor.
+    [ "$status" -ne 75 ] && return 0
+    lock_held=
+    return 1
+}
+
 failed_roots=()
+busy_roots=()
 # check_root ROOT: runs the checks in one workspace when it opted in and its
 # Rust files changed after the stamp.
 check_root() {
@@ -373,6 +407,12 @@ check_root() {
         -newer "$stamp" -print -quit 2> /dev/null)
     if [ -z "$changed" ]; then
         debug "skip: no changes: $root"
+        return 0
+    fi
+
+    if ! take_lock; then
+        busy_roots+=("$root")
+        debug "skip: another run holds the lock: $root"
         return 0
     fi
 
@@ -412,6 +452,11 @@ for root in "${roots[@]}"; do
 done
 
 if [ "${#failed_roots[@]}" -eq 0 ]; then
+    if [ "${#busy_roots[@]}" -gt 0 ]; then
+        jq -n --arg roots "${busy_roots[*]}" '{systemMessage:
+            ("rust-playbook: no checks in \($roots), another run in this"
+             + " repository was still going. The next stop checks it.")}'
+    fi
     finish 0
 fi
 

@@ -5,6 +5,34 @@ set -eu
 #     cargo install --locked cargo-deny cargo-machete cargo-modules
 #     cargo install --locked --git https://github.com/niktimf/cargo-playbook --tag v0.2.0
 #     apt-get install jq    # or: brew install jq
+
+# One full run at a time in a repository, all its worktrees included: two of
+# them slow each other down until tests with deadlines fail. The plugin hook
+# takes the same lock. A helper process holds it for as long as this script
+# lives, so a process that the tests leave behind cannot keep it. lockf comes
+# with macOS, flock with Linux.
+repository=$(git rev-parse --path-format=absolute --git-common-dir) || repository=
+hold='lockf -k'
+command -v lockf > /dev/null || hold='flock -o'
+answer=$(mktemp)
+{
+    $hold "${repository:-/none}/rust-playbook-check" sh -c \
+        'echo held > "$1"; while kill -0 "$2"; do sleep 1; done' \
+        - "$answer" "$$" || echo failed > "$answer"
+} > /dev/null 2>&1 &
+polls=0
+until [ -s "$answer" ]; do
+    if [ "$polls" -eq 5 ]; then
+        echo "waiting for another check of this repository" >&2
+    fi
+    polls=$((polls + 1))
+    sleep 0.2
+done
+if [ "$(cat "$answer")" = failed ]; then
+    echo "warning: the checks run without a lock" >&2
+fi
+rm -f "$answer"
+
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --locked

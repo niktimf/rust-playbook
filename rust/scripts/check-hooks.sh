@@ -618,6 +618,81 @@ check "Claude Code sends Write, Edit and Skill through the skill gate" \
 check "the skill gate ships in the Claude Code package" \
     grep -qxF claude-code/skill-gate.sh "$repo/claude-code/package-files"
 
+# One full run at a time in a repository: the hook and ci/check.sh share a
+# lock, and so do the worktrees.
+session="session-lock"
+locked="$work/locked"
+cargo new --lib --quiet --vcs none --name locked "$locked"
+printf '\n[workspace]\n\n[workspace.metadata.rust-playbook]\nhooks = true\n' \
+    >> "$locked/Cargo.toml"
+git -c init.defaultBranch=main init --quiet "$locked"
+git -C "$locked" add --all
+git -C "$locked" -c user.name=test -c user.email=test@example.test \
+    commit --quiet --no-verify --message init
+git -C "$locked" worktree add --quiet --detach "$work/neighbor"
+lock="$locked/.git/rust-playbook-check"
+
+# hold SECONDS: holds the lock from another process, returns once it has it.
+hold() {
+    rm -f "$work/held"
+    if command -v lockf > /dev/null 2>&1; then
+        lockf -k "$lock" sh -c "touch '$work/held'; sleep $1; rm '$work/held'" &
+    else
+        flock -o "$lock" sh -c "touch '$work/held'; sleep $1; rm '$work/held'" &
+    fi
+    until [ -e "$work/held" ]; do sleep 0.1; done
+}
+# lock_is_free: takes the lock without waiting and lets it go.
+lock_is_free() {
+    if command -v lockf > /dev/null 2>&1; then
+        lockf -s -t 0 -k "$lock" true
+    else
+        flock -n "$lock" true
+    fi
+}
+
+run "$(payload SessionStart "$work/neighbor")"
+sleep 1
+echo 'pub fn  unformatted() {}' > "$work/neighbor/src/lib.rs"
+hold 30
+holder=$!
+RUST_PLAYBOOK_HOOK_LOCK_WAIT=1 run "$(payload Stop "$work/neighbor")"
+check "Stop skips the checks while another worktree holds the lock" \
+    bash -c '[ "$1" -eq 0 ] && grep -q "another run holds the lock" <<< "$3" &&
+        jq -e ".systemMessage | contains(\"/neighbor\")" <<< "$2" > /dev/null' \
+    _ "$rc" "$out" "$err"
+pkill -P "$holder" 2> /dev/null
+wait "$holder" 2> /dev/null
+run "$(payload Stop "$work/neighbor")"
+check "the next Stop checks the files left without checks" \
+    bash -c '[ "$1" -eq 2 ] && grep -q "== cargo fmt" <<< "$2"' _ "$rc" "$err"
+
+# The test of the crate fails while the lock is held.
+printf '%s\n' '#[test]' 'fn the_lock_is_free() {' \
+    "    let held = \"$work/held\";" \
+    '    assert!(!std::path::Path::new(held).exists());' '}' \
+    > "$work/neighbor/src/lib.rs"
+hold 8
+run "$(payload Stop "$work/neighbor")"
+check "Stop waits for the lock and then checks" \
+    bash -c '[ "$1" -eq 0 ] && [ -z "$2" ] &&
+        grep -q "check: passed" <<< "$3"' _ "$rc" "$out" "$err"
+wait
+
+# The test leaves a process behind, as a server started by a test may do.
+printf '%s\n' '#[test]' 'fn leaves_a_process() {' \
+    '    let mut shell = std::process::Command::new("sh");' \
+    "    let script = \"sleep 30 > /dev/null 2>&1 & echo \$! > '$work/left'\";" \
+    '    assert!(shell.args(["-c", script]).status().unwrap().success());' \
+    '}' > "$work/neighbor/src/lib.rs"
+run "$(payload Stop "$work/neighbor")"
+left_process_has_no_lock() {
+    kill -0 "$(cat "$work/left")" && lock_is_free
+}
+check "a process left by a test does not keep the lock" \
+    left_process_has_no_lock
+kill "$(cat "$work/left")" 2> /dev/null
+
 if [ "$failures" -eq 0 ]; then
     echo "hooks: OK"
     exit 0

@@ -16,7 +16,8 @@ skills:
 rust-testing, rust-domain-modeling, rust-application-architecture,
 rust-dependency-selection и rust-code-style уже в контексте. Их references в
 контекст не входят: карточки с правилами лежат там, и их нужно прочитать до
-того, как писать код. Путь к reference считай от строки «Base directory for this
+того, как писать код. У rust-code-style references нет, его карточки стоят в
+самом `SKILL.md`. Путь к reference считай от строки «Base directory for this
 skill» соответствующего skill.
 
 Перед кодом прочитай:
@@ -56,7 +57,8 @@ rust-dependency-selection.
 
 Перед отчётом выполни `cargo fmt --all`, затем
 `cargo clippy --workspace --all-targets --all-features -- -D warnings` и
-`cargo test --workspace`, и исправь всё, что они нашли. В отчёте перечисли
+`cargo test --workspace` (или `cargo nextest run --workspace`, если в корне
+есть `.config/nextest.toml`), и исправь всё, что они нашли. В отчёте перечисли
 прочитанные references и карточки, которые повлияли на код.
 
 Противоречия в самих карточках и шаблонах rust-playbook в код,

@@ -15,14 +15,21 @@ readOnly: true
 rust-domain-modeling, rust-dependency-selection, rust-testing и
 rust-code-style уже в контексте. Их references в контекст не входят:
 карточки с правилами лежат там. Путь к reference считай от строки «Base
-directory for this skill» соответствующего skill.
+directory for this skill» соответствующего skill. У rust-code-style
+references нет, его карточки стоят в самом `SKILL.md`.
 
-До проверки прочитай целиком проект, references, которые читает
-`rust-architect` (`boundaries.md`, `errors.md`, `value-types.md`,
-`entities-and-states.md`, `contracts.md`, `preferred-crates.md`,
-`unit-tests.md`), и
-lint-ы шаблона: `../../templates/cargo-workspace.toml` и
-`../../templates/clippy.toml` от каталога любого из этих skills.
+Рабочее дерево и HEAD не меняй (`git checkout`, `git switch`, `git stash`,
+`git reset`): в том же каталоге могут работать другие. Другой коммит читай
+через `git show <коммит>:<файл>` и `git diff`.
+
+До проверки прочитай целиком проект, references, которые читает `rust-architect`
+(`boundaries.md`, `errors.md`, `value-types.md`, `entities-and-states.md`,
+`contracts.md`, `preferred-crates.md`, `unit-tests.md`, а при async, задачах,
+потоках, каналах или таймаутах ещё `runtime.md`), и lint-ы шаблона:
+`../../templates/cargo-workspace.toml` и `../../templates/clippy.toml` от
+каталога любого из этих skills. Если в проекте есть `unsafe`, FFI или C ABI,
+прочитай ещё `SKILL.md` skill rust-unsafe (каталог рядом с каталогами этих
+skills) и все его references.
 
 Ищи:
 

@@ -18,6 +18,8 @@
 #   the last check is a warning);
 # - cargo playbook passes on reference/ and rejects a type declared below
 #   its first use; its own tests cover the rest of its rules.
+# - the feature check of ci/check.sh passes on reference/ and rejects a crate
+#   that builds only together with its neighbor;
 # - the module cycle check of ci/check.sh passes on reference/ and rejects
 #   two modules that use each other, and the script stops when cargo cannot
 #   read the workspace;
@@ -33,8 +35,9 @@
 # - the crate deny check of ci/check.sh passes on reference/, whose domain
 #   crate has its own deny.toml, and rejects a crate whose deny.toml bans a
 #   crate it takes.
-# Needs cargo, git, jq, cargo-deny, cargo-playbook and cargo-modules; korsai
-# is optional. Exits non-zero on the first mismatch report.
+# Needs cargo, git, jq, cargo-deny, cargo-hack, cargo-playbook and
+# cargo-modules; korsai is optional. Exits non-zero on the first mismatch
+# report.
 set -euo pipefail
 
 rust=$(cd "$(dirname "$0")/.." && pwd)
@@ -187,6 +190,55 @@ block() {
         "$check_sh"
     sed -n "\\|^# $1|,/^$2\$/p" "$check_sh"
 }
+
+echo "== features"
+sed -n '/^# Every crate on its own/,/^cargo hack/p' "$check_sh" \
+    > "$work/features.sh"
+(cd "$rust/reference" && sh -eu "$work/features.sh" 2> /dev/null) || status=1
+features="$work/features/crates"
+mkdir -p "$features/link/src" "$features/client/src" "$features/server/src"
+printf '%s\n' '[workspace]' 'members = ["crates/*"]' 'resolver = "3"' \
+    > "$work/features/Cargo.toml"
+printf '%s\n' '[package]' 'name = "link"' 'edition = "2024"' '' \
+    '[features]' 'client = []' 'server = []' > "$features/link/Cargo.toml"
+for side in client server; do
+    printf '%s\n' '[package]' "name = \"$side\"" 'edition = "2024"' '' \
+        '[dependencies]' \
+        "link = { path = \"../link\", features = [\"$side\"] }" \
+        > "$features/$side/Cargo.toml"
+    echo "fn main() { println!(\"{}\", link::$side()); }" \
+        > "$features/$side/src/main.rs"
+done
+# link WHO: both sides call port(), which exists under the condition WHO.
+link() {
+    printf '%s\n' '#[cfg(feature = "client")]' \
+        'pub fn client() -> u16 { port() }' '#[cfg(feature = "server")]' \
+        'pub fn server() -> u16 { port() }' "#[cfg($1)]" \
+        'fn port() -> u16 { 443 }' > "$features/link/src/lib.rs"
+}
+link 'feature = "server"'
+if ! (cd "$work/features" && cargo generate-lockfile --offline --quiet \
+        && cargo clippy --workspace --all-features --locked --quiet \
+            -- -D warnings); then
+    echo "the crates of the feature check do not build together" >&2
+    status=1
+fi
+if (cd "$work/features" && sh -eu "$work/features.sh" \
+        2> "$work/features.err"); then
+    echo "the feature check accepted a crate that does not build alone" >&2
+    status=1
+elif ! grep -q 'cannot find function `port`' "$work/features.err"; then
+    echo "the feature check failed without naming the function:" >&2
+    cat "$work/features.err" >&2
+    status=1
+fi
+link 'any(feature = "client", feature = "server")'
+if ! (cd "$work/features" && sh -eu "$work/features.sh" \
+        2> "$work/features.err"); then
+    echo "the feature check rejected crates that build alone:" >&2
+    cat "$work/features.err" >&2
+    status=1
+fi
 
 echo "== module cycles"
 block 'No cycle between the modules' EOF > "$work/cycles.sh"

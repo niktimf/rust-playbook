@@ -2519,3 +2519,21 @@ rust/templates/cargo-workspace.toml: шаг `korsai` с 12 правилами
 - Стабильные ABI, которые вызывает C, перечислены в Rust Reference, раздел о
   внешних блоках. Эталон `tests/panic_guard.rs` их не перечисляет, а
   исключает `"Rust"` и `"custom"`.
+
+## Сборка крейта отдельно от соседей (2026-12-29)
+
+Решение автора: шаг `cargo hack clippy --workspace --each-feature` стоит в
+`ci/check.sh`, hook его не запускает.
+
+- Десять замечаний ролей (2026-12-04..23): общий крейт с features `client` и
+  `server` собирался только вместе с обоими бинарниками.
+- Cargo Book, «Feature unification»: при сборке нескольких крейтов features
+  общей зависимости объединяются.
+  https://doc.rust-lang.org/cargo/reference/features.html#feature-unification
+- cargo-hack 0.6.48: `--each-feature` запускает команду для каждого крейта по
+  очереди: без features, с каждой отдельно, с default и со всеми сразу.
+  https://github.com/taiki-e/cargo-hack
+- Проба на Rust 1.101.0: в workspace из трёх крейтов `cargo clippy
+  --workspace --all-features` и тесты проходят, `cargo build -p client` падает
+  с E0425, `cargo hack` находит ту же ошибку. `--all-targets` не добавлен:
+  dev-зависимости тоже включают features и прячут забытую.

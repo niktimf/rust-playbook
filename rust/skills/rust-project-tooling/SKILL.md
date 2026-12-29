@@ -35,8 +35,17 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    уровне `io` (карточка «Уровни крейтов» rust-application-architecture),
    если сам не делает ввода-вывода.
 4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
-   проверку и CI. Им нужны `cargo-deny`, `cargo-machete`, `cargo-playbook`,
-   `cargo-modules` и `jq` (команды установки — в шапке `ci/check.sh`).
+   проверку и CI. Им нужны `cargo-deny`, `cargo-hack`, `cargo-machete`,
+   `cargo-modules`, `cargo-playbook` и `jq` (команды установки — в шапке
+   `ci/check.sh`).
+
+   `cargo hack clippy --each-feature` собирает каждый крейт отдельно и
+   каждую его feature отдельно от других. Обычные команды собирают весь
+   workspace сразу: если крейт забыл включить feature зависимости, её
+   включает соседний крейт, и ошибка появляется только при сборке одного
+   бинарника. Hook плагина этот шаг не запускает: каждый крейт собирается
+   по разу на каждую свою feature.
+
    `cargo playbook` проверяет файлы в `src/`:
    - файл не длиннее 250 строк кода без тестов и комментариев и отдаёт за
      свои пределы не больше 5 элементов (`pub`, `pub(crate)`,
@@ -218,4 +227,7 @@ clippy или устаревшие API, исправь их отдельным �
 значений (ошибка, future, вариант enum) в шаблоне стандартные; как понижать
 их под замер, описывает rust-performance.
 
-Для feature-heavy библиотеки проверь значимые сочетания features.
+Если features библиотеки работают вместе (код под
+`all(feature = "a", feature = "b")`), одиночного прогона `cargo hack
+--each-feature` мало: добавь в CI `cargo hack clippy --feature-powerset
+--depth 2` для этого крейта.

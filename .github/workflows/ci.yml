@@ -19,10 +19,11 @@ jobs:
           components: rustfmt, clippy
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny,cargo-machete,cbindgen@0.29.4
+          tool: cargo-deny,cargo-hack,cargo-machete,cbindgen@0.29.4
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: cargo hack clippy --workspace --each-feature --locked -- -D warnings
       - run: cargo doc --workspace --no-deps --document-private-items --locked
         env:
           RUSTDOCFLAGS: -D warnings
@@ -61,7 +62,7 @@ jobs:
           components: rustfmt, clippy
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny,cargo-modules
+          tool: cargo-deny,cargo-hack,cargo-modules
       - run: >-
           cargo install --locked --git https://github.com/niktimf/cargo-playbook
           --tag v0.2.0

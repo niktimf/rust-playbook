@@ -1,8 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
-# Needs cargo-deny, cargo-machete, cargo-playbook, cargo-modules and jq:
-#     cargo install --locked cargo-deny cargo-machete cargo-modules
+# Needs cargo-deny, cargo-hack, cargo-machete, cargo-modules, cargo-playbook
+# and jq:
+#     cargo install --locked cargo-deny cargo-hack cargo-machete cargo-modules
 #     cargo install --locked --git https://github.com/niktimf/cargo-playbook --tag v0.2.0
 #     apt-get install jq    # or: brew install jq
 
@@ -42,6 +43,12 @@ touch target/rust-playbook-started
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --locked
+# Every crate on its own, with each of its features alone. The commands above
+# build the whole workspace at once, and a crate that forgot to turn on a
+# feature of a dependency gets it from its neighbor. No --all-targets here:
+# dev-dependencies turn features on too. The plugin hook leaves this step out,
+# it builds a crate once for every feature.
+cargo hack clippy --workspace --each-feature --locked -- -D warnings
 # Broken intra-doc links and other rustdoc lints fire only when the docs are
 # built; private items are included because applications document them too.
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked

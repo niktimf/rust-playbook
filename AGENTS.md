@@ -50,8 +50,11 @@
   идут ещё и под Miri. Какой skill что читает — `rust/reference/README.md`.
 - `rust/tests/templates/` — фикстура для `rust/scripts/check-templates.sh`: каждая
   ожидаемая диагностика clippy помечена в исходнике.
-- `rust/agents/`, `rust/hooks/` — общие декларации ролей и общий hook. Каждый `.md`
-  в `rust/agents/` считается определением роли, README туда не класть.
+- `rust/agents/`, `rust/hooks/` — общие декларации ролей и общие hooks. Каждый
+  `.md` в `rust/agents/` считается определением роли, README туда не класть.
+  О сборе замечаний о плейбуке роли и skills не говорят ничего: текст лежит в
+  `rust/hooks/findings/`, и `findings-hook.sh` отдаёт его, только если есть файл
+  `~/.local/state/rust-playbook/playbook-findings.md`.
 - `claude-code/` и `codex/` — конфигурации hooks, интеграция агентов,
   инструменты eval и списки файлов для сборки пакетов.
 - `rust/examples/` — автономные примеры для карточек.

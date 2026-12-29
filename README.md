@@ -111,6 +111,19 @@ bash claude-code/render-agents.sh
 bash codex/install-agents.sh
 ```
 
+Роли могут собирать противоречия, которые нашли в самих карточках. По
+умолчанию это выключено, и в ответах о карточках ничего нет. Чтобы включить,
+создай файл, в который их записывать:
+
+```sh
+mkdir -p ~/.local/state/rust-playbook
+touch ~/.local/state/rust-playbook/playbook-findings.md
+```
+
+Пока файл есть, `rust/hooks/findings-hook.sh` просит роли добавлять в отчёт
+раздел «Замечания о плейбуке», а главную сессию переносить его строки в этот
+файл. Чтобы выключить, убери файл. Изменение действует с новой сессии.
+
 `rust-dependency-scout` берёт факты о crate из сети: `cargo info`,
 `cargo search`, docs.rs и crates.io. Если эти команды не разрешены
 заранее, Claude Code спрашивает подтверждение на каждую, а в `claude -p`

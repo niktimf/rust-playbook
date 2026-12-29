@@ -798,6 +798,67 @@ check "a process left by a test does not keep the lock" \
     left_process_has_no_lock
 kill "$(cat "$work/left")" 2> /dev/null
 
+# findings-hook.sh prints nothing until the file with the findings exists.
+findings_home="$work/findings-home"
+mkdir -p "$findings_home"
+rust_hook=$hook
+hook="$repo/rust/hooks/findings-hook.sh"
+run_findings() {
+    HOME="$findings_home" run "$(payload "$@")"
+}
+prints_nothing() {
+    [ "$rc" -eq 0 ] && [ -z "$out" ] && [ -z "$err" ]
+}
+# prints EVENT TEXT: the hook adds TEXT.md as the context of EVENT.
+prints() {
+    [ "$rc" -eq 0 ] && jq -e --arg event "$1" \
+        --rawfile text "$repo/rust/hooks/findings/$2.md" '
+        .hookSpecificOutput
+        | .hookEventName == $event and .additionalContext == $text' \
+        <<< "$out" > /dev/null
+}
+
+run_findings SessionStart "$crate"
+check "findings: off for the session without the file" prints_nothing
+run_findings SubagentStart "$crate" critic false rust-playbook:rust-critic
+check "findings: off for a role without the file" prints_nothing
+
+mkdir -p "$findings_home/.local/state/rust-playbook"
+touch "$findings_home/.local/state/rust-playbook/playbook-findings.md"
+run_findings SessionStart "$crate"
+check "findings: the session is told where to write" \
+    prints SessionStart session
+for role in rust-architect rust-critic rust-implementer rust-reviewer \
+    rust-tester; do
+    run_findings SubagentStart "$crate" "$role" false "rust-playbook:$role"
+    check "findings: $role adds the section" prints SubagentStart role
+done
+run_findings SubagentStart "$crate" scout false rust-dependency-scout
+check "findings: rust-dependency-scout proposes notes for the catalog" \
+    prints SubagentStart scout
+run_findings SubagentStart "$crate" other
+check "findings: another subagent gets nothing" prints_nothing
+hook=$rust_hook
+
+# registered MANIFEST ROOT_VAR EVENT: the client of MANIFEST runs the hook.
+registered() {
+    local config command
+    config=$(jq -er '.hooks' "$repo/$1") || return 1
+    command=$(jq -er --arg event "$3" '
+        .hooks[$event][].hooks[].command
+        | select(contains("findings-hook.sh"))' "$repo/$config") || return 1
+    payload "$3" "$crate" critic false rust-critic \
+        | env HOME="$findings_home" "$2=$repo" bash -c "$command" \
+        | jq -e --arg event "$3" \
+            '.hookSpecificOutput.hookEventName == $event' > /dev/null
+}
+for event in SessionStart SubagentStart; do
+    check "findings: Claude Code runs the hook on $event" \
+        registered .claude-plugin/plugin.json CLAUDE_PLUGIN_ROOT "$event"
+    check "findings: Codex runs the hook on $event" \
+        registered .codex-plugin/plugin.json PLUGIN_ROOT "$event"
+done
+
 if [ "$failures" -eq 0 ]; then
     echo "hooks: OK"
     exit 0

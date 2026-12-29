@@ -8,6 +8,11 @@
             "command": "RUST_PLAYBOOK_HOOK_DATA=\"${PLUGIN_DATA}\" bash \"${PLUGIN_ROOT}/rust/hooks/rust-hook.sh\" --inject-rules",
             "timeout": 30,
             "additionalContextLimit": 4000
+          },
+          {
+            "type": "command",
+            "command": "bash \"${PLUGIN_ROOT}/rust/hooks/findings-hook.sh\"",
+            "timeout": 10
           }
         ]
       }
@@ -20,6 +25,11 @@
             "command": "RUST_PLAYBOOK_HOOK_DATA=\"${PLUGIN_DATA}\" bash \"${PLUGIN_ROOT}/rust/hooks/rust-hook.sh\" --inject-rules",
             "timeout": 30,
             "additionalContextLimit": 4000
+          },
+          {
+            "type": "command",
+            "command": "bash \"${PLUGIN_ROOT}/rust/hooks/findings-hook.sh\"",
+            "timeout": 10
           }
         ]
       }

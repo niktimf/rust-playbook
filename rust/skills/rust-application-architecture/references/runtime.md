@@ -227,6 +227,33 @@ tasks/semaphore permits.
 В core, куда время приходит параметром `now`, `governor` не подходит, он берёт
 время из своих часов: там расчёт пиши сам.
 
+`Quota::per_minute(60)` пропускает 60 вызовов сразу и ещё 59 за ту же минуту.
+Для защиты своего сервиса этого достаточно. Если лимит чужой и за превышение
+наказывают, `allow_burst` и скорость вместе не должны его превышать:
+
+```rust
+// 10 at once and 50 more within the minute
+let quota = Quota::per_minute(nonzero!(50u32)).allow_burst(nonzero!(10u32));
+```
+
+Если нужны и все 60 сразу, и не больше 60 за любую минуту, бери слой Tower
+`tower-resilience-ratelimiter`. С `WindowType::SlidingLog` он помнит время
+каждого вызова и считает их за последнюю минуту, лишний ждёт не дольше
+`timeout_duration` по часам tokio. Слой встаёт и перед `reqwest::Client`:
+
+```rust
+let limit = RateLimiterLayer::builder()
+    .limit_for_period(CALLS)
+    .refresh_period(MINUTE)
+    .window_type(WindowType::SlidingLog)
+    .timeout_duration(MAX_WAIT)
+    .build()?;
+let client = limit.layer(reqwest::Client::new());
+```
+
+Без `window_type` окно фиксированное: на стыке двух минут проходит до двух
+лимитов подряд.
+
 **Не делай, когда:** unbounded growth ограничен другим доказуемым условием.
 Запиши это условие рядом с созданием очереди; с lint-ами шаблона для этого
 служит `#[expect(clippy::disallowed_methods, reason = "...")]`.

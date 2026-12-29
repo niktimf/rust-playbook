@@ -2829,3 +2829,25 @@ callback-ом, и условие, когда библиотеку загружа
   https://docs.rs/petgraph/latest/petgraph/visit/struct.Bfs.html
 - Проба: `bfs_reach`, `Bfs` и цикл с очередью дают одни и те же вершины в одном
   порядке. В `itertools` 0.16 обхода графа нет.
+
+## Точный лимит вызовов (2026-12-30)
+
+Решение автора: для точного лимита брать готовую библиотеку, а не хранить
+времена вызовов самому. Поводом стало замечание подборщика о `governor`.
+
+- `governor` 0.10.4: `per_minute(60)` разрешает всплеск в 60 вызовов и
+  одновременно восстанавливает по одному в секунду.
+  https://docs.rs/governor/0.10.4/governor/struct.Quota.html
+- `tower-resilience-ratelimiter` 0.14.0 (2026-09-29, MIT OR Apache-2.0,
+  rust-version 1.85): `WindowType::SlidingLog` хранит времена вызовов, часы
+  `tokio::time`, окно по умолчанию `Fixed`.
+  https://docs.rs/tower-resilience-ratelimiter/0.14.0/tower_resilience_ratelimiter/enum.WindowType.html
+- Проба с остановленным временем, лимит 60 в минуту, самая загруженная минута:
+  `per_minute(60)` 119 вызовов; `per_minute(50)` с `allow_burst(10)` 59;
+  `SlidingLog` 60; `SlidingCounter` 87; `Fixed` 90.
+- Не взяты: `async-rate-limit` 0.1.1 (последний выпуск в 2024 году, на каждый
+  вызов отдельная задача tokio), `rate-net` и `throttle-net` (появились в 2026
+  году, у репозиториев ноль и одна звезда).
+  https://docs.rs/async-rate-limit/0.1.1/async_rate_limit/
+  https://docs.rs/rate-net/latest/rate_net/
+  https://docs.rs/throttle-net/latest/throttle_net/

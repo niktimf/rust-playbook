@@ -75,6 +75,9 @@ nursery = { level = "warn", priority = -1 }
 # The opposite of `unreachable_pub` (rust lints above): it asks for `pub`
 # instead of `pub(crate)` inside a private module.
 redundant_pub_crate = "allow"
+# It finds a lock held too long, but gives too many false positives: it also
+# asks to drop a semaphore permit before the work that the permit limits.
+significant_drop_tightening = "allow"
 cognitive_complexity = "warn"
 # `#[must_use]` belongs on library APIs, not on every application function.
 must_use_candidate = "allow"

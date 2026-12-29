@@ -2851,3 +2851,17 @@ callback-ом, и условие, когда библиотеку загружа
   https://docs.rs/async-rate-limit/0.1.1/async_rate_limit/
   https://docs.rs/rate-net/latest/rate_net/
   https://docs.rs/throttle-net/latest/throttle_net/
+
+## Proptest и зависание (2026-12-30)
+
+Поводом стало замечание подборщика о свойстве, которое может зависнуть.
+
+- `proptest` 1.12.0, `Config`: `max_shrink_iters` по умолчанию равен четырём
+  числам случаев (256 x 4 = 1024), `max_shrink_time` задан в миллисекундах, `0`
+  означает «без предела», начатый запуск он не прерывает.
+  https://docs.rs/proptest/1.12.0/proptest/test_runner/struct.Config.html
+- `rstest` 0.29.1: модуль `timeout` помечен `#[doc(hidden)]`, в теле `proptest!`
+  его не использовать.
+- Проба: ошибка на входе больше 1000, срок 20 мс на настоящих часах. Зависло 70
+  запусков, с `max_shrink_time: 200` девять, но пример остался неупрощённым. На
+  остановленных часах со сроком 60 секунд тест закончился меньше чем за 10 мс.

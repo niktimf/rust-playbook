@@ -194,6 +194,32 @@ proptest! {
 }
 ```
 
+Операция может зависнуть на каком-то входе: ставь ей срок
+`tokio::time::timeout` и запускай на том же `paused_runtime()`. Proptest
+упрощает найденный вход до 1024 раз, и на настоящих часах каждый зависший запуск
+ждёт весь срок, а на остановленных он проходит сразу:
+
+```rust
+let ended = paused_runtime()
+    .block_on(async { timeout(LIMIT, operation(input)).await });
+
+prop_assert!(ended.is_ok());
+```
+
+С настоящей сетью или своими потоками часы не остановить. Там ограничь время
+упрощения, `max_shrink_time` в миллисекундах; пример ошибки получится менее
+простым:
+
+```rust
+proptest! {
+    #![proptest_config(ProptestConfig {
+        max_shrink_time: 10_000,
+        ..ProptestConfig::default()
+    })]
+    // the properties
+}
+```
+
 Файл в `proptest-regressions/`, который появился, пока код продукта был
 сломан нарочно для проверки теста, удали вместе с поломкой: его случаи
 относятся к сломанному коду.

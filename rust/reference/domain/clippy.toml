@@ -77,6 +77,8 @@ disallowed-methods = [
     # Time comes from the shell.
     { path = "std::time::SystemTime::now", reason = "this crate is pure: read the clock in the shell and pass the time as an argument" },
     { path = "std::time::Instant::now", reason = "this crate is pure: read the clock in the shell and pass the instant as an argument" },
+    { path = "std::time::Instant::elapsed", reason = "this crate is pure: it reads the clock; subtract two instants that the shell passed" },
+    { path = "std::time::SystemTime::elapsed", reason = "this crate is pure: it reads the clock; subtract two times that the shell passed" },
     { path = "tokio::time::Instant::now", reason = "this crate is pure: read the clock in the shell and pass the instant as an argument", allow-invalid = true },
     { path = "chrono::Utc::now", reason = "this crate is pure: read the clock in the shell and pass the time as an argument", allow-invalid = true },
     { path = "chrono::Local::now", reason = "this crate is pure: read the clock in the shell and pass the time as an argument", allow-invalid = true },
@@ -90,6 +92,8 @@ disallowed-methods = [
     { path = "std::env::args", reason = "this crate is pure: parse arguments in the shell and pass a typed value" },
     { path = "std::env::args_os", reason = "this crate is pure: parse arguments in the shell and pass a typed value" },
     { path = "std::env::current_dir", reason = "this crate is pure: resolve paths in the shell and pass them as arguments" },
+    { path = "std::env::current_exe", reason = "this crate is pure: resolve paths in the shell and pass them as arguments" },
+    { path = "std::env::temp_dir", reason = "this crate is pure: resolve paths in the shell and pass them as arguments" },
     # Randomness and generated identifiers come from the shell.
     { path = "rand::random", reason = "this crate is pure: generate randomness in the shell and pass the value", allow-invalid = true },
     { path = "rand::rng", reason = "this crate is pure: generate randomness in the shell and pass the value", allow-invalid = true },
@@ -98,6 +102,7 @@ disallowed-methods = [
     { path = "uuid::Uuid::now_v7", reason = "this crate is pure: generate identifiers in the shell and pass them", allow-invalid = true },
     # Threads and tasks belong to the shell.
     { path = "std::thread::spawn", reason = "this crate is pure: spawning belongs to the shell" },
+    { path = "std::thread::Builder::spawn", reason = "this crate is pure: spawning belongs to the shell" },
     { path = "tokio::spawn", reason = "this crate is pure: spawning belongs to the shell", allow-invalid = true },
     { path = "tokio::task::spawn", reason = "this crate is pure: spawning belongs to the shell", allow-invalid = true },
     { path = "tokio::task::spawn_blocking", reason = "this crate is pure: spawning belongs to the shell", allow-invalid = true },
@@ -109,6 +114,20 @@ disallowed-methods = [
     { path = "std::fs::read_to_string", reason = "this crate is pure: read files in the shell and pass the data" },
     { path = "std::fs::read_dir", reason = "this crate is pure: read directories in the shell and pass the data" },
     { path = "std::fs::metadata", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::fs::exists", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::fs::canonicalize", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::fs::symlink_metadata", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::fs::read_link", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::exists", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::try_exists", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::is_file", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::is_dir", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::is_symlink", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::metadata", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::symlink_metadata", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::canonicalize", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::read_link", reason = "this crate is pure: query the file system in the shell" },
+    { path = "std::path::Path::read_dir", reason = "this crate is pure: query the file system in the shell" },
     { path = "std::fs::write", reason = "this crate is pure: return the data and write it in the shell" },
     { path = "std::fs::copy", reason = "this crate is pure: change the file system in the shell" },
     { path = "std::fs::rename", reason = "this crate is pure: change the file system in the shell" },
@@ -117,12 +136,15 @@ disallowed-methods = [
     { path = "std::fs::remove_file", reason = "this crate is pure: change the file system in the shell" },
     { path = "std::fs::remove_dir", reason = "this crate is pure: change the file system in the shell" },
     { path = "std::fs::remove_dir_all", reason = "this crate is pure: change the file system in the shell" },
+    { path = "std::fs::hard_link", reason = "this crate is pure: change the file system in the shell" },
+    { path = "std::fs::set_permissions", reason = "this crate is pure: change the file system in the shell" },
 ]
 
 # Files, sockets and processes belong to the shell.
 disallowed-types = [
     { path = "std::fs::File", reason = "this crate is pure: open files in the shell and pass the data" },
     { path = "std::fs::OpenOptions", reason = "this crate is pure: open files in the shell and pass the data" },
+    { path = "std::fs::DirBuilder", reason = "this crate is pure: change the file system in the shell" },
     { path = "std::net::TcpStream", reason = "this crate is pure: network I/O belongs to the shell" },
     { path = "std::net::TcpListener", reason = "this crate is pure: network I/O belongs to the shell" },
     { path = "std::net::UdpSocket", reason = "this crate is pure: network I/O belongs to the shell" },

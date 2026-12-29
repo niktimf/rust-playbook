@@ -11,6 +11,8 @@
 
 [graph]
 exclude-dev = true
+# A ban also covers a crate behind a feature that is off by default.
+all-features = true
 
 [bans]
 deny = [

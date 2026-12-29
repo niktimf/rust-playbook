@@ -44,7 +44,8 @@ exceptions = [
 ]
 
 [licenses.private]
-# Workspace crates have `publish = false` and no license field.
+# Workspace crates have `publish = false`: their own license is not checked,
+# with or without the field.
 ignore = true
 
 [bans]

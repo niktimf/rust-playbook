@@ -32,7 +32,9 @@ description: Use when starting a new Rust project, application, or command-line 
 ручной реализацией. Спроси пользователя перед добавлением только в трёх
 случаях: crate тянет C-библиотеку или второй async runtime; в проекте уже
 есть инструмент того же назначения (второй HTTP-клиент, вторая библиотека
-ошибок); лицензии crate нет в `deny.toml`.
+ошибок); лицензии crate нет в `deny.toml`. `thiserror` рядом с `anyhow` второй
+библиотекой ошибок не считается: задачи у них разные (карточка «Thiserror и
+anyhow» в [preferred-crates.md](references/preferred-crates.md)).
 
 Зафиксируй конкретную пользу; проверь качество API и документации,
 сопровождение, MSRV и transitive dependencies; лицензии и advisories проверяет

@@ -2799,3 +2799,16 @@ callback-ом, и условие, когда библиотеку загружа
   https://github.com/rust-lang/rust/blob/1.101.0/library/alloc/src/rcs/arc.rs
 - Проба на Rust 1.101: для одной аллокации `eq` содержимого не вызван ни разу,
   в структуре с derive тоже; если у `T` только `PartialEq`, вызван один раз.
+
+## Anyhow в бинарном крейте (2026-12-30)
+
+Решение автора. Поводом стали разные ответы ролей: для `TryFrom` настройки,
+ошибку которой программа только печатает, одна завела `thiserror`, другая
+оставила `anyhow`.
+
+- README `anyhow`, «Comparison to thiserror»: `anyhow` для кода, которому не
+  важен тип ошибки, `thiserror` для случая, когда вызывающий получает ровно то,
+  что выбрал автор функции.
+  https://github.com/dtolnay/anyhow#comparison-to-thiserror
+- В `rust/reference/cli` стоят обе: `LedgerError` через `thiserror`, верхняя
+  граница через `anyhow`.

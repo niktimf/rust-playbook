@@ -138,9 +138,10 @@ description: Use when starting a new Rust project, crate, binary, or service, ad
 
 Роли отдают противоречия в самих карточках отдельным разделом отчёта
 `## Замечания о плейбуке`. Записывай только противоречия в skills,
-references и шаблонах rust-playbook и crate-ы, которые
-`rust-dependency-scout` предлагает внести в каталог; замечания о файлах
-задачи и репозитория сюда не идут. Допиши каждое в конец
+references и шаблонах rust-playbook и ошибки с crate-ами, о которых
+`rust-dependency-scout` предлагает предупредить в каталоге; crate без такой
+ошибки не записывай. Замечания о файлах задачи и репозитория сюда не идут.
+Допиши каждое в конец
 `~/.local/state/rust-playbook/playbook-findings.md` строкой
 
 ```text

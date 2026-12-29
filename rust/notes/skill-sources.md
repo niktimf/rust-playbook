@@ -2537,3 +2537,36 @@ rust/templates/cargo-workspace.toml: шаг `korsai` с 12 правилами
   --workspace --all-features` и тесты проходят, `cargo build -p client` падает
   с E0425, `cargo hack` находит ту же ошибку. `--all-targets` не добавлен:
   dev-зависимости тоже включают features и прячут забытую.
+
+## Семь подсказок каталога и правило для подборщика (2026-12-29)
+
+Решение автора: в каталог идёт crate, без подсказки о котором агент пишет своё
+или ошибается; остальные предложения подборщика закрыты. Факты проверены
+пробами на Rust 1.101.0:
+
+- `serde_path_to_error` 0.1.20 добавляет к ошибке `serde_json` и `toml` путь
+  `servers[1].port`; `config` 0.15 называет ключ сам.
+  https://docs.rs/serde_path_to_error/0.1.20/
+- `http-body-util` 0.1.5, `reqwest` 0.13.6: `Limited` вокруг тела ответа
+  остановил gzip из 1004 байтов, который распаковывается в 1 000 000, на
+  пределе 10 000. https://docs.rs/http-body-util/0.1.5/
+- `url` 2.5.9 разбирает `example.test:443` со схемой `example.test`, а
+  `/orders` и `example.test` отклоняет; `http` 1.6.0 принимает все три и
+  сохраняет регистр хоста. https://docs.rs/url/2.5.9/
+  https://docs.rs/http/1.6.0/http/uri/struct.Uri.html
+- `tempfile` 3.27.0: после `persist` поверх файла с правами `0644` права
+  `0600`; `persist_noclobber` вернул `AlreadyExists`.
+  https://docs.rs/tempfile/3.27.0/tempfile/struct.NamedTempFile.html
+- `libloading` 0.9.1: `Library::new` открывает с `RTLD_LAZY | RTLD_LOCAL`.
+  Библиотека с недостающей функцией (macOS, сборка с `-no_fixup_chains`)
+  открылась, и вызов уронил процесс (SIGSEGV); с `RTLD_NOW` ошибку вернуло
+  открытие.
+  https://docs.rs/libloading/0.9.1/libloading/os/unix/struct.Library.html
+- `ipnet` 2.12.3 и `prefix-trie` 0.10.2: `10.0.0.0/8` не содержит
+  `::ffff:10.1.2.3`, после `to_canonical()` содержит.
+  https://docs.rs/ipnet/2.12.3/ https://docs.rs/prefix-trie/0.10.2/
+- `governor` 0.10.4 и `leaky-bucket` 1.1.5 под остановленным временем tokio:
+  `until_ready` ждал секунду по настоящим часам, `acquire_one` доли
+  миллисекунды. Ключи `RateLimiter::keyed` удаляет только `retain_recent`.
+  https://docs.rs/governor/0.10.4/
+  https://docs.rs/leaky-bucket/1.1.5/

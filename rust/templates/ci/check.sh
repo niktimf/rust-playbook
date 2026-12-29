@@ -33,6 +33,12 @@ if [ "$(cat "$answer")" = failed ]; then
 fi
 rm -f "$answer"
 
+# The last line of the script turns this mark into the mark of a passed run,
+# with the time of its start: the plugin hook does not check again what has
+# not changed since then.
+mkdir -p target
+touch target/rust-playbook-started
+
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --locked
@@ -181,3 +187,6 @@ fi
 #     cbindgen --config crates/<crate>/cbindgen.toml --crate <package> \
 #         --output "$header"
 #     diff -u crates/<crate>/include/<name>.h "$header"
+
+# Keep it last, the run has passed only here.
+mv target/rust-playbook-started target/rust-playbook-passed

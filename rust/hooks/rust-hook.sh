@@ -12,13 +12,21 @@
 # subdirectory: then the manifests up to three levels below are resolved to
 # their workspace roots, and every root is handled on its own.
 #
+# PostToolUse: remembers the directories where a subagent runs cargo or
+# writes a *.rs file or Cargo.toml. Its task often lies in another worktree
+# or repository than the session, and SubagentStop checks these workspaces
+# as well. The main session looks into directories of others, so its Stop
+# checks only the workspace it works in.
+#
 # PostToolUse (with --inject-rules): a session that started
 # without a workspace, for example in an empty directory, has no core rules.
 # They are added once, after the first tool call that touches Rust: a write
 # of Cargo.toml or of a *.rs file, or a cargo command.
 #
 # Stop, SubagentStop: when *.rs or Cargo files changed, run rustfmt, clippy
-# with -D warnings, the tests and the check of crate levels; where they are
+# with -D warnings, the tests and the check of crate levels; files that have
+# not changed since the last passed check, of the hook or of ci/check.sh
+# (target/rust-playbook-passed), are not checked again; where they are
 # installed, also cargo playbook and the check for cycles between modules
 # (cargo-modules). The tests run under nextest when it is installed and the
 # workspace has .config/nextest.toml, otherwise with `cargo test`. On
@@ -86,8 +94,35 @@ stamps="$data/stamps"
 mkdir -p "$stamps" 2> /dev/null || exit 0
 # Exists once the session or the subagent has received the core rules.
 core_flag="$stamps/${session:-none}.core.${agent:-main}"
+# When the subagent started and where it ran cargo or wrote Rust.
+agent_start="$stamps/${session:-none}.start.${agent:-main}"
+agent_dirs="$stamps/${session:-none}.dirs.${agent:-main}"
+if [ "$event" = "SubagentStart" ]; then
+    touch "$agent_start"
+fi
+
+# remember_dirs: adds the directories of this tool call to $agent_dirs.
+remember_dirs() {
+    local dir
+    [ -e "$agent_start" ] || touch "$agent_start"
+    while IFS= read -r dir; do
+        dir=$(cd "${cwd:-.}" 2> /dev/null && cd "$dir" 2> /dev/null && pwd -P) \
+            || continue
+        grep -qxF -- "$dir" "$agent_dirs" 2> /dev/null \
+            || printf '%s\n' "$dir" >> "$agent_dirs"
+    done < <(jq -r '.tool_input as $tool
+        | if ($tool.file_path // "" | test("(^|/)Cargo\\.toml$|\\.rs$")) then
+              $tool.file_path | sub("/[^/]*$"; "")
+          elif ($tool.command // "" | test("\\bcargo\\b")) then
+              [$tool.command
+                  | scan("(?:^|[\\s;&|(])cd\\s+(\"[^\"]+\"|\u0027[^\u0027]+\u0027|[^\\s;&|)]+)")
+                  | .[0] | gsub("[\"\u0027]"; "")]
+              | if . == [] then "." else .[] end
+          else empty end' <<< "$input" 2> /dev/null)
+}
 
 if [ "$event" = "PostToolUse" ]; then
+    [ -n "$agent" ] && remember_dirs
     $inject_rules || exit 0
     [ -e "$core_flag" ] && exit 0
     touches_rust=$(jq -r '
@@ -136,8 +171,6 @@ else
         | awk '{ print length($0), $0 }' | sort -n | cut -d ' ' -f 2- \
         | head -n 40)
 fi
-[ "${#roots[@]}" -gt 0 ] || exit 0
-
 # session_stamp_of ROOT, agent_stamp_of ROOT: stamp files of one workspace.
 session_stamp_of() {
     printf '%s/%s.%s' "$stamps" "${session:-none}" \
@@ -146,6 +179,21 @@ session_stamp_of() {
 agent_stamp_of() {
     printf '%s.%s' "$(session_stamp_of "$1")" "${agent:-none}"
 }
+
+if [ "$event" = "SubagentStop" ] && [ -r "$agent_dirs" ]; then
+    while IFS= read -r dir; do
+        root=$(workspace_root "$dir") || continue
+        known=false
+        for other in ${roots[@]+"${roots[@]}"}; do
+            [ "$other" = "$root" ] && known=true
+        done
+        $known && continue
+        roots+=("$root")
+        stamp=$(agent_stamp_of "$root")
+        [ -e "$stamp" ] || touch -r "$agent_start" "$stamp"
+    done < "$agent_dirs"
+fi
+[ "${#roots[@]}" -gt 0 ] || exit 0
 
 print_rules() {
     local rules="$plugin_root/rules/rust.md"
@@ -398,7 +446,7 @@ busy_roots=()
 # check_root ROOT: runs the checks in one workspace when it opted in and its
 # Rust files changed after the stamp.
 check_root() {
-    local root=$1 session_stamp agent_stamp stamp changed
+    local root=$1 session_stamp agent_stamp stamp passed changed
     session_stamp=$(session_stamp_of "$root")
     agent_stamp=$(agent_stamp_of "$root")
     stamp=$session_stamp
@@ -419,11 +467,13 @@ check_root() {
         return 0
     fi
 
+    passed="$root/target/rust-playbook-passed"
+    [ -e "$passed" ] || passed=$stamp
     changed=$(find "$root" \( -path "$root/target" -o -name .git \) -prune -o \
         -type f \( -name '*.rs' -o -name Cargo.toml -o -name Cargo.lock \
         -o -name clippy.toml -o -name rustfmt.toml \
         -o -name nextest.toml \) \
-        -newer "$stamp" -print -quit 2> /dev/null)
+        -newer "$stamp" -newer "$passed" -print -quit 2> /dev/null)
     if [ -z "$changed" ]; then
         debug "skip: no changes: $root"
         return 0
@@ -460,6 +510,7 @@ check_root() {
         failed_roots+=("$root")
         debug "check: failed: $root"
     else
+        mkdir -p target && touch -r "$started" target/rust-playbook-passed
         mv -f "$started" "$session_stamp"
         debug "check: passed: $root"
     fi

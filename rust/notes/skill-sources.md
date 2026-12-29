@@ -2455,3 +2455,24 @@ rust/templates/cargo-workspace.toml: шаг `korsai` с 12 правилами
   предупреждением.
 - `systemMessage` понимают оба клиента; у Codex поле видно в
   https://github.com/openai/codex/blob/main/codex-rs/hooks/src/schema.rs
+
+## Какие каталоги проверяет hook (2026-12-29)
+
+- Подсчёт по журналам 220 запусков `rust-implementer` и `rust-tester` с
+  правками кода: 133 писали вне каталога сессии. По `Write`/`Edit` с путём к
+  `.rs` нашлись бы 50 из 133, вместе с каталогами, где роль запускала
+  `cargo`, все 133. В 21 запуске `cargo` шёл в каталоге, где роль ничего не
+  меняла: там она может получить ошибку чужой правки.
+- 813 полных прогонов тестов ролями: медиана 16 с, 90-й процентиль 147 с,
+  наибольший 377 с. Поэтому тесты идут целиком, без выбора крейтов.
+- Поле `cwd` hook-а: рабочий каталог на момент вызова, у субагента это
+  каталог сессии. — https://code.claude.com/docs/en/hooks.md
+- Похожие hook-и: проверка только изменённого за сессию
+  (https://raw.githubusercontent.com/abranchesia/doneguard/HEAD/README.md) и
+  отказ от повтора для состояния, которое уже прошло
+  (https://dev.to/whynext/i-stopped-trusting-the-agents-done-prove-it-a-verifysh-gate-25ci);
+  прочитаны в пересказе поиска.
+- Выбор крейтов через `rdeps()` nextest, как в CI Zed, отложен:
+  https://git.secluded.site/zed/commit/356fb94cae3b9ed6f128a2a52fa66792ffe50580
+- У Codex события `PostToolUse` в `codex/hooks.json` нет, там hook
+  проверяет только workspace сессии.

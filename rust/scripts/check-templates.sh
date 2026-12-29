@@ -318,9 +318,18 @@ if ! (cd "$work" && GIT_DIR="$work/none" sh "$work/lock.sh" bare 0 \
     status=1
 fi
 xargs kill < "$LEFT" 2> /dev/null
-# The hook has to take the lock under the same name.
-if ! grep -q '/rust-playbook-check' "$rust/hooks/rust-hook.sh"; then
-    echo "the hook and ci/check.sh name their lock differently" >&2
+# The hook has to take the lock and read the mark under the same names.
+for name in /rust-playbook-check target/rust-playbook-passed; do
+    if ! grep -qF "$name" "$check_sh" \
+        || ! grep -qF "$name" "$rust/hooks/rust-hook.sh"; then
+        echo "the hook and ci/check.sh do not share $name" >&2
+        status=1
+    fi
+done
+# Only a run that got to its last line leaves the mark, dated by its start.
+if [ "$(tail -n 1 "$check_sh")" \
+    != 'mv target/rust-playbook-started target/rust-playbook-passed' ]; then
+    echo "ci/check.sh does not end with the mark of a passed run" >&2
     status=1
 fi
 

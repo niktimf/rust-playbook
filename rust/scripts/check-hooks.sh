@@ -640,6 +640,89 @@ check "Claude Code sends Write, Edit and Skill through the skill gate" \
 check "the skill gate ships in the Claude Code package" \
     grep -qxF claude-code/skill-gate.sh "$repo/claude-code/package-files"
 
+# A role often works in another worktree or repository than the session. The
+# session is in $crate, whose files stay as they are.
+session="session-dirs"
+write_lib 'pub const fn answer() -> u8 {
+    41
+}'
+elsewhere="$work/else where"
+cargo new --lib --quiet --vcs none --name elsewhere "$elsewhere"
+printf '\n[workspace]\n\n[workspace.metadata.rust-playbook]\nhooks = true\n' \
+    >> "$elsewhere/Cargo.toml"
+run "$(payload SessionStart "$crate")"
+
+# stop_after TOOL INPUT_JSON [AGENT_ID]: a subagent starts, breaks the crate
+# elsewhere by a shell command, makes the tool call and stops.
+stop_after() {
+    local agent=${3-worker}
+    [ -n "$agent" ] && run "$(payload SubagentStart "$crate" "$agent")"
+    sleep 0.1
+    echo 'pub fn  unformatted() {}' > "$elsewhere/src/lib.rs"
+    run "$(tool_payload "$crate" "$1" "$2" "$agent")"
+    if [ -n "$agent" ]; then
+        run "$(payload SubagentStop "$crate" "$agent")"
+    else
+        run "$(payload Stop "$crate")"
+    fi
+}
+command_input() {
+    jq -n --arg command "$1" '{command: $command}'
+}
+finds_the_change() {
+    [ "$rc" -eq 2 ] && grep -q "checks failed in $elsewhere" <<< "$err"
+}
+
+stop_after Bash "$(command_input "cd \"$elsewhere\" && nice cargo test -q")"
+check "SubagentStop checks the workspace where the subagent ran cargo" \
+    finds_the_change
+stop_after Bash "$(command_input "(cd '../else where/src'; cargo fmt)")" second
+check "SubagentStop finds a directory relative to the session" \
+    finds_the_change
+stop_after Write "$(jq -n --arg path "$elsewhere/src/lib.rs" \
+    '{file_path: $path}')" third
+check "SubagentStop checks the workspace of a written file" finds_the_change
+stop_after Bash "$(command_input "cd \"$elsewhere\" && cat src/lib.rs")" fourth
+check "SubagentStop leaves out a workspace without cargo and writes" \
+    test "$rc" -eq 0
+stop_after Bash "$(command_input "cd \"$elsewhere\" && cargo test -q")" ""
+check "Stop of the main session checks only its own workspace" \
+    test "$rc" -eq 0
+
+# Nothing has changed there since the subagent started.
+run "$(payload SubagentStart "$crate" reader)"
+run "$(tool_payload "$crate" Bash \
+    "$(command_input "cd \"$elsewhere\" && cargo test")" reader)"
+run "$(payload SubagentStop "$crate" reader)"
+check "SubagentStop skips a workspace that has not changed" \
+    bash -c '[ "$1" -eq 0 ] && grep -qF "skip: no changes: $3" <<< "$2"' \
+    _ "$rc" "$err" "$elsewhere"
+
+# ci/check.sh leaves this mark when it has passed.
+run "$(payload SubagentStart "$crate" passed)"
+sleep 0.1
+touch "$elsewhere/src/lib.rs"
+sleep 0.1
+mkdir -p "$elsewhere/target"
+touch "$elsewhere/target/rust-playbook-passed"
+run "$(tool_payload "$crate" Bash \
+    "$(command_input "cd \"$elsewhere\" && sh ci/check.sh # cargo")" passed)"
+run "$(payload SubagentStop "$crate" passed)"
+check "SubagentStop does not repeat a passed ci/check.sh" \
+    bash -c '[ "$1" -eq 0 ] && grep -qF "skip: no changes: $3" <<< "$2"' \
+    _ "$rc" "$err" "$elsewhere"
+
+echo 'pub fn formatted() {}' > "$elsewhere/src/lib.rs"
+run "$(payload SubagentStop "$crate" passed)"
+check "SubagentStop checks what changed after a passed ci/check.sh" \
+    bash -c '[ "$1" -eq 0 ] && grep -qF "check: passed: $3" <<< "$2"' \
+    _ "$rc" "$err" "$elsewhere"
+run "$(payload SubagentStop "$crate" fifth)"
+run "$(payload SubagentStop "$crate" passed)"
+check "a passed check is not repeated for the same files" \
+    bash -c '[ "$1" -eq 0 ] && grep -qF "skip: no changes: $3" <<< "$2"' \
+    _ "$rc" "$err" "$elsewhere"
+
 # One full run at a time in a repository: the hook and ci/check.sh share a
 # lock, and so do the worktrees.
 session="session-lock"

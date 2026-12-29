@@ -2570,3 +2570,29 @@ rust/templates/cargo-workspace.toml: шаг `korsai` с 12 правилами
   миллисекунды. Ключи `RateLimiter::keyed` удаляет только `retain_recent`.
   https://docs.rs/governor/0.10.4/
   https://docs.rs/leaky-bucket/1.1.5/
+
+## Восемь подсказок об инструментах (2026-12-29)
+
+Решение автора: в карточки внесены подсказки, без которых агент писал лишнее
+или получал непонятную ошибку; `hex-literal` не внесён. Проверено пробами на
+Rust 1.101.0:
+
+- `proptest` 1.12: `impl<E: Error> From<E> for TestCaseError`; выражение с `{`
+  внутри `prop_assert!` попадает в строку формата.
+  https://docs.rs/proptest/1.12.0/proptest/test_runner/enum.TestCaseError.html
+- `rstest` 0.29.1: `#[files]` без `#[dirs]` нашёл только файл, с `#[dirs]` файл
+  и каталог. https://docs.rs/rstest/0.29.1/rstest/attr.rstest.html
+- `assert_cmd` 2.2.2: `cargo_bin_cmd!` есть с 2.1.0; по исходникам runner из
+  `CARGO_TARGET_<TRIPLET>_RUNNER` учитывает только `Command::cargo_bin`.
+  https://docs.rs/assert_cmd/2.2.2/assert_cmd/cargo/index.html
+- `rustix` 1 и `wait-timeout` 0.2.1: программа завершилась со статусом
+  `signal: 15 (SIGTERM)`. `ChildExt::send_signal` в std пока нестабилен.
+  https://docs.rs/rustix/1/rustix/process/fn.kill_process.html
+  https://docs.rs/wait-timeout/0.2.1/
+  https://github.com/rust-lang/rust/issues/141975
+- `strum` 0.28: `from_repr(9)` вернул `None` для enum из двух вариантов.
+  https://docs.rs/strum/0.28/strum/derive.FromRepr.html
+- `rand` 0.10: `Bernoulli::new(1.5)` вернул `InvalidProbability`.
+  https://docs.rs/rand/0.10/rand/distr/struct.Bernoulli.html
+- `std::mem::DropGuard` стабилен с Rust 1.100.0.
+  https://doc.rust-lang.org/std/mem/struct.DropGuard.html

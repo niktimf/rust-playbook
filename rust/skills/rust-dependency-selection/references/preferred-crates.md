@@ -254,6 +254,10 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 `#[strum(to_string = "...")]` для `Display`, в том числе с полями варианта
 (`to_string = "saturation is {sat}"`).
 
+Число или байт чужого формата переводит в вариант `#[derive(FromRepr)]`
+вместе с `#[repr(u8)]`, а не ручной `match`: `Kind::from_repr(byte)` возвращает
+`None` для неизвестного значения.
+
 **Не делай, когда:** из строки нужно разобрать вариант с данными:
 `EnumString` значения полей не разбирает. Тогда `FromStr` пиши вручную,
 а `Display` по-прежнему выводи strum-ом.
@@ -353,6 +357,10 @@ jitter для retry.
 let mut key = SecretBox::<[u8; 32]>::default();
 SysRng.try_fill_bytes(key.expose_secret_mut())?;
 ```
+
+Вероятность из конфига храни как `rand::distr::Bernoulli`, а не как `f64`:
+`Bernoulli::new` отклоняет значение вне 0..=1 и NaN, а `sample(rng)` сразу
+отдаёт `bool`.
 
 Если ключ создаёт конструктор типа из крейта логики, генератор он тоже
 получает параметром (`&mut impl TryCryptoRng`), а `SysRng` передаёт shell.

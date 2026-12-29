@@ -2877,3 +2877,22 @@ callback-ом, и условие, когда библиотеку загружа
   https://doc.rust-lang.org/std/range/struct.RangeInclusive.html
 - Проба на Rust 1.101: структура с таким полем получает `Copy` через derive,
   `contains` и `is_empty` работают, `RangeInclusive::from(1..=3)` компилируется.
+
+## Новинки Rust 1.101 (2026-12-30)
+
+Решение автора: внести четыре новинки, clippy 0.1.101 на старый способ не
+указывает.
+
+- Список стабилизированного: заметки к выпуску 1.101.0.
+  https://doc.rust-lang.org/stable/releases.html
+- `split_once` и `rsplit_once` у срезов.
+  https://doc.rust-lang.org/std/primitive.slice.html#method.split_once
+- `Vec::try_remove`: `None` вместо паники.
+  https://doc.rust-lang.org/std/vec/struct.Vec.html#method.try_remove
+- `SyncView`: всегда `Sync`, доступ к значению без `Sync` только через `&mut`.
+  https://doc.rust-lang.org/std/sync/struct.SyncView.html
+- `TryFrom<&[T]> for &[NonZero<T>]`: ошибка `TryFromIntError` без места нуля,
+  пустой срез проходит (проба).
+  https://doc.rust-lang.org/std/num/struct.NonZero.html
+- Не внесены: `String::into_chars`, `CStr::display`, `field_with` у
+  `DebugStruct`, `try_cast_aligned`: случай редкий или готовый способ уже есть.

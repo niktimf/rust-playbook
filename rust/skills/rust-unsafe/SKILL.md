@@ -1,6 +1,6 @@
 ---
 name: rust-unsafe
-description: Use when writing or reviewing unsafe code, FFI, raw pointers, functions with a C ABI, a Rust library called from C or C++, its C header, or the crate that holds unsafe code.
+description: Use when writing or reviewing unsafe code, FFI, raw pointers, functions with a C ABI, a Rust library called from C, C++, Kotlin, or Swift (UniFFI), its C header, or the crate that holds unsafe code.
 ---
 
 # Rust unsafe
@@ -13,7 +13,9 @@ description: Use when writing or reviewing unsafe code, FFI, raw pointers, funct
 проверки прочитай этот файл и все references из раздела «Что читать».
 Список читается целиком, без выбора по условиям: проверки указателей и
 коды ошибок из `safe-boundary.md` нужны и при правке уже готового
-экспорта.
+экспорта. Исключение одно: если весь мост пишет UniFFI, а своего `unsafe` и
+своих `extern "C"` в крейте нет, хватает этого файла и
+`generated-bindings.md`.
 
 ## Крейт для `unsafe`
 
@@ -92,3 +94,5 @@ Lint-ы `undocumented_unsafe_blocks` и `multiple_unsafe_ops_per_block` из
   callback-ов); привязки к заголовку чужой C-библиотеки (bindgen).
 - [references/c-host-callbacks.md](references/c-host-callbacks.md): экспорт
   сохраняет callback хоста с `user_data` и вызывает его позже.
+- [references/generated-bindings.md](references/generated-bindings.md):
+  библиотеку вызывает приложение на Kotlin или Swift, мост пишет UniFFI.

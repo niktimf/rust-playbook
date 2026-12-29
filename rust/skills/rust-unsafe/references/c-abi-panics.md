@@ -45,7 +45,9 @@ compile_error!("catch_unwind at the C ABI needs panic = \"unwind\"");
 
 - функция объявлена в блоке `unsafe extern "C" { ... }`: это импорт из C
   или C++, её тела в Rust нет;
-- обычная Rust-функция, которую вызывает только Rust.
+- обычная Rust-функция, которую вызывает только Rust;
+- функцию с C ABI пишет макрос UniFFI: панику он ловит сам
+  ([generated-bindings.md](generated-bindings.md)).
 
 **Почему:** паника, дошедшая до границы `extern "C"`, завершает процесс
 abort-ом (с Rust 1.81), и ошибка в одном вызове роняет весь процесс хоста.

@@ -2653,3 +2653,31 @@ Rust 1.101.0:
 - Проба на Rust 1.101.0: после `derive(PartialEq)` пометка
   `#[expect(dead_code)]` на поле не выполняется; тест соседнего крейта видит
   метод за `test-util`, обычная сборка этого крейта собирается без feature.
+
+## UniFFI: какие правила действуют на мост из макроса (2026-12-29)
+
+Решение автора: одна карточка в rust-unsafe, `uniffi` только в крейте
+библиотеки для приложения. Поводом стали 14 замечаний ролей (2026-12-12..17).
+
+- `uniffi` 0.33.0 (последний выпуск): вызов идёт через `catch_unwind`
+  (`uniffi_core/src/ffi/rustcalls.rs`); `custom_newtype!` раскрывается в
+  `try_lift: |val| Ok(Ident(val))` (`uniffi_macros/src/custom.rs`); ошибка
+  `try_lift` приводится к ошибке функции через `downcast`
+  (`uniffi_core/src/ffi_converter_impls.rs`).
+  https://docs.rs/uniffi/0.33.0/uniffi/
+  https://mozilla.github.io/uniffi-rs/latest/types/custom_types.html
+- Проба на Rust 1.101.0 с feature `macro-scaffolding`: крейт с
+  `unsafe_code = "forbid"` собирается, clippy молчит, хотя развёрнутый код
+  содержит `unsafe`; `custom_type!` для типа соседнего крейта без `remote` даёт
+  E0210.
+- Закрытый объект аргументом: issue 3034, открыта на 2026-12-29.
+  https://github.com/mozilla/uniffi-rs/issues/3034
+- Паника при сбросе async-future в 0.33.0 не ловится, а в `CHANGELOG.md`
+  следующего выпуска исправлена, поэтому в карточку не внесена.
+  https://github.com/mozilla/uniffi-rs/blob/main/CHANGELOG.md
+- Отдельный крейт для моста: matrix-rust-sdk (`bindings/matrix-sdk-ffi`, но
+  feature `uniffi` есть и у крейтов библиотеки), nym-vpn-client
+  (`nym-vpn-lib-uniffi`). Bitwarden подключает `uniffi` в крейтах логики.
+  https://github.com/matrix-org/matrix-rust-sdk
+  https://github.com/nymtech/nym-vpn-client
+  https://github.com/bitwarden/sdk-internal

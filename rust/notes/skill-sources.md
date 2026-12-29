@@ -2822,3 +2822,10 @@ callback-ом, и условие, когда библиотеку загружа
 - `syn::visit::Visit`: методы получают `&mut self` и ничего не возвращают,
   поэтому результат остаётся в поле.
   https://docs.rs/syn/latest/syn/visit/trait.Visit.html
+- `pathfinding` 4.18.1 (2026-12-29, Apache-2.0/MIT, rust-version 1.88):
+  `bfs_reach` отдаёт итератор по достижимым вершинам, начало входит в него.
+  https://docs.rs/pathfinding/latest/pathfinding/directed/bfs/fn.bfs_reach.html
+- `petgraph` 0.8.3: `Bfs::new(&graph, start).iter(&graph)` через trait `Walker`.
+  https://docs.rs/petgraph/latest/petgraph/visit/struct.Bfs.html
+- Проба: `bfs_reach`, `Bfs` и цикл с очередью дают одни и те же вершины в одном
+  порядке. В `itertools` 0.16 обхода графа нет.

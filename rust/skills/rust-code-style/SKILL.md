@@ -67,6 +67,15 @@ let chain: Vec<City> =
         .collect();
 ```
 
+Обход графа (всё, до чего можно дойти от начала) бери готовый: `bfs_reach` из
+`pathfinding` отдаёт итератор и сам ведёт очередь и список посещённых. Если граф
+уже лежит в `petgraph`, бери его `Bfs`, а для папок `walkdir`:
+
+```rust
+let reached: HashSet<City> =
+    bfs_reach(start, |city| roads[city].iter().copied()).collect();
+```
+
 Текст из элементов собирай через список строк:
 `rows.iter().map(|row| format!("{row}\n")).collect::<Vec<_>>().concat()`. Прямой
 `collect::<String>()` после `format!` отклоняет clippy (`format_collect`).
@@ -118,6 +127,11 @@ let removed: Vec<Id> = ids
 let mut answers = Vec::new();
 let ended = timeout(limit, read(&mut stream, &mut answers)).await;
 ```
+
+Соседей в обходе графа узнают шагом, который может вернуть ошибку или ждёт
+`.await` (запрос по сети): замыкание `bfs_reach` этого не умеет. Там остаётся
+`while let Some(city) = queue.pop_front()` со своей очередью и `HashSet`
+посещённых.
 
 Метод чужого trait-а получает `&mut self` и ничего не возвращает, как
 `visit_ident` у `syn::visit::Visit`: результат накапливай в поле через `push`.

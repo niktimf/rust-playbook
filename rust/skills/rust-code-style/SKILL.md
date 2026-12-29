@@ -120,6 +120,22 @@ let ended = timeout(limit, read(&mut stream, &mut answers)).await;
 на байты через `let [b0, b1] = ..` и не склеивай части `chain` или
 `concat`.
 
+Байты из многих кусков (пачка кадров, у каждого длина и данные) тоже пиши
+циклом `for`, каждый кусок целиком, в буфер, длина которого посчитана заранее:
+
+```rust
+let mut buffer = Vec::with_capacity(batch.encoded_len());
+for message in &batch.messages {
+    buffer.extend_from_slice(&message.length().to_be_bytes());
+    buffer.extend_from_slice(message.bytes());
+}
+```
+
+`flat_map(..).collect()` перебирает их по одному байту. Заменит ли компилятор
+перебор копированием, зависит от сборки: с `opt-level = 2` и в тестах он
+медленнее в десятки и сотни раз. Если куски уже лежат готовыми в одном срезе и
+дописывать к ним нечего, хватает `parts.concat()`.
+
 **Почему:** значение без `mut` нельзя испортить между шагами, а цепочка с
 методами типов называет каждый шаг языком домена.
 

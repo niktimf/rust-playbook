@@ -2596,3 +2596,16 @@ Rust 1.101.0:
   https://docs.rs/rand/0.10/rand/distr/struct.Bernoulli.html
 - `std::mem::DropGuard` стабилен с Rust 1.100.0.
   https://doc.rust-lang.org/std/mem/struct.DropGuard.html
+
+## Байты из многих кусков (2026-12-29)
+
+Решение автора: исключение из правила об итераторах для пачки кадров.
+
+- Профиль сервера в проекте автора: побайтовый `flat_map(..).collect()` занимал
+  около 27 % времени процессора, после копирования целыми кусками байты в сети
+  те же.
+- Проба на Rust 1.101.0 (Apple Silicon), 747 кусков по 1400 байт, по байту и
+  целиком: `opt-level = 3` 0,02 и 0,02 мс, `opt-level = 2` 1,7 и 0,02 мс,
+  `opt-level = "s"` 1,7 и 0,02 мс, dev 18,7 и 0,05 мс.
+- `concat` у среза считает общую длину и копирует каждый элемент целиком.
+  https://doc.rust-lang.org/std/primitive.slice.html#method.concat

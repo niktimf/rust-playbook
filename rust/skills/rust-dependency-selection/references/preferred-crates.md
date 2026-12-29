@@ -8,6 +8,11 @@
 причины. API crates меняется между версиями: добавляй их через `cargo add`, а
 имена типов и функций сверяй с docs.rs той версии, которую он поставил.
 
+Crates для тестов (`assert2`, `rstest`, `proptest`, `insta`, `assert_cmd`,
+`tempfile`, `wiremock`, `test-fork`) описаны в rust-testing:
+[tooling.md](../../rust-testing/references/tooling.md) и
+[unit-tests.md](../../rust-testing/references/unit-tests.md).
+
 ## Serde, serde_json, toml и serde_with — внешние форматы
 
 **Когда:** данные пересекают JSON/TOML/API/config/persistence boundary.
@@ -120,8 +125,10 @@ CRUD: там HTTP/JSON на axum. Не копируй `.proto` в каждый �
 
 **Делай:** бери `tracing` в любом проекте, а не `log` + `env_logger`: в CLI
 инициализация занимает одну строку
-`tracing_subscriber::fmt().with_env_filter(...).init()`, а записи библиотек на
-`log` принимает `tracing-log`. Инструментируй код через `tracing`. Где
+`tracing_subscriber::fmt().with_env_filter(...).with_writer(io::stderr).init()`:
+без `with_writer` записи попадают в stdout, где у CLI результат. Для неё
+нужна feature `env-filter`, в default её нет. Записи библиотек на `log`
+принимает `tracing-log`. Инструментируй код через `tracing`. Где
 собирать subscriber и как писать события и span-ы, описывает карточка
 [«Structured tracing»](../../rust-application-architecture/references/observability.md#structured-tracing).
 
@@ -281,8 +288,16 @@ jitter для retry.
 получает генератор параметром (`&mut impl Rng`); shell передаёт системный, а
 тест — `StdRng::seed_from_u64(..)`, и результат воспроизводим; методы
 вроде `random_range` дают `use rand::RngExt` (rand 0.10). Для токенов и
-ключей бери `rand::rngs::SysRng` (`SysRng.try_fill_bytes(&mut key)?`) или
-функции крейта безопасности.
+ключей бери `rand::rngs::SysRng` или функции крейта безопасности. Ключ
+пиши сразу в тип для секрета, без копии в обычной переменной:
+
+```rust
+let mut key = SecretBox::<[u8; 32]>::default();
+SysRng.try_fill_bytes(key.expose_secret_mut())?;
+```
+
+Если ключ создаёт конструктор типа из крейта логики, генератор он тоже
+получает параметром (`&mut impl TryCryptoRng`), а `SysRng` передаёт shell.
 
 **Не делай, когда:** нужны тестовые входы для проверки свойств: их генерирует
 и уменьшает `proptest`. Не вызывай глобальный генератор внутри доменной
@@ -338,7 +353,9 @@ jitter для retry.
 - предел общий для независимых задач (соединений, запросов, сессий):
   `buffer_unordered(8)` в каждой из 100 задач даёт до 800 операций сразу.
   Тогда один `tokio::sync::Semaphore` в общем состоянии:
-  `let _permit = self.limit.acquire().await?;` перед каждой операцией.
+  `let _permit = self.limit.acquire().await?;` перед каждой операцией. Если
+  предел свой у каждого пользователя, `Arc<Semaphore>` лежит в записи этого
+  пользователя.
 
 **Почему:** комбинатор выполняет операции конкурентно внутри одной задачи:
 futures могут занимать ссылки, не нужны `'static` и `Arc`, а `buffered`

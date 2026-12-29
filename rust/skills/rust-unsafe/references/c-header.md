@@ -47,7 +47,8 @@ Rust-объявления из него генерирует bindgen.
 **Делай:** привязки генерирует bindgen-cli из заголовка закреплённой
 версии библиотеки, файл лежит в репозитории (`src/bindings.rs`), а
 проверки проекта генерируют его во временный файл и сравнивают, как
-заголовок в карточке выше. Версия bindgen-cli в CI закреплена.
+заголовок в карточке выше. Версия bindgen-cli в CI закреплена. Шагу сверки
+и перегенерации нужен libclang, обычной сборке крейта нет.
 
 ```sh
 bindings=$(mktemp)
@@ -55,6 +56,8 @@ bindgen include/<имя>.h \
     --allowlist-function '<Префикс>_.*' --allowlist-var '<ПРЕФИКС>_.*' \
     --rustfmt-configuration-file "$PWD/rustfmt.toml" \
     --raw-line '// cargo-playbook(file-api): bindgen output, one item per C declaration' \
+    --raw-line '// cargo-playbook(file-size): bindgen output of the whole header' \
+    --raw-line '// cargo-playbook(item-order): bindgen keeps the order of the header' \
     --output "$bindings"
 diff -u src/bindings.rs "$bindings"
 ```
@@ -64,8 +67,8 @@ diff -u src/bindings.rs "$bindings"
 - `--rustfmt-configuration-file`: без него bindgen форматирует не по
   `rustfmt.toml` проекта, и не проходит `cargo fmt --check`, а после
   `cargo fmt` не проходит сверка;
-- `--raw-line` ставит пометку `cargo-playbook`: видимых элементов в
-  привязках больше лимита.
+- `--raw-line` ставит пометки `cargo-playbook`: привязки больше лимитов на
+  строки и видимые элементы, а их порядок задаёт заголовок.
 
 Lint-ы шаблона на этот файл разреши одним атрибутом на объявлении
 модуля, сам файл не правится:

@@ -2715,3 +2715,17 @@ callback-ом, и условие, когда библиотеку загружа
   https://github.com/rustsec/advisory-db/tree/main/crates
 - `boring-sys` 5.7.2 и `btls-sys` 0.5.6, оба MIT.
   https://github.com/cloudflare/boring https://github.com/0x676e67/btls
+
+## Уровни крейтов: четыре уточнения (2026-12-29)
+
+Решение автора по замечаниям ролей от 2026-12-08..09.
+
+- Проба на Rust 1.101.0: `app` берёт dev-зависимостью крейт с fake, который
+  зависит от `app`. Тест из `tests/` проходит, юнит-тест даёт E0308 и «there are
+  multiple different versions of crate `app`».
+- Проба на cargo-deny 0.22.2: `[[bans.features]]` с `deny = ["client"]` молчит,
+  пока сервер включает только `server`, хотя соседний бинарник включает
+  `client`, и даёт `feature-banned`, если `client` включил сам сервер.
+  https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html
+- Граница между настройкой адаптера и второй реализацией проходит по
+  зависимостям, чистая логика стендов лежит в `dev`: решение автора.

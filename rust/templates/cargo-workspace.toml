@@ -26,6 +26,33 @@ publish = false
 # the workspace, so the hook runs them only where this key is set.
 hooks = true
 
+[workspace.metadata.korsai]
+# korsai reads the types and the calls of the whole workspace and finds what
+# clippy cannot see from one crate. Its other rules repeat clippy and
+# cargo-playbook, go against the conventions of the playbook (a newtype
+# without checks, tests with real time) or have not been tried yet.
+only = [
+    # Async: a blocking call behind several functions, a lock held across
+    # `.await`, a task whose error nobody reads.
+    "blocking-in-async",
+    "held-across-await",
+    "detached-fallible-task",
+    # Errors: the cause turned into text, text as the error type, a decision
+    # taken by the text of an error.
+    "error-source-erasure",
+    "stringly-error",
+    "stringly-matched-error",
+    # Code without a use: only tests call it, nobody reads the setting.
+    "unwired-code",
+    "inert-config-field",
+    # Structure: a function written twice, a trait or a type parameter with
+    # one type, modules that use each other.
+    "duplicate-body",
+    "single-impl-trait",
+    "single-instantiation-generic",
+    "module-cycle",
+]
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unsafe_op_in_unsafe_fn = "warn"

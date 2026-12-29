@@ -128,6 +128,19 @@ done <<EOF
 $crates
 EOF
 
+# Defects that show only in the whole workspace, by the rules listed in
+# [workspace.metadata.korsai] of the root Cargo.toml. A place exempts itself
+# with a comment `// korsai-ignore[<rule>]: <reason>`. korsai needs its own
+# nightly compiler, so the step runs only where korsai is installed. The
+# version is pinned, the rules change between versions:
+#     rustup toolchain install nightly-2026-12-12 \
+#         --component rustc-dev,llvm-tools
+#     cargo +nightly-2026-12-12 install --locked korsai \
+#         --git https://github.com/PfauLabs/korsai --tag v0.19.0
+if command -v korsai > /dev/null; then
+    korsai check . --all-features
+fi
+
 # A crate that allows unsafe code also runs its tests under Miri:
 #     cargo +nightly miri test --package <crate>
 

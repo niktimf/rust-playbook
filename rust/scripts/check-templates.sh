@@ -25,11 +25,14 @@
 # - the core config check of ci/check.sh skips reference/, which has no
 #   crates/core/, rejects a core crate without its own clippy.toml and
 #   deny.toml and passes with both, whatever a crate of another level has;
+# - where korsai is installed, it is the release ci/check.sh pins, its step
+#   rejects a function nobody calls, keeps silent about a rule that the
+#   template leaves out and passes without that function;
 # - the crate deny check of ci/check.sh passes on reference/, whose domain
 #   crate has its own deny.toml, and rejects a crate whose deny.toml bans a
 #   crate it takes.
-# Needs cargo, git, jq, cargo-deny, cargo-playbook and cargo-modules. Exits
-# non-zero on the first mismatch report.
+# Needs cargo, git, jq, cargo-deny, cargo-playbook and cargo-modules; korsai
+# is optional. Exits non-zero on the first mismatch report.
 set -euo pipefail
 
 rust=$(cd "$(dirname "$0")/.." && pwd)
@@ -127,7 +130,8 @@ echo "== cargo-playbook release"
 # tool and the latest tag of its repository have to be the same.
 check_sh="$rust/templates/ci/check.sh"
 repo=$(sed -n 's/.*cargo install .*--git \(https:[^ ]*\) .*/\1/p' "$check_sh")
-pinned=$(sed -n 's/.*--tag \(v[0-9.]*\).*/\1/p' "$check_sh")
+pinned=$(sed -n '/cargo-playbook/s/.*--tag \(v[0-9.]*\).*/\1/p' \
+    "$check_sh")
 if [ -z "$pinned" ] || [ -z "$repo" ]; then
     echo "ci/check.sh does not install cargo-playbook with --git and --tag" >&2
     exit 1
@@ -271,6 +275,50 @@ elif ! grep -q 'levels-io-store' "$work/crate-deny.err"; then
     echo "the crate deny check failed without naming the crate:" >&2
     cat "$work/crate-deny.err" >&2
     status=1
+fi
+
+echo "== korsai"
+if command -v korsai > /dev/null; then
+    pinned=$(sed -n '/korsai/s/.*--tag v\([0-9.]*\).*/\1/p' "$check_sh")
+    installed=$(korsai --version | cut -d ' ' -f 2)
+    if [ "$installed" != "$pinned" ]; then
+        echo "korsai $installed is installed, ci/check.sh pins $pinned" >&2
+        status=1
+    fi
+    sed -n '/^# Defects that show only/,/^fi$/p' "$check_sh" \
+        > "$work/korsai.sh"
+    mkdir -p "$work/korsai/src"
+    {
+        printf '%s\n' '[package]' 'name = "orders"' 'edition = "2024"' \
+            'publish = false' '' '[workspace]' ''
+        awk '/^\[/ { inside = ($0 == "[workspace.metadata.korsai]") } inside' \
+            "$rust/templates/cargo-workspace.toml"
+    } > "$work/korsai/Cargo.toml"
+    # `true` in the call breaks bool-literal-argument, a rule left out.
+    printf '%s\n' 'fn main() { println!("{}", orders::price(true)); }' \
+        > "$work/korsai/src/main.rs"
+    price='pub fn price(sale: bool) -> u32 { if sale { 1 } else { 2 } }'
+    printf '%s\n' "$price" 'pub fn forgotten() -> u32 { 7 }' \
+        > "$work/korsai/src/lib.rs"
+    if (cd "$work/korsai" && sh -eu "$work/korsai.sh" \
+            > "$work/korsai.out" 2>&1); then
+        echo "korsai accepted a function nobody calls" >&2
+        status=1
+    elif ! grep -q 'unwired-code.*forgotten' "$work/korsai.out" \
+        || grep -q 'bool-literal-argument' "$work/korsai.out"; then
+        echo "korsai did not report exactly the function nobody calls:" >&2
+        cat "$work/korsai.out" >&2
+        status=1
+    fi
+    printf '%s\n' "$price" > "$work/korsai/src/lib.rs"
+    if ! (cd "$work/korsai" && sh -eu "$work/korsai.sh" \
+            > "$work/korsai.out" 2>&1); then
+        echo "korsai rejected a workspace without defects:" >&2
+        cat "$work/korsai.out" >&2
+        status=1
+    fi
+else
+    echo "warning: korsai is not installed, its step is not checked" >&2
 fi
 
 if [ "$status" -eq 0 ]; then

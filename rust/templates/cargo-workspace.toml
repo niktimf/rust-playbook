@@ -30,7 +30,8 @@ hooks = true
 # korsai reads the types and the calls of the whole workspace and finds what
 # clippy cannot see from one crate. Its other rules repeat clippy and
 # cargo-playbook, go against the conventions of the playbook (a newtype
-# without checks, tests with real time) or have not been tried yet.
+# without checks, a trait with one implementation, tests with real time) or
+# have not been tried yet.
 only = [
     # Async: a blocking call behind several functions, a lock held across
     # `.await`, a task whose error nobody reads.
@@ -45,10 +46,9 @@ only = [
     # Code without a use: only tests call it, nobody reads the setting.
     "unwired-code",
     "inert-config-field",
-    # Structure: a function written twice, a trait or a type parameter with
-    # one type, modules that use each other.
+    # Structure: a function written twice, a type parameter with one type,
+    # modules that use each other.
     "duplicate-body",
-    "single-impl-trait",
     "single-instantiation-generic",
     "module-cycle",
 ]

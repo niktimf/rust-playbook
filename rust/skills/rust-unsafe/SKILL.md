@@ -101,3 +101,7 @@ Lint-ы `undocumented_unsafe_blocks` и `multiple_unsafe_ops_per_block` из
   отдаёт C-библиотеке callback и указатель на свои данные.
 - [references/generated-bindings.md](references/generated-bindings.md):
   библиотеку вызывает приложение на Kotlin или Swift, мост пишет UniFFI.
+- [references/manual-guarantees.md](references/manual-guarantees.md): ручные
+  `Send` и `Sync` у типа с параметром, заполнение структуры в `MaybeUninit`
+  по полям, `unsafe`-код, который пользуется чужой реализацией `Ord`, `Hash`
+  или `ExactSizeIterator`.

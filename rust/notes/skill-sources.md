@@ -2949,3 +2949,32 @@ callback-ом, и условие, когда библиотеку загружа
   https://arxiv.org/abs/2411.05491
 - Criterion в облачном CI:
   https://bheisler.github.io/criterion.rs/book/faq.html
+
+## rust-unsafe, `manual-guarantees.md` (2026-12-30)
+
+Решение автора: внести три карточки. Замер был только у первой
+(`direct-ring-send`, 2026-12-01: условие верное 3 из 3, проверки нет ни в
+одном ответе), вторая и третья внесены без замера.
+
+- `MaybeUninit`, «Initializing a struct field-by-field»:
+  https://doc.rust-lang.org/std/mem/union.MaybeUninit.html
+- `ptr::addr_of_mut`, ссылка на незаполненный `bool` названа UB:
+  https://doc.rust-lang.org/std/ptr/macro.addr_of_mut.html
+- Reference, «Invalid values»; о ссылке на невалидное значение там сказано,
+  что вопрос обсуждается:
+  https://doc.rust-lang.org/reference/behavior-considered-undefined.html
+- `Ord`, `Hash` и `ExactSizeIterator`, «must not rely on the correctness»:
+  https://doc.rust-lang.org/std/cmp/trait.Ord.html
+  https://doc.rust-lang.org/std/hash/trait.Hash.html
+  https://doc.rust-lang.org/std/iter/trait.ExactSizeIterator.html
+- Rustonomicon, «How Safe and Unsafe Interact»:
+  https://doc.rust-lang.org/nomicon/safe-unsafe-meaning.html
+- Флаг `-Zmiri-recursive-validation`: https://github.com/rust-lang/miri
+- `static_assertions` 1.1.0:
+  https://docs.rs/static_assertions/1.1.0/static_assertions/
+- Проба 2026-12-30 (Rust 1.101.0, Miri на nightly, lint-ы `reference/ffi`):
+  потерянный `T: Send` clippy видит у `Box<[UnsafeCell<Option<T>>]>` и не
+  видит у `NonNull<T>`, doctest у `NonNull<T>` видит; `compile_fail` на
+  непубличном типе проходит и при потерянном условии; ссылку на
+  незаполненный `bool` Miri видит только с флагом; `set_len(items.len())`
+  при неверном `len` Miri находит, вариант со счётчиком проходит.

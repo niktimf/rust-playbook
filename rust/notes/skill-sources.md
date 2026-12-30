@@ -2921,3 +2921,12 @@ callback-ом, и условие, когда библиотеку загружа
   инструкции с `write()` тоже уничтожает значение под замком.
 - `arc-swap` в карточку не внесён: `watch` решает задачу без новой
   зависимости.
+
+## Задача, которая останавливается вместе с владельцем (2026-12-30)
+
+- `AbortOnDropHandle` в `tokio-util` 0.7.20: обёртка над `JoinHandle`,
+  которая при уничтожении зовёт `abort`, реализует `Future`.
+  https://docs.rs/tokio-util/0.7.20/tokio_util/task/struct.AbortOnDropHandle.html
+- `abort` останавливает задачу, когда она в следующий раз отдаёт управление.
+  https://docs.rs/tokio/1.55.1/tokio/task/index.html#cancellation
+- Повод: в проекте автора шесть своих `Drop` с `abort()`.

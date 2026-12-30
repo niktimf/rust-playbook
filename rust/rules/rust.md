@@ -9,7 +9,7 @@ paths:
 - Держи доменные решения и вычисления в functional core; I/O, время,
   случайность, environment, runtime и применение эффектов оставляй в
   imperative shell. Время и случайность core получает параметром
-  (`now`, `&mut impl CryptoRng`).
+  (`now`, `&mut impl Rng`; для ключей `TryCryptoRng`).
   Functional core — отдельный крейт в workspace, как только в проекте
   появляется бизнес-логика; имя крейта говорит, что он даёт бинарнику
   (карточка «Границы крейтов»).

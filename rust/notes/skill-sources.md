@@ -2978,3 +2978,26 @@ callback-ом, и условие, когда библиотеку загружа
   непубличном типе проходит и при потерянном условии; ссылку на
   незаполненный `bool` Miri видит только с флагом; `set_len(items.len())`
   при неверном `len` Miri находит, вариант со счётчиком проходит.
+
+## Hasher, время сборки, проверки на каждой системе (2026-12-31)
+
+Решение автора: внести три карточки. Замер был только по hasher-у (вопрос 2
+разбора Performance Book, спека §8): модель берёт быстрый hasher и пишет, что
+HashDoS теперь невозможен.
+
+- std `HashMap`, SipHash 1-3 и HashDoS:
+  https://doc.rust-lang.org/std/collections/struct.HashMap.html
+- foldhash, раздел «HashDoS resistance»: https://github.com/orlp/foldhash
+- rustc-hash, README: https://github.com/rust-lang/rustc-hash
+- `cargo build --timings`:
+  https://doc.rust-lang.org/cargo/reference/timings.html
+- The Rust Performance Book, «Compile Times» (внутренняя функция без
+  дженериков, пример `std::fs::read`):
+  https://nnethercote.github.io/perf-book/compile-times.html
+- cargo-llvm-lines: https://github.com/dtolnay/cargo-llvm-lines
+- Матрица в GitHub Actions:
+  https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations
+- Проба 2026-12-31 (Rust 1.101.0): `hashbrown` 0.17 без указания hasher-а
+  берёт `DefaultHashBuilder`, с `std::hash::RandomState` собирается; вызов
+  несуществующей функции под чужим `cfg` clippy на своей системе не видит,
+  с `--target aarch64-linux-android` находит (E0425).

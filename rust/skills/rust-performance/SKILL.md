@@ -1,6 +1,6 @@
 ---
 name: rust-performance
-description: Use when profiling, benchmarking, or optimizing Rust runtime performance or allocation behavior.
+description: Use when profiling, benchmarking, or optimizing Rust runtime performance or allocation behavior, choosing a hasher for a hash map, or finding out why a Rust build is slow.
 metadata:
   status: draft
 ---
@@ -22,7 +22,8 @@ benchmark и baseline. Меняй одно существенное решени
   [references/profiling.md](references/profiling.md).
 - Если правка ограничена профилем сборки и флагами, а Rust-исходники не
   меняются, — [references/build-config.md](references/build-config.md).
-- Если меняется конкретный участок кода, на который указывает профиль, —
+- Если меняется конкретный участок кода, на который указывает профиль, или
+  hasher у `HashMap`, —
   [references/local-changes.md](references/local-changes.md).
 - Если профиль связывает затраты с алгоритмом, владением, layout или
   представлением данных, включая SIMD, —
@@ -30,6 +31,8 @@ benchmark и baseline. Меняй одно существенное решени
 - Если профиль не указывает на один участок: CPU-профиль плоский, время
   уходит на ожидание или throughput не растёт с числом ядер, —
   [references/architecture-changes.md](references/architecture-changes.md).
+- Если медленно идёт сама сборка, а не программа, —
+  [references/build-time.md](references/build-time.md).
 
 Это справочник кандидатов для эксперимента. Масштаб diff и цена решения —
 разные свойства: `par_iter()` меняет мало строк, но затрагивает бюджет CPU

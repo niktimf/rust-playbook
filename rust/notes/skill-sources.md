@@ -2896,3 +2896,13 @@ callback-ом, и условие, когда библиотеку загружа
   https://doc.rust-lang.org/std/num/struct.NonZero.html
 - Не внесены: `String::into_chars`, `CStr::display`, `field_with` у
   `DebugStruct`, `try_cast_aligned`: случай редкий или готовый способ уже есть.
+
+## Уточнения каталога crates (2026-12-30)
+
+- `tonic` 0.14: кодек `tonic_prost::ProstCodec` и `compile_protos` лежат в
+  `tonic-prost` и `tonic-prost-build`, в `tonic-build` 0.14.11 prost нет.
+  https://github.com/hyperium/tonic/blob/master/examples/helloworld-tutorial.md
+  https://docs.rs/tonic-prost-build/0.14.11/tonic_prost_build/
+- `FutureExt::shared` в `futures-util` 0.3.34 собирается с `std` либо с
+  `alloc` и `spin` вместе (исходник, `src/future/future/mod.rs`).
+  https://docs.rs/futures-util/0.3.34/futures_util/future/trait.FutureExt.html#method.shared

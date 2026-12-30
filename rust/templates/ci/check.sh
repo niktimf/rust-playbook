@@ -59,7 +59,12 @@ cargo machete
 # member of the workspace, and the commands above do not see it. --locked also
 # fails when the lock is behind the manifest. cargo-deny takes the deny.toml
 # of the root unless the tool has its own. The plugin hook leaves this out.
-git ls-files '*/Cargo.lock' | while IFS= read -r lock; do
+# The list is read first: in a pipe a failed git gives an empty loop and
+# status 0.
+locks=$(git ls-files '*/Cargo.lock')
+printf '%s\n' "$locks" | while IFS= read -r lock; do
+    # A project without such tools has one empty line here.
+    [ -n "$lock" ] || continue
     manifest="$(dirname "$lock")/Cargo.toml"
     echo "tool with its own lock: $manifest"
     cargo fmt --manifest-path "$manifest" --check

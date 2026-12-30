@@ -100,7 +100,9 @@ unimplemented = "warn"
 unreachable = "warn"
 dbg_macro = "warn"
 
-# Errors are handled or propagated with their source, never dropped.
+# Errors are handled or propagated with their source. clippy sees an error
+# dropped with `let _ =` or `.ok()`, but not with `_ = f()`, `drop(f())`,
+# `let _saved = f()` or `f().unwrap_or_default()`: those are for the review.
 map_err_ignore = "warn"
 let_underscore_must_use = "warn"
 unused_result_ok = "warn"

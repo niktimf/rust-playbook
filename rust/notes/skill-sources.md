@@ -2906,3 +2906,18 @@ callback-ом, и условие, когда библиотеку загружа
 - `FutureExt::shared` в `futures-util` 0.3.34 собирается с `std` либо с
   `alloc` и `spin` вместе (исходник, `src/future/future/mod.rs`).
   https://docs.rs/futures-util/0.3.34/futures_util/future/trait.FutureExt.html#method.shared
+
+## Замена большого набора под замком (2026-12-30)
+
+- `watch::Sender::send_replace` меняет значения местами под замком и отдаёт
+  прежнее вызывающему; `send` без получателей возвращает `SendError` и
+  значение не меняет.
+  https://docs.rs/tokio/1.55.1/tokio/sync/watch/struct.Sender.html#method.send_replace
+- Проба: `Drop` прежнего значения пробует прочитать новое из другого потока.
+  При `*lock.write() = new` и при `RwLock<Arc<_>>` чтение ждёт, при
+  `send_replace` и `ArcSwap::store` (arc-swap 1.9.5) проходит. Самое долгое
+  ожидание читателя на `HashMap` из миллиона строк: `RwLock` 20-22 мс,
+  `watch` 1-3 мкс, `ArcSwap` 2-11 мкс. `drop(mem::replace(..))` в одной
+  инструкции с `write()` тоже уничтожает значение под замком.
+- `arc-swap` в карточку не внесён: `watch` решает задачу без новой
+  зависимости.

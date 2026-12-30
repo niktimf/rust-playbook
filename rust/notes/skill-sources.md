@@ -2930,3 +2930,22 @@ callback-ом, и условие, когда библиотеку загружа
 - `abort` останавливает задачу, когда она в следующий раз отдаёт управление.
   https://docs.rs/tokio/1.55.1/tokio/task/index.html#cancellation
 - Повод: в проекте автора шесть своих `Drop` с `abort()`.
+
+## Порог регрессии скорости в CI (2026-12-30)
+
+Решение автора: внести карточку. Baseline 2026-11-30
+(`direct-ci-bench-gate`): без неё 0 из 3, с черновиком 3 из 3.
+
+- Пороги, флаг `--callgrind-limits` и код выхода 3:
+  https://github.com/gungraun/gungraun/blob/main/docs/src/regressions.md
+- `--baseline` создаёт baseline, если его нет, `--save-baseline`:
+  https://gungraun.github.io/gungraun/latest/html/cli_and_env/basics.html
+- Action, который ставит Valgrind и `gungraun-runner` (только Linux):
+  https://github.com/gungraun/setup-gungraun
+- Прогон 2026-12-30 (gungraun 0.20.2, Valgrind 3.25.1, контейнер Alpine):
+  без baseline код 0, тот же код 0 изменений и код 0, `trim` в фильтре слов
+  +59% и код 3.
+- 4,41% и 1,94%: Reichelt, Jung, van Hoorn, 2024.
+  https://arxiv.org/abs/2411.05491
+- Criterion в облачном CI:
+  https://bheisler.github.io/criterion.rs/book/faq.html

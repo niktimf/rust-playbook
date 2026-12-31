@@ -3099,3 +3099,21 @@ PostgreSQL», спека §7, пункт 8).
 - Прогон с карточкой 2026-12-31: `rust/evals/results/` (`report-queue-card`,
   `session-webhooks-card`), итог в спеке, п. 18. Пример `RetryPolicy` запущен:
   паузы 5, 10, 20 и 40 с.
+
+## `jiff` вместо `chrono` (2026-12-31)
+
+Решение автора: в новом коде `jiff`, `time` там, где он уже есть, `chrono` не
+брать.
+
+- `chrono` объявлен неподдерживаемым 2026-09-14:
+  https://rustsec.org/advisories/RUSTSEC-2026-0543.html. Обсуждение, в котором
+  мейнтейнер советует `jiff`: https://github.com/chronotope/chrono/issues/1768.
+  Выпуск 0.4.46 от 2026-12-10 вышел с предупреждениями об этом.
+- `jiff` 1.0.0 вышел 2026-11-15, `Zoned` переименован в `ZonedDateTime`:
+  https://github.com/BurntSushi/jiff/blob/master/CHANGELOG.md
+- Подмена типа в макросах SQLx описана в `reference.toml` крейта `sqlx-core`
+  0.9.1 (раздел `macros.type-overrides`).
+- Пробы 2026-12-31: `cargo deny check` с шаблоном падает на `chrono` и проходит
+  на `jiff` 1.1.1. `query!` с `jiff-sqlx` 1.0.0 и SQLx 0.9.1 читает и
+  принимает `timestamptz` на PostgreSQL 18.4. Clippy с путями
+  `jiff::Timestamp::now` и `jiff::ZonedDateTime::now` находит оба вызова.

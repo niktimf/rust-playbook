@@ -282,13 +282,25 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 моментом/интервалом времени, десятичной величиной или секретом.
 
 **Делай:** используй зрелые типы вместо `String`/`f64`: `uuid`, `url`, `ipnet`,
-`chrono` (`DateTime<Utc>`; `time` — только если проект или ключевая
+`jiff` (`Timestamp`; `time` — только если проект или ключевая
 зависимость уже на нём), `rust_decimal`, `secrecy`. Всё равно
 оборачивай их в domain newtype, если нужны более узкая семантика и инварианты.
 Явно зафиксируй timezone, rounding и wire representation.
 Деньги и секреты описывает карточка
 [«Точные числа, float и
 секреты»](../../rust-domain-modeling/references/value-types.md#точные-числа-float-и-секреты).
+
+`chrono` в новый код не бери: её больше не поддерживают, и `cargo deny` с
+шаблонным `deny.toml` её отклоняет. В `jiff` 1 дата с часовым поясом называется
+`ZonedDateTime`, а не `Zoned`, как до версии 1, и `Timestamp` переводит в неё
+`to_zoned_datetime`. Для SQLx подключи `jiff-sqlx` с feature `postgres`:
+значения переводят `to_sqlx()` и `to_jiff()`. Макросам `query!` нужны feature
+`sqlx-toml` у `sqlx` и файл `sqlx.toml` рядом с `Cargo.toml`:
+
+```toml
+[macros.type-overrides]
+'TIMESTAMPTZ' = "::jiff_sqlx::Timestamp"
+```
 
 Идентификатор сущности, который приложение генерирует для первичного
 ключа БД, бери `Uuid::now_v7()` (feature `v7`): значения v7 растут со
@@ -309,7 +321,9 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 `PrefixSet::get_lpm` из `prefix-trie`.
 
 **Не делай, когда:** тип нужен только транзитивно или `std` уже выражает весь
-контракт. Не смешивай `time` и `chrono` без integration-причины.
+контракт. Не смешивай `time` и `jiff` без integration-причины. Если проект уже
+на `chrono`, не добавляй вторую библиотеку дат ради одной правки: переход на
+`jiff` — отдельная задача.
 
 **Почему:** специализированный тип устраняет множество недопустимых операций,
 но сам по себе ещё не выражает бизнес-смысл вроде `OrderId` или `Price`.

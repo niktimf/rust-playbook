@@ -1,3 +1,4 @@
+LICENSE
 .claude-plugin/marketplace.json
 .codex-plugin/plugin.json
 rust/agents/

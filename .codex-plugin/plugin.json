@@ -7,6 +7,7 @@
     "url": "https://github.com/niktimf"
   },
   "repository": "https://github.com/niktimf/rust-playbook",
+  "license": "MIT",
   "keywords": [
     "rust",
     "conventions",

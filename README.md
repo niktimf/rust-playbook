@@ -263,3 +263,9 @@ Claude Code или Codex.
 напрямую, Claude Code загружает через импорт `@AGENTS.md` в
 [CLAUDE.md](CLAUDE.md). Общие инструкции редактируются в одном месте —
 `AGENTS.md`.
+
+## Лицензия
+
+[MIT](LICENSE): правила, шаблоны и код можно брать в свои проекты и менять,
+сохраняя текст лицензии с именем автора. Она действует и на статьи в
+`rust/skills/rust-domain-modeling/references/articles/`.

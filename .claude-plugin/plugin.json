@@ -5,6 +5,7 @@
     "name": "nikita"
   },
   "repository": "https://github.com/niktimf/rust-playbook",
+  "license": "MIT",
   "keywords": ["rust", "conventions", "type-driven-design", "functional-core"],
   "skills": "./rust/skills/",
   "hooks": "./claude-code/hooks.json",

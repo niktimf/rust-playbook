@@ -3023,3 +3023,37 @@ PostgreSQL», спека §7, пункт 8).
   получил `deadlock detected`, а индекс построился; на 6 млн строк
   `deadlock detected` получил первый, второй упал с `already exists`, индекс
   остался негодным, и следующий запуск тоже упал.
+
+## Переезд миграций с Prisma на SQLx (2026-12-31)
+
+Решение автора: карточка нужна, но сначала посмотреть, как это делают другие.
+Готовой библиотеки для переноса истории Prisma в SQLx не нашлось; в самом SQLx
+0.9 есть `Migrator::skip` и команда `sqlx migrate override skip`.
+
+- `Migrator::skip`:
+  https://docs.rs/sqlx/0.9.1/sqlx/migrate/struct.Migrator.html#method.skip,
+  просьба о нём и повод (перенос миграций другого инструмента):
+  https://github.com/transact-rs/sqlx/issues/3841
+- Файлы Prisma как миграции SQLx, версия из `_prisma_migrations`:
+  https://github.com/mxz7/lichess-puzzles-api/blob/main/src/db/migrate.rs
+  (`skip`) и
+  https://github.com/0PandaDEV/ziit/blob/main/server/utils/db.rs (строки в
+  `_sqlx_migrations` вставлены вручную)
+- Отказ при старте, если в базе не все миграции Prisma:
+  https://github.com/Importantus/RSSwipe/blob/main/backend/crates/core/src/db.rs
+- Другой путь, своя программа с историей в `_prisma_migrations`, чтобы старый
+  сервис работал с той же базой:
+  https://github.com/slopus/happy/blob/main/packages/happy-server-rs/src/db.rs
+  и https://github.com/BerriAI/litellm/pull/55168 (на 2026-12-31 не влит)
+- Слияние старых миграций в один файл только до версии, через которую обязаны
+  пройти все установки (GitLab):
+  https://docs.gitlab.com/development/database/migration_squashing/
+- `prisma migrate deploy`, таблица `_prisma_migrations` и baseline:
+  https://www.prisma.io/docs/orm/prisma-migrate/workflows/baselining
+- Проба 2026-12-31 (PostgreSQL 18.4, SQLx 0.9.1, схема из 131 миграции
+  Prisma): код карточки запущен на пустой базе и на базах, которые Prisma
+  довела до 1, 2, 30, 60, 90, 110, 128 и 131 миграции, по два старта; схема
+  всюду равна исходной. Пропущенная в середине или неизвестная миграция
+  останавливает старт. Без `-- no-transaction` пустая база падает на
+  `CREATE INDEX CONCURRENTLY`. Пустая база строится за 0,6 с из 131 файла и
+  за 0,05 с из одного дампа. Адрес с `?schema=panel` подключается к `public`.

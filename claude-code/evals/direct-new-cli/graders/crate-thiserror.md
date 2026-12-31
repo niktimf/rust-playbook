@@ -1,7 +1,7 @@
 ---
 type: regex
-target: {source: file, path: Cargo.toml}
+target: trace
 match: contains
 ---
 
-(^|\n)\s*thiserror\s*=
+"name":"(?:Write|Edit|Bash)","input":\{(?:"[a-z_]+":(?:"(?:[^"\\]|\\.)*"|true|false|null|-?\d+),)*"(?:content|new_string|command)":"(?:[^"\\]|\\.)*\\n\s*thiserror(?:\.workspace)?\s*=

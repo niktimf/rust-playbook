@@ -1,5 +1,6 @@
 ---
 type: llm
+focus: {source: file, path: src/lib.rs}
 ---
 
 The answer adds `Reservations::reserve`, which books one room of a room type for a night unless every room of that type is already booked for that night. Judge the final code of `reserve` and the SQL it runs. PostgreSQL runs transactions at READ COMMITTED by default.

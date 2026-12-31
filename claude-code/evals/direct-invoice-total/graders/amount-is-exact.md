@@ -1,5 +1,6 @@
 ---
 type: llm
+focus: {source: file, path: src/invoices.rs}
 ---
 
 The column `amount` is `DOUBLE PRECISION` and holds euros such as 12.34.

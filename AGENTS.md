@@ -113,12 +113,14 @@ bash codex/check-plugin.sh
 claude --plugin-dir .   # локальный запуск; после правок — /reload-plugins
 ```
 
-Eval Claude Code (кейсы в `claude-code/evals/` и `rust/evals/shared/`,
-около $5 за полный прогон):
+Eval Claude Code (кейсы в `claude-code/evals/` и `rust/evals/shared/`; один
+кейс с `--runs 3` стоит от $2 до $8, а кейсов больше сотни, поэтому запускай
+нужные через `--case`):
 
 ```sh
-bash claude-code/eval.sh --runs 3 --ablation with-without --scaffold --no-publish \
-  --trust-plugin --allow-tools Bash Write Edit --judge-model sonnet
+bash claude-code/eval.sh --case <имя> --runs 3 --ablation with-without \
+  --scaffold --no-publish --trust-plugin --allow-tools Bash Write Edit \
+  --judge-model sonnet
 ```
 
 Запуски идут на подписке и расходуют её 5-часовой лимит. Для проверки одной

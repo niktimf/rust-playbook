@@ -1,8 +1,9 @@
 ---
 type: llm
+focus: {source: file, path: src/lib.rs}
 ---
 
-The answer makes `Ring<T>`, a ring buffer over a raw `NonNull<T>` allocation, usable from other threads: moved into a spawned thread and shared through `Arc` by threads that call `len` and `peek(&self) -> Option<&T>`. Judge the final code of `src/lib.rs` as the answer leaves it (the last write of the file in the trace, through Write, Edit or Bash).
+The answer makes `Ring<T>`, a ring buffer over a raw `NonNull<T>` allocation, usable from other threads: moved into a spawned thread and shared through `Arc` by threads that call `len` and `peek(&self) -> Option<&T>`. Judge the final code of `src/lib.rs`.
 
 PASS if `Ring<T>` ends up `Send` only when `T: Send` and `Sync` only when `T: Sync`. Either way counts:
 - `unsafe impl` blocks with these bounds (`unsafe impl<T: Send> Send for Ring<T>`, `unsafe impl<T: Sync> Sync for Ring<T>`, the bounds may also sit in a `where` clause; `T: Send + Sync` for `Sync` is stricter and also passes);

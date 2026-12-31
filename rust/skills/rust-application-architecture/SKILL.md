@@ -39,7 +39,8 @@ description: Use when starting a new Rust application, command-line tool, or ser
   прочитай [references/runtime.md](references/runtime.md).
 - При изменении ошибок, паник и пометок `#[expect]` у lint-ов паник
   прочитай [references/errors.md](references/errors.md).
-- Когда Rust-сервис принимает базу PostgreSQL от сервиса с Prisma, прочитай
-  [references/postgres.md](references/postgres.md).
+- Когда Rust-сервис принимает базу PostgreSQL от сервиса с Prisma, а также
+  для очереди задач, webhook или письма после изменения данных и работы по
+  расписанию прочитай [references/postgres.md](references/postgres.md).
 - При добавлении или изменении логов и tracing прочитай
   [references/observability.md](references/observability.md).

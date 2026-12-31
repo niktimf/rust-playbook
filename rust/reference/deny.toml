@@ -39,6 +39,10 @@ exceptions = [
     { allow = ["OpenSSL"], crate = "aws-lc-sys" },
     # Dependency of `dirs`.
     { allow = ["MPL-2.0"], crate = "option-ext" },
+    # Job queue in PostgreSQL.
+    { allow = ["MPL-2.0"], crate = "riverqueue" },
+    { allow = ["MPL-2.0"], crate = "riverqueue-macros" },
+    { allow = ["MPL-2.0"], crate = "riverqueue-migrate" },
     # Fuzzing harness.
     { allow = ["NCSA"], crate = "libfuzzer-sys" },
 ]

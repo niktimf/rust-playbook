@@ -3065,3 +3065,37 @@ PostgreSQL», спека §7, пункт 8).
 
 - cargo-vet, запись проверки на каждую версию, исключения и импорт чужих
   проверок: https://mozilla.github.io/cargo-vet/
+
+## Очередь задач в PostgreSQL (2026-12-31)
+
+Решение автора: карточка с `riverqueue`. Повод: шесть ответов из шести в
+`direct-report-queue` и `direct-session-webhooks` написали свою очередь.
+
+- `riverqueue` 0.6.0, официальный клиент River для Rust (каталог `rust/` в
+  репозитории River), первый выпуск 2026-10-07, MPL-2.0:
+  https://github.com/riverqueue/river/tree/master/rust и
+  https://docs.rs/riverqueue/0.6.0/riverqueue/
+- `graphile_worker` 0.15.0, MIT, возврат задач убитого процесса включается
+  отдельно:
+  https://leo91000.github.io/graphile_worker_rs/guides/recovery.html
+- `apalis-postgres` 1.3.0 и `apalis` 1.5.0, MIT:
+  https://github.com/apalis-dev/apalis-postgres. Пауза `BackoffRetryPolicy`
+  прочитана в исходнике `apalis/src/layers/retry/mod.rs`: это политика
+  `tower::retry`, которая ждёт в процессе.
+- Запись события вместе с изменением (transactional outbox) и повторы
+  webhook в течение часов:
+  https://encore.dev/articles/outgoing-webhook-delivery-system
+- Догонять пропущенный период по отметке в базе:
+  https://encore.dev/articles/idempotent-cron-jobs
+- Пробы 2026-12-31 (PostgreSQL 18.4, SQLx 0.9.1). Все три очереди ставят
+  задачу в чужой транзакции: после отката она не выполняется. Процесс убит
+  посреди задачи: `riverqueue` со сроками по 10 с вернула её через 22 с,
+  `graphile_worker` без `heartbeat_interval` не вернула и после сдвига всех
+  времён в базе на сутки, с ним вернула через 31 с, `apalis-postgres` вернула.
+  У `riverqueue` шесть одновременных `migrate_up()` на пустой базе дали пять
+  ошибок, те же таблицы через миграции SQLx дали шесть успехов. Задача,
+  убитая на единственной попытке, стала `discarded` без вызова обработчика.
+  Код карточки запущен на этой базе.
+- Прогон с карточкой 2026-12-31: `rust/evals/results/` (`report-queue-card`,
+  `session-webhooks-card`), итог в спеке, п. 18. Пример `RetryPolicy` запущен:
+  паузы 5, 10, 20 и 40 с.

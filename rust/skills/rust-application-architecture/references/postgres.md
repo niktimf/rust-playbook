@@ -100,3 +100,138 @@ async fn prisma_versions(pool: &PgPool) -> Result<Vec<i64>, sqlx::Error> {
 `relation "users" already exists`.
 
 **Эталон:** в reference нет базы данных.
+
+## Очередь задач в PostgreSQL
+
+**Когда:** сервис с базой PostgreSQL делает работу в фоне, и она должна
+пережить перезапуск: отправить webhook или письмо после изменения данных,
+построить отчёт, перенести очередь с BullMQ, Sidekiq или Celery.
+
+**Делай:** возьми `riverqueue` (0.6, SQLx 0.9). Задача лежит в той же базе и
+пишется в одной транзакции с изменением, поэтому Redis для очереди не нужен:
+
+```rust
+#[derive(Debug, Clone, Serialize, Deserialize, JobArgs)]
+#[river(kind = "send_receipt")]
+struct SendReceipt {
+    order_id: i64,
+}
+
+fn receipts(pool: PgPool, mailer: Mailer) -> Result<Client, riverqueue::Error> {
+    const TIMEOUT: Duration = Duration::from_secs(30);
+    const KILLED_AFTER: Duration = Duration::from_secs(60);
+
+    let mut workers = Workers::new();
+    workers.add_fn(move |_: WorkContext, job: Job<SendReceipt>| {
+        let mailer = mailer.clone();
+        async move {
+            mailer.send_receipt(job.args.order_id).await?;
+            Ok::<_, BoxError>(WorkOutcome::Complete)
+        }
+    })?;
+    let maintenance =
+        MaintenanceConfig::default().with_rescue_after(KILLED_AFTER);
+    Client::builder(pool)
+        .workers(workers)
+        .queue("default", QueueConfig::new(8))
+        .job_timeout(TIMEOUT)
+        .maintenance(maintenance)
+        .build()
+}
+
+async fn pay(
+    pool: &PgPool,
+    client: &Client,
+    order_id: i64,
+) -> Result<(), PayError> {
+    let mut transaction = riverqueue::database::begin_postgres(pool).await?;
+    sqlx::query("UPDATE orders SET paid_at = now() WHERE id = $1")
+        .bind(order_id)
+        .execute(&mut *transaction)
+        .await?;
+    let receipt = SendReceipt { order_id };
+    client.insert(receipt).tx(&mut transaction).await?;
+    transaction.commit().await?;
+    Ok(())
+}
+```
+
+Фоновую часть запускает `let mut run = client.start()?`, а `run.stop().await?`
+ждёт начатые задачи. Предел этого ожидания задаёт `soft_stop_timeout`. Если
+`run` уничтожить без `stop`, начатые задачи обрываются.
+
+- **Таблицы.** Положи их в свои миграции командой из `riverqueue-cli`:
+  `riverqueue migrate-get --all --exclude-version 1 --up`. Файл перечисли в
+  `excluded_paths` в `.squawk.toml`. `PostgresMigrator::migrate_up()` при старте
+  не бери: он не ставит блокировку, и на пустой базе вторая копия сервиса
+  падает. Если команду запустить нельзя (нет сети), всё равно подключи
+  `riverqueue`, а команду назови автору первым шагом. Схему River по памяти не
+  пиши и своей очередью её не заменяй.
+- **Повторы.** Пауза растёт с каждой ошибкой: 1 секунда, 16, 81, 256 и дальше
+  как четвёртая степень номера. 25 попыток по умолчанию занимают 20 дней.
+  Другое число задаёт `.opts(InsertOpts::default().with_max_attempts(8))` перед
+  `.tx`, другие паузы — `retry_policy(Doubling)` у builder-а. Так выглядит
+  `exponential` из BullMQ с 5 секундами (`Timestamp` из `riverqueue::jiff`):
+
+  ```rust
+  struct Doubling;
+
+  impl RetryPolicy for Doubling {
+      fn next_retry(
+          &self,
+          job: &JobRow,
+          _error: &WorkError,
+          _now: Timestamp,
+      ) -> Duration {
+          const FIRST: Duration = Duration::from_secs(5);
+
+          let failures = job.errors.len().try_into().unwrap_or(u32::MAX);
+          FIRST.saturating_mul(2_u32.saturating_pow(failures))
+      }
+  }
+  ```
+
+- **Убитый процесс.** Его задача возвращается через `with_rescue_after`, а по
+  умолчанию через час. Срок не короче `job_timeout`, который по умолчанию равен
+  минуте.
+- **Повторная доставка.** Задача может выполниться дважды: процесс убит после
+  отправки и до записи итога. Получателю передавай id события из аргументов
+  задачи, а в своей базе заверши её через
+  `context.job_complete_tx(&mut transaction)` в одной транзакции с результатом
+  (`context` — первый аргумент обработчика, `WorkContext`).
+- **Последняя попытка.** Если на ней процесс убит, River ставит задаче
+  `discarded`, а обработчик об этом не узнаёт. Состояние `failed`, которое видит
+  пользователь, ставь запросом по таблице `river_job` раз в минуту:
+
+  ```sql
+  UPDATE orders SET receipt = 'failed'
+  FROM river_job AS job
+  WHERE job.kind = 'send_receipt' AND job.state = 'discarded'
+    AND orders.id = (job.args ->> 'order_id')::bigint
+    AND orders.receipt = 'queued';
+  ```
+
+- **Предел.** `QueueConfig::new(8)` действует на один процесс. Пока старая и
+  новая версии работают вместе, задач вдвое больше. Если внешняя система
+  больше не выдержит, раздели предел между копиями.
+
+**Не делай, когда:**
+
+- Работу после перезапуска можно потерять или начать заново: обновить кеш,
+  собрать метрики. Хватит задачи из карточки
+  [«Lifecycle фоновой задачи»](runtime.md#lifecycle-фоновой-задачи).
+- Работа повторяется по календарю, и по строке видно, что ей пора: сброс
+  счётчика в начале дня. Раз в минуту и при старте выполняй
+  `UPDATE ... WHERE last_reset_at < date_trunc('day', now(), 'UTC')`. Такой
+  запрос догонит пропущенный день и не сбросит счётчик второй раз.
+- Проект уже работает на другой очереди. У `graphile_worker` включи
+  `heartbeat_interval`: без него задача убитого процесса не вернётся никогда. У
+  `apalis-postgres` паузу `RetryPolicy::with_backoff` отсчитывает сам процесс:
+  перезапуск её обрывает, а задача всё это время занимает место из
+  `concurrency`.
+
+**Почему:** отправка после `commit` без очереди теряет событие, если процесс
+упал между ними. В своей очереди захват, аренду, повторы и возврат задач после
+падения пришлось бы писать и проверять самому, а в `riverqueue` они готовы.
+
+**Эталон:** в reference нет базы данных.

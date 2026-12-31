@@ -184,6 +184,9 @@ binary/orchestration boundary, где ошибку остаётся снабди
 SQL, который собирается динамически. Выбирай только feature своей СУБД и runtime;
 database rows преобразуй в доменные типы на границе repository.
 
+Для фоновых задач в той же базе бери `riverqueue`: карточка [«Очередь задач в
+PostgreSQL»](../../rust-application-architecture/references/postgres.md#очередь-задач-в-postgresql).
+
 **Не делай, когда:** проекту нужен ORM/data mapper другого уровня или уже
 выбран другой driver. Не выпускай pool, transaction и row types в domain core;
 не собирай SQL из пользовательских строк.

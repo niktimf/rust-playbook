@@ -35,12 +35,16 @@
 # - where korsai is installed, it is the release ci/check.sh pins, its step
 #   rejects a function nobody calls, keeps silent about a rule that the
 #   template leaves out and passes without that function;
+# - where squawk is installed, it is the release that ci/check.sh and CI pin,
+#   and its step takes a migration without blocking statements, rejects an
+#   index built without CONCURRENTLY, also in a file not yet in git, and stops
+#   when there are no migrations;
 # - the crate deny check of ci/check.sh passes on reference/, whose domain
 #   crate has its own deny.toml, and rejects a crate whose deny.toml bans a
 #   crate it takes.
 # Needs cargo, git, jq, cargo-deny, cargo-hack, cargo-playbook and
-# cargo-modules; korsai is optional. Exits non-zero on the first mismatch
-# report.
+# cargo-modules; korsai and squawk are optional. Exits non-zero on the first
+# mismatch report.
 set -euo pipefail
 
 rust=$(cd "$(dirname "$0")/.." && pwd)
@@ -501,6 +505,72 @@ if command -v korsai > /dev/null; then
     fi
 else
     echo "warning: korsai is not installed, its step is not checked" >&2
+fi
+
+echo "== squawk"
+pinned=$(sed -n 's/.*cargo install --locked squawk@\([0-9.]*\).*/\1/p' \
+    "$check_sh")
+ci_pinned=$(sed -n 's/.*squawk-cli@\([0-9.]*\).*/\1/p' \
+    "$rust/../.github/workflows/ci.yml")
+if [ -z "$pinned" ] || [ "$ci_pinned" != "$pinned" ]; then
+    echo "CI installs squawk $ci_pinned, ci/check.sh pins $pinned" >&2
+    status=1
+fi
+if command -v squawk > /dev/null; then
+    installed=$(squawk --version | cut -d ' ' -f 2)
+    if [ "$installed" != "$pinned" ]; then
+        echo "squawk $installed is installed, ci/check.sh pins $pinned" >&2
+        status=1
+    fi
+    sed -n '/^# PostgreSQL migrations that would/,/^fi$/p' "$check_sh" \
+        > "$work/squawk.sh"
+    shop="$work/squawk"
+    mkdir -p "$shop/crates/store/migrations"
+    git -c init.defaultBranch=main init --quiet "$shop"
+    # squawk_check: the step as ci/check.sh runs it, with nothing to read.
+    squawk_check() {
+        (cd "$shop" && sh -eu "$work/squawk.sh") \
+            > "$work/squawk.out" 2>&1 < /dev/null
+    }
+    if ! squawk_check; then
+        echo "the migration check ran without .squawk.toml" >&2
+        status=1
+    fi
+    cp "$rust/templates/squawk.toml" "$shop/.squawk.toml"
+    if squawk_check || ! grep -q 'no migrations' "$work/squawk.out"; then
+        echo "the migration check went on without migrations" >&2
+        status=1
+    fi
+    cat > "$shop/crates/store/migrations/1_orders.sql" <<'SQL'
+SET LOCAL lock_timeout = '5s';
+
+CREATE TABLE orders (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    placed_at timestamptz NOT NULL
+);
+SQL
+    git -C "$shop" add .
+    cat > "$shop/crates/store/migrations/2_index.sql" <<'SQL'
+-- no-transaction
+-- squawk-ignore require-lock-timeout
+CREATE INDEX CONCURRENTLY orders_placed_at_idx ON orders (placed_at);
+SQL
+    if ! squawk_check; then
+        echo "the migration check rejected safe migrations:" >&2
+        cat "$work/squawk.out" >&2
+        status=1
+    fi
+    printf '%s\n' "SET LOCAL lock_timeout = '5s';" \
+        'CREATE INDEX orders_placed_at_idx ON orders (placed_at);' \
+        > "$shop/crates/store/migrations/2_index.sql"
+    if squawk_check \
+        || ! grep -q 'require-concurrent-index-creation' "$work/squawk.out"
+    then
+        echo "the migration check accepted an index that blocks writes" >&2
+        status=1
+    fi
+else
+    echo "warning: squawk is not installed, its step is not checked" >&2
 fi
 
 if [ "$status" -eq 0 ]; then

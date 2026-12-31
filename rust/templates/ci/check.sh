@@ -189,6 +189,24 @@ done <<EOF
 $crates
 EOF
 
+# PostgreSQL migrations that would stop the service while they wait for a
+# lock or rebuild a table, or drop what the running version still reads. The
+# step runs where the project has .squawk.toml (templates/squawk.toml) and
+# sees a new file before `git add`. One place exempts itself with a comment
+# `-- squawk-ignore <rule>`. The plugin hook leaves this step out. The version
+# is pinned, the rules change between versions:
+#     cargo install --locked squawk@2.77.0
+if [ -f .squawk.toml ]; then
+    migrations=$(git ls-files --cached --others --exclude-standard \
+        'migrations/*.sql' '*/migrations/*.sql')
+    # Without files squawk would wait for SQL on its standard input.
+    if [ -z "$migrations" ]; then
+        echo ".squawk.toml is here, but there is no migrations/*.sql" >&2
+        exit 1
+    fi
+    printf '%s\n' "$migrations" | tr '\n' '\0' | xargs -0 squawk
+fi
+
 # Defects that show only in the whole workspace, by the rules listed in
 # [workspace.metadata.korsai] of the root Cargo.toml. A place exempts itself
 # with a comment `// korsai-ignore[<rule>]: <reason>`. korsai needs its own

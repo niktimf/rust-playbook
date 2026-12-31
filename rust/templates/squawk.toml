@@ -1,0 +1,26 @@
+# Squawk checks the PostgreSQL migrations of the project; ci/check.sh runs it.
+# Copy this file to the root of the workspace as .squawk.toml.
+
+# The PostgreSQL version of production.
+pg_version = "18.0"
+
+# SQLx runs a migration in one transaction, unless the file starts with
+# `-- no-transaction`.
+assume_in_transaction = true
+
+excluded_rules = [
+    # Asks for `IF NOT EXISTS`, so that a migration can run again after a
+    # failure in the middle. SQLx leaves nothing half done: a migration is one
+    # transaction or, with `-- no-transaction`, one statement. And after a
+    # failed CREATE INDEX CONCURRENTLY an index stays that no query uses:
+    # `IF NOT EXISTS` would take it for a finished one.
+    "prefer-robust-stmts",
+    # Building an index or validating a constraint takes minutes on a large
+    # table and does not block it. The wait for a lock is what stops the
+    # service, and require-lock-timeout limits it.
+    "require-statement-timeout",
+]
+
+# An applied migration cannot change, SQLx compares its checksum. Migrations
+# written before Squawk are listed here, not edited.
+excluded_paths = ["*.down.sql"]

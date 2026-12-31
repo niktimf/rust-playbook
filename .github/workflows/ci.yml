@@ -66,6 +66,7 @@ jobs:
       - run: >-
           cargo install --locked --git https://github.com/niktimf/cargo-playbook
           --tag v0.2.0
+      - run: npm install --global squawk-cli@2.77.0
       - run: bash rust/scripts/check-templates.sh
       - run: bash rust/scripts/check-hooks.sh
       - run: bash codex/check-plugin.sh

@@ -3001,3 +3001,25 @@ HashDoS теперь невозможен.
   берёт `DefaultHashBuilder`, с `std::hash::RandomState` собирается; вызов
   несуществующей функции под чужим `cfg` clippy на своей системе не видит,
   с `--target aarch64-linux-android` находит (E0425).
+
+## Squawk: проверка миграций PostgreSQL (2026-12-31)
+
+Решение автора: добавить Squawk в шаблон (вопрос 1 разбора «Антипаттернов
+PostgreSQL», спека §7, пункт 8).
+
+- Squawk, список правил и настройки: https://squawkhq.com/docs/rules и
+  https://github.com/sbdchd/squawk (проверен выпуск 2.77.0 от 2026-12-24)
+- `CREATE INDEX CONCURRENTLY`, негодный индекс после сбоя и запрет внутри
+  транзакции: https://www.postgresql.org/docs/18/sql-createindex.html
+- `NOT VALID` и `VALIDATE CONSTRAINT`:
+  https://www.postgresql.org/docs/18/sql-altertable.html
+- `lock_timeout`:
+  https://www.postgresql.org/docs/18/runtime-config-client.html
+- SQLx, `-- no-transaction` и замок миграций (`pg_advisory_lock`):
+  https://docs.rs/sqlx/0.9.1/sqlx/macro.migrate.html
+- Проба 2026-12-31 (PostgreSQL 18.4, SQLx 0.9.1): обычный `SELECT` ждал 4 с за
+  `ALTER TABLE`, который сам ждал долгого чтения. Два экземпляра с одной
+  миграцией `CREATE INDEX CONCURRENTLY` при старте: на 2 млн строк второй
+  получил `deadlock detected`, а индекс построился; на 6 млн строк
+  `deadlock detected` получил первый, второй упал с `already exists`, индекс
+  остался негодным, и следующий запуск тоже упал.

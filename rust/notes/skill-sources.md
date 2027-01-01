@@ -3274,3 +3274,14 @@ PostgreSQL», спека §7, пункт 8).
 - В CI его запускают uv и ruff:
   https://github.com/astral-sh/uv/blob/main/.github/workflows/check-lint.yml,
   https://github.com/astral-sh/ruff/blob/main/.github/workflows/ci.yaml
+
+## Tonic: сроки потока и `skip_debug` (2027-01-01)
+
+Проверено запуском на `tonic` 0.14.11 и `prost` 0.14.6.
+
+- Три срока по 300 мс: вызов без ответа закончился через 301 мс, поток после
+  первого сообщения молчал 2 с без ошибки.
+- `skip_debug` вложенного сообщения даёт E0277 во внешнем, со своим `impl Debug`
+  собирается.
+- `2^-25`: std `{:e}` даёт `2.9802322387695313e-8`, `ryu-js` 1.0.4
+  `2.9802322387695312e-8`.

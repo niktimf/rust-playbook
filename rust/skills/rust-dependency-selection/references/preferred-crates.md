@@ -297,8 +297,8 @@ defaults; `.env` нужен для локального запуска.
 Где читается конфигурация, описывает карточка
 [«Значения среды в конфиге»](../../rust-application-architecture/references/boundaries.md#значения-среды-в-конфиге).
 
-**Не делай, когда:** достаточно нескольких явных `std::env::var` в composition
-root. Не делай `.env` production secret store.
+**Не делай, когда:** достаточно аргументов и нескольких переменных окружения:
+их разбирает clap (`#[arg(env = ...)]`). Не делай `.env` production secret store.
 
 **Почему:** единая typed configuration boundary делает precedence и ошибки
 старта явными.

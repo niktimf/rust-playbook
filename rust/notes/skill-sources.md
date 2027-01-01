@@ -3225,3 +3225,19 @@ PostgreSQL», спека §7, пункт 8).
 - Проба с `TaskTracker` (`tokio-util` 0.7.20): без обработчика паника задачи
   видна только текстом в stderr. С ним JSON-лог получил запись ERROR с местом
   паники, именем span-а и его полем.
+
+## Фоновые задачи, которые живут вместе с сервисом (2027-01-01)
+
+- `tokio-graceful-shutdown` 0.20.0, MIT OR Apache-2.0:
+  https://docs.rs/tokio-graceful-shutdown. Пробы: ошибка и паника задачи
+  останавливают остальные, код 1; SIGTERM, код 0; зависшая задача, ошибка после
+  срока; ранний `Ok(())` сервис не останавливает. В лог попадает только верхний
+  текст ошибки, с `{error:#}` попадает вся цепочка.
+- `TaskTracker` и `CancellationToken` у Matrix Authentication Service:
+  https://github.com/element-hq/matrix-authentication-service/blob/main/crates/cli/src/lifecycle.rs
+- Нода Miden считает конец любой постоянной задачи ошибкой и останавливает
+  остальные: https://github.com/0xMiden/node/blob/main/crates/utils/src/tasks.rs
+- Neon завершает процесс, если упала важная задача:
+  https://github.com/neondatabase/neon/blob/main/pageserver/src/task_mgr.rs
+- Не взяты: `task-supervisor` 0.6.0 (перезапуск на месте; на crates.io от него
+  никто не зависит) и `ractor` 0.16.7 (весь сервис становится акторами).

@@ -46,6 +46,16 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    бинарника. Hook плагина этот шаг не запускает: каждый крейт собирается
    по разу на каждую свою feature.
 
+   `cargo hack test --workspace` запускает тесты каждого крейта отдельно.
+   Забытая feature может не сломать сборку, а изменить поведение: без
+   `float_roundtrip` `serde_json` иногда меняет последнюю цифру дробного числа.
+   `cargo test --workspace` этого не видит, feature включил сосед, а релиз
+   собирается через `-p` без него. Feature из `[dev-dependencies]` самого крейта
+   тесты всё равно получают: нужную коду включай в `[dependencies]`. Hook этот
+   шаг тоже не запускает. В проекте с nextest команда другая:
+   `cargo hack nextest run --workspace --no-tests=pass --locked`. Без
+   `--no-tests=pass` она падает на крейте без тестов.
+
    Инструмент со своим `Cargo.lock` (генератор, стенд, `fuzz/`) в workspace не
    входит, и команды выше его не видят. Блок после `cargo machete` находит такие
    файлы через `git ls-files` и запускает для каждого `cargo fmt`, clippy,

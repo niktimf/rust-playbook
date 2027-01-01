@@ -247,6 +247,52 @@ if ! (cd "$work/features" && sh -eu "$work/features.sh" \
     status=1
 fi
 
+echo "== tests of every crate alone"
+sed -n '/^# The tests once more/,/^cargo hack test/p' "$check_sh" \
+    > "$work/alone.sh"
+alone="$work/alone/crates"
+mkdir -p "$alone/rule/src" "$alone/shop/src" "$alone/stand/src"
+printf '%s\n' '[workspace]' 'members = ["crates/*"]' 'resolver = "3"' \
+    > "$work/alone/Cargo.toml"
+printf '%s\n' '[package]' 'name = "rule"' 'edition = "2024"' '' \
+    '[features]' 'strict = []' > "$alone/rule/Cargo.toml"
+echo 'pub fn limit() -> u8 { if cfg!(feature = "strict") { 5 } else { 0 } }' \
+    > "$alone/rule/src/lib.rs"
+# user CRATE FEATURES: a crate that takes rule with these features.
+user() {
+    printf '%s\n' '[package]' "name = \"$1\"" 'edition = "2024"' '' \
+        '[dependencies]' \
+        "rule = { path = \"../rule\", features = [$2] }" \
+        > "$alone/$1/Cargo.toml"
+}
+user shop ''
+user stand '"strict"'
+echo 'pub fn stand() -> u8 { rule::limit() }' > "$alone/stand/src/lib.rs"
+printf '%s\n' 'pub fn shop() -> u8 { rule::limit() }' \
+    '#[test]' 'fn keeps_the_limit() { assert_eq!(shop(), 5); }' \
+    > "$alone/shop/src/lib.rs"
+if ! (cd "$work/alone" && cargo generate-lockfile --offline --quiet \
+        && cargo test --workspace --locked --quiet > /dev/null 2>&1); then
+    echo "the crates of the test check do not pass together" >&2
+    status=1
+fi
+if (cd "$work/alone" && sh -eu "$work/alone.sh" \
+        > "$work/alone.out" 2>&1); then
+    echo "the test check accepted a crate that fails alone" >&2
+    status=1
+elif ! grep -q 'keeps_the_limit ... FAILED' "$work/alone.out"; then
+    echo "the test check failed without naming the test:" >&2
+    cat "$work/alone.out" >&2
+    status=1
+fi
+user shop '"strict"'
+if ! (cd "$work/alone" && sh -eu "$work/alone.sh" \
+        > "$work/alone.out" 2>&1); then
+    echo "the test check rejected crates that pass alone:" >&2
+    cat "$work/alone.out" >&2
+    status=1
+fi
+
 echo "== tools with their own Cargo.lock"
 sed -n '/^# A tool with its own Cargo.lock/,/^done$/p' "$check_sh" \
     > "$work/tools.sh"

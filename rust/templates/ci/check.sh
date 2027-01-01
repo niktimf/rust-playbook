@@ -49,6 +49,11 @@ cargo test --workspace --locked
 # dev-dependencies turn features on too. The plugin hook leaves this step out,
 # it builds a crate once for every feature.
 cargo hack clippy --workspace --each-feature --locked -- -D warnings
+# The tests once more, one crate at a time. `cargo test --workspace` adds up
+# the features of all the crates, and a release is built with -p: a crate that
+# forgot a feature which changes behavior (float_roundtrip of serde_json)
+# passes above and fails here. The plugin hook leaves this step out too.
+cargo hack test --workspace --locked
 # Broken intra-doc links and other rustdoc lints fire only when the docs are
 # built; private items are included because applications document them too.
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked

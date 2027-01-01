@@ -3250,3 +3250,15 @@ PostgreSQL», спека §7, пункт 8).
   большим сроком дал тому же тесту закончиться.
 - Включено у шести из десяти просмотренных проектов: Neon (60 с, 3),
   rust-analyzer (60 с, 5), Vector (30 с, 4), omicron, nextest, Materialize.
+
+## Тесты каждого крейта отдельно (2027-01-01)
+
+- Cargo складывает features выбранных пакетов:
+  https://doc.rust-lang.org/cargo/reference/features.html#feature-unification
+- Проба: крейт без `float_roundtrip` рядом с крейтом, который её включает.
+  `cargo test --workspace` проходит, `cargo hack test --workspace` (cargo-hack
+  0.6.48) падает; число `1.0000175854392759` через сборку `-p` выходит как
+  `1.000017585439276`.
+- Настройка Cargo `resolver.feature-unification = "package"` даёт то же, но пока
+  только на nightly: https://github.com/rust-lang/cargo/issues/14774
+- `rust/reference`, 107 тестов: 14 с против 9 с нуля, 1 с повторно.

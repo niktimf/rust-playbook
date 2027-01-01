@@ -24,6 +24,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo hack clippy --workspace --each-feature --locked -- -D warnings
+      - run: cargo hack test --workspace --locked
       - run: cargo doc --workspace --no-deps --document-private-items --locked
         env:
           RUSTDOCFLAGS: -D warnings

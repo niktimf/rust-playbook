@@ -192,8 +192,8 @@ unescaped_backticks = "warn"
 
 [workspace.lints.cargo]
 # A dependency that no target uses only slows the build. Cargo checks
-# `[dependencies]` and `[build-dependencies]`. Nothing checks
-# `[dev-dependencies]`: cargo-machete sees them only with `--with-metadata`.
+# `[dependencies]` and `[build-dependencies]`; cargo-shear in CI also covers
+# `[dev-dependencies]` and `[workspace.dependencies]`.
 unused_dependencies = "deny"
 
 [profile.release]

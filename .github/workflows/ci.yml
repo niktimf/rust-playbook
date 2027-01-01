@@ -19,7 +19,7 @@ jobs:
           components: rustfmt, clippy
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-deny,cargo-hack,cargo-machete,cbindgen@0.29.4
+          tool: cargo-deny,cargo-hack,cargo-shear,cbindgen@0.29.4
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --locked
@@ -33,7 +33,7 @@ jobs:
         run: |
           cargo deny --locked --manifest-path domain/Cargo.toml \
               --config domain/deny.toml check bans
-      - run: cargo machete
+      - run: cargo shear --locked
       - name: generated C header matches the Rust sources
         run: |
           cbindgen --config ffi/cbindgen.toml --crate rust-playbook-reference-ffi \

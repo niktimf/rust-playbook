@@ -35,8 +35,8 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    уровне `io` (карточка «Уровни крейтов» rust-application-architecture),
    если сам не делает ввода-вывода.
 4. Перенеси команды из [ci/check.sh](../../templates/ci/check.sh) в локальную
-   проверку и CI. Им нужны `cargo-deny`, `cargo-hack`, `cargo-machete`,
-   `cargo-modules`, `cargo-playbook` и `jq` (команды установки — в шапке
+   проверку и CI. Им нужны `cargo-deny`, `cargo-hack`, `cargo-modules`,
+   `cargo-playbook`, `cargo-shear` и `jq` (команды установки — в шапке
    `ci/check.sh`).
 
    `cargo hack clippy --each-feature` собирает каждый крейт отдельно и
@@ -56,8 +56,19 @@ description: Use when starting a new Rust project, crate, or workspace (cargo ne
    `cargo hack nextest run --workspace --no-tests=pass --locked`. Без
    `--no-tests=pass` она падает на крейте без тестов.
 
+   `cargo shear` находит зависимости, которые никто не использует, в том числе в
+   `[dev-dependencies]` и `[workspace.dependencies]`. Кода, который создаёт
+   макрос, он не видит: `tonic-prost`, нужный только коду из
+   `tonic::include_proto!`, он назовёт лишним. Проверь, что проект без
+   зависимости не собирается, и впиши её в исключения:
+
+   ```toml
+   [package.metadata.cargo-shear]
+   ignored = ["tonic-prost"]
+   ```
+
    Инструмент со своим `Cargo.lock` (генератор, стенд, `fuzz/`) в workspace не
-   входит, и команды выше его не видят. Блок после `cargo machete` находит такие
+   входит, и команды выше его не видят. Блок после `cargo shear` находит такие
    файлы через `git ls-files` и запускает для каждого `cargo fmt`, clippy,
    тесты и `cargo deny`. Запреты он берёт из корневого `deny.toml`; если
    инструменту нужны свои, положи `deny.toml` рядом с его `Cargo.toml`. Hook

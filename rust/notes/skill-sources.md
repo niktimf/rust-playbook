@@ -3262,3 +3262,15 @@ PostgreSQL», спека §7, пункт 8).
 - Настройка Cargo `resolver.feature-unification = "package"` даёт то же, но пока
   только на nightly: https://github.com/rust-lang/cargo/issues/14774
 - `rust/reference`, 107 тестов: 14 с против 9 с нуля, 1 с повторно.
+
+## Cargo-shear вместо cargo-machete (2027-01-01)
+
+- https://github.com/Boshen/cargo-shear, 1.14.1, MIT
+- Лишнюю dev-зависимость `cargo-machete` 0.10.1 назвал только с
+  `--with-metadata`, `cargo-shear` сразу. На рабочем проекте (41 крейт) machete с
+  флагом дал шесть ложных срабатываний, shear одно.
+- Ложное срабатывание `tonic-prost` с `include_proto!` повторено в маленьком
+  проекте, запись в `ignored` его снимает.
+- В CI его запускают uv и ruff:
+  https://github.com/astral-sh/uv/blob/main/.github/workflows/check-lint.yml,
+  https://github.com/astral-sh/ruff/blob/main/.github/workflows/ci.yaml

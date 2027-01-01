@@ -1,9 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 
-# Needs cargo-deny, cargo-hack, cargo-machete, cargo-modules, cargo-playbook
+# Needs cargo-deny, cargo-hack, cargo-modules, cargo-playbook, cargo-shear
 # and jq:
-#     cargo install --locked cargo-deny cargo-hack cargo-machete cargo-modules
+#     cargo install --locked cargo-deny cargo-hack cargo-modules cargo-shear
 #     cargo install --locked --git https://github.com/niktimf/cargo-playbook --tag v0.2.0
 #     apt-get install jq    # or: brew install jq
 
@@ -58,7 +58,9 @@ cargo hack test --workspace --locked
 # built; private items are included because applications document them too.
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items --locked
 cargo deny --locked check
-cargo machete
+# Dependencies that nothing uses, those of the tests too. It does not see code
+# made by a macro: such a crate goes to [package.metadata.cargo-shear] ignored.
+cargo shear --locked
 
 # A tool with its own Cargo.lock (a generator, a bench rig, fuzz/) is no
 # member of the workspace, and the commands above do not see it. --locked also

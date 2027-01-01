@@ -1674,7 +1674,9 @@ with-without` сам гоняет baseline без плагина и показы
      `[workspace.lints.cargo]` получает `unused_dependencies = "deny"`,
      член workspace наследует его через `[lints] workspace = true`
      (проверено: неиспользуемая зависимость роняет `cargo check`);
-     `cargo-machete` остаётся ради `[dev-dependencies]`. Крейт с `unsafe`
+     `cargo-machete` остаётся ради `[dev-dependencies]` (с 2027-01-01 по
+     решению автора вместо него `cargo-shear`: без `--with-metadata` machete
+     их не видел). Крейт с `unsafe`
      копирует и `[lints.cargo]`: шапка шаблона, `rust/reference/ffi` и шаг 1
      в rust-unsafe обновлены. Кейс `delegate-airport-table` (тема 6,
      неоднозначность карточки «Справочные данные»: «скриптом или

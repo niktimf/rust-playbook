@@ -30,6 +30,11 @@ Crates для тестов (`assert2`, `rstest`, `proptest`, `insta`, `assert_cm
 последний: из `a, b, c, d` без `a` выходит `d, b, c`. Порядок сохраняет
 `shift_remove`.
 
+Дробные числа `serde_json` пишет не так, как `JSON.stringify`: `7.0`, `1e-6` и
+`1e+16` вместо `7`, `0.000001` и `10000000000000000`. Если текст должен совпасть
+с текстом из JavaScript (подпись, сравнение ответов), бери число из
+`ryu_js::Buffer::format`.
+
 **Не делай, когда:** тип живёт только в domain core. Не подгоняй доменную модель
 под чужую wire schema и не считай успешную десериализацию полной бизнес-
 валидацией.
@@ -116,6 +121,10 @@ layers в `tower-http`. Что делает handler и где проходит �
 Если запросы шлют чужие клиенты, поставь перед ним `map_request`, который
 переводит значение заголовка в нижний регистр.
 
+`NormalizePathLayer::trim_trailing_slash` убирает все слеши с обоих концов пути:
+`//foo//` станет `/foo`. Если важен ровно один необязательный слеш в конце,
+сними его сам через `strip_suffix('/')`.
+
 **Не делай, когда:** core не обслуживает HTTP или проект уже использует другой
 web stack.
 
@@ -128,7 +137,9 @@ transport-граница оставляет доменную модель нез
 
 **Делай:** используй `reqwest`. Создай и переиспользуй один настроенный
 `reqwest::Client`, чтобы использовать connection pooling; централизованно задай
-timeout, redirect/TLS policy и остальные требования границы. Включай только
+timeout, redirect/TLS policy и остальные требования границы. Задай и
+`user_agent`: сам `reqwest` этот заголовок не отправляет, и API GitHub отвечает
+на такой запрос 403. Включай только
 нужные features, например JSON или streaming. Async client используй в
 Tokio-shell, а transport DTO преобразуй в доменные типы на границе.
 
@@ -173,6 +184,19 @@ println!("cargo::rerun-if-changed=../proto");
 
 `Endpoint::timeout` ограничивает ожидание только у клиента, сервер продолжает
 работу. Срок серверу передаёт `Request::set_timeout` (заголовок `grpc-timeout`).
+
+Ответ больше `max_decoding_message_size` клиент получает как
+`Code::OutOfRange`, тем же кодом сервер отвергает большой запрос. После
+команды, которая меняет состояние, считай такой исход неизвестным, а не
+отказом: сервер мог её выполнить.
+
+У сервера 0.14.11 не задавай `max_connection_age_grace` вместе с
+`max_connection_age`: мягкое закрытие тогда не начинается, и по истечении
+обоих сроков соединение обрывается вместе с вызовами.
+
+Полное имя сообщения для `Any` не пиши строкой: после
+`Config::enable_type_names()` его отдаёт `prost::Name::full_name()`. Такой
+`Config` передай в `compile_with_config`.
 
 Сообщению с паролем или токеном убери `Debug`: `skip_debug([".login.Login"])`.
 Описание метода в `tonic-prost-build` 0.14 обещает обратное. Вместе с
@@ -272,6 +296,10 @@ fn save(directory: &Path, state: &[u8]) -> io::Result<()> {
 файл остаётся на диске: дай ему узнаваемый `Builder::prefix` и удаляй такие при
 старте.
 
+Файл с точным именем, который должен исчезнуть вместе с владельцем (lock),
+создаёт `Builder` с `prefix("app.lock")`, `rand_bytes(0)` и `tempfile_in`. Если
+такой уже есть, вернётся `AlreadyExists`, и чужой файл останется на месте.
+
 **Не делай, когда:** в файл дописывают в конец (журнал) или его читает только
 тот запуск, который его создал.
 
@@ -298,7 +326,8 @@ defaults; `.env` нужен для локального запуска.
 [«Значения среды в конфиге»](../../rust-application-architecture/references/boundaries.md#значения-среды-в-конфиге).
 
 **Не делай, когда:** достаточно аргументов и нескольких переменных окружения:
-их разбирает clap (`#[arg(env = ...)]`). Не делай `.env` production secret store.
+их разбирает clap (`#[arg(env = ...)]`). Не делай `.env` production secret
+store.
 
 **Почему:** единая typed configuration boundary делает precedence и ошибки
 старта явными.
@@ -321,6 +350,12 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 Число или байт чужого формата переводит в вариант `#[derive(FromRepr)]`
 вместе с `#[repr(u8)]`, а не ручной `match`: `Kind::from_repr(byte)` возвращает
 `None` для неизвестного значения.
+
+Общее начало всех строк задаёт `#[strum(prefix = "node-")]`. Строку в
+константном контексте отдаёт `IntoStaticStr` с `#[strum(const_into_str)]`:
+`const TEXT: &str = Reason::TooLarge.into_str();`, в том числе для вариантов с
+полями. С вариантом `#[strum(transparent)]` он не собирается (E0015), там
+оставь обычный `IntoStaticStr`.
 
 **Не делай, когда:** из строки нужно разобрать вариант с данными:
 `EnumString` значения полей не разбирает. Тогда `FromStr` пиши вручную,
@@ -361,11 +396,21 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 'TIMESTAMPTZ' = "::jiff_sqlx::Timestamp"
 ```
 
+Дату как у `Date.toISOString` в JavaScript, всегда с тремя цифрами после
+секунд, в `jiff` даёт `format!("{timestamp:.3}")`. В `time` формат `Rfc3339`
+нулевую дробь опускает, там опиши формат макросом
+`time::serde::format_description!`.
+
 Идентификатор сущности, который приложение генерирует для первичного
 ключа БД, бери `Uuid::now_v7()` (feature `v7`): значения v7 растут со
 временем и ложатся в конец индекса B-tree, а случайный v4 пишет в
 случайные страницы. v4 оставь значению, по которому нельзя узнать время
 создания.
+
+`parse::<Uuid>()` принимает ещё запись без дефисов, в фигурных скобках и с
+`urn:uuid:`. Только форму с дефисами, в обоих регистрах, принимает
+`parse::<uuid::fmt::Hyphenated>()`. Если нужен ровно один текст на значение,
+сравни вход с `to_string()` результата.
 
 Адрес из конфига или от пользователя разбирай как `url::Url`: он требует схему
 и отдаёт логин, пароль и порт отдельно. Схему проверь сам: в
@@ -489,6 +534,8 @@ SysRng.try_fill_bytes(key.expose_secret_mut())?;
 `Semaphore` или пула задач. С `default-features = false` включи feature
 `alloc`: без неё нет `buffered`, `buffer_unordered`, `for_each_concurrent`,
 `join_all` и `try_join_all`. Для `FutureExt::shared` нужна feature `std`.
+Канал tokio превращает в поток `tokio_stream::wrappers::ReceiverStream`, а не
+свой `poll_fn` вокруг `poll_recv`; features ему не нужны.
 
 **Не делай, когда:**
 

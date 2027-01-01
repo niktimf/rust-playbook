@@ -3160,3 +3160,28 @@ PostgreSQL», спека §7, пункт 8).
   сборку со сломанным кодом, после `touch` собрал заново.
 - `clippy::non_canonical_partial_ord_impl` 0.1.101 отклонил `partial_cmp` с
   `let` и предложил `Some(self.cmp(other))`.
+
+## Ловушки библиотек из находок, вторая часть (2027-01-01)
+
+Проверено запуском, если не сказано другое.
+
+- `serde_json` 1.0.158 и `ryu-js` 1.0.4: `7.0`/`7`, `1e-6`/`0.000001`,
+  `1e+16`/`10000000000000000`.
+- `reqwest` 0.13.6: в запросе по умолчанию нет `User-Agent`. Требование GitHub:
+  https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api
+- `tower-http` 0.7.1: `//foo//` -> `/foo`.
+- `tonic` 0.14.11: `Status::out_of_range` в `codec/decode.rs` (по исходнику);
+  `max_connection_age_grace`: https://github.com/grpc/grpc-rust/issues/2905,
+  исправление https://github.com/grpc/grpc-rust/pull/2877 не влито.
+- `prost` 0.14.6 с `enable_type_names`: `full_name()` отдал `login.Login`.
+- `tempfile` 3.27.0 с `rand_bytes(0)`: имя `app.lock`, права 600, второй вызов
+  `AlreadyExists`, после drop файла нет. В документации этого нет.
+- `tokio-stream` 0.1.19 без features: `ReceiverStream` доступен.
+- `strum` 0.28.0: `prefix` и `const_into_str` работают вместе, `transparent` с
+  `const_into_str` даёт E0015.
+- `uuid` 1.30.1: `Uuid` принял все пять форм, `Hyphenated` две с дефисами.
+- `jiff` 1.1.1: `{:.3}` дал `2026-12-31T10:00:00.000Z`. `time` 0.3.55:
+  `Rfc3339` дал `2026-12-31T10:00:00Z`.
+- `backon` 1.7.1: 150,000006 мс при множителе 1.5.
+- `tokio-util` 0.7.20: `run_until_cancelled` и `DelayQueue` по документации,
+  `JoinMap::abort` законченной задачи вернул `true`, `join_next` отдал `Ok(5)`.

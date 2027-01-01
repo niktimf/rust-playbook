@@ -3194,7 +3194,9 @@ PostgreSQL», спека §7, пункт 8).
 - `dialoguer` 0.12.1 с `console` 0.16.8 и `inquire` 0.9.5 на псевдотерминале:
   Ctrl+C, Escape, Ctrl+U, stdout в файл, stdin не терминал; `inquire` с features
   по умолчанию и с `console`.
-- `glob` 0.3.4: `[^a]` совпал с `a` и `^`, не совпал с `b`.
+- `glob` 0.3.4: `[^a]` совпал с `a` и `^`, не совпал с `b`; `.x*` с
+  `require_literal_leading_dot` не нашёл `.xa`. Паника на имени не в UTF-8 видна
+  в исходнике (`to_str().unwrap()`, `src/lib.rs`).
 - `nftables` 0.6.3 и 0.7.0: запись `LT` и `GT` в JSON обеих версий; с 0.7.0
   программа вместо `nft`, которая пишет в stderr и выходит с кодом 1. Stderr в
   0.6.3 и отсутствие срока в обеих версиях видны в `helper.rs`.

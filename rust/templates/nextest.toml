@@ -8,3 +8,7 @@ nextest-version = { required = "0.9.131" }
 # A test that passed only on a retry fails the run, so retries added later
 # show a flaky test instead of turning it green.
 flaky-result = "fail"
+# A test that hangs is reported as slow every minute and stopped after three.
+# Without this it waits until the time limit of the CI job. A test that really
+# needs longer gets its own slow-timeout in [[profile.default.overrides]].
+slow-timeout = { period = "60s", terminate-after = 3 }

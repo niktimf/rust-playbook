@@ -3241,3 +3241,12 @@ PostgreSQL», спека §7, пункт 8).
   https://github.com/neondatabase/neon/blob/main/pageserver/src/task_mgr.rs
 - Не взяты: `task-supervisor` 0.6.0 (перезапуск на месте; на crates.io от него
   никто не зависит) и `ractor` 0.16.7 (весь сервис становится акторами).
+
+## Остановка зависшего теста в nextest (2027-01-01)
+
+- https://nexte.st/docs/features/slow-tests/
+- `cargo-nextest` 0.9.152: с `period = "3s"` и `terminate-after = 2` зависший тест
+  остановлен через 6 с и назван `TIMEOUT`, второй тест прошёл; `overrides` с
+  большим сроком дал тому же тесту закончиться.
+- Включено у шести из десяти просмотренных проектов: Neon (60 с, 3),
+  rust-analyzer (60 с, 5), Vector (30 с, 4), omicron, nextest, Materialize.

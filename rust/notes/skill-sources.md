@@ -3117,3 +3117,32 @@ PostgreSQL», спека §7, пункт 8).
   на `jiff` 1.1.1. `query!` с `jiff-sqlx` 1.0.0 и SQLx 0.9.1 читает и
   принимает `timestamptz` на PostgreSQL 18.4. Clippy с путями
   `jiff::Timestamp::now` и `jiff::ZonedDateTime::now` находит оба вызова.
+
+## Ловушки библиотек из находок (2027-01-01)
+
+Решение автора: записать все 13 замечаний в существующие карточки. Каждое
+проверено пробой или по исходнику.
+
+- `jsonwebtoken` 12.0.0: по умолчанию `leeway` 60, `validate_nbf` false; токен
+  через 30 с после `exp` принят, через 90 с отклонён. С `leeway = 0` принят
+  токен, у которого `exp` равен текущей секунде.
+- `config` 0.15.27: файл без прав с `required(false)` пропущен молча, с
+  `required(true)` ошибка; вместо `app.conf` прочитан `app.conf.toml`.
+- `tonic` 0.14.11: примечание у `Endpoint::timeout` в `endpoint.rs`:
+  https://docs.rs/tonic/0.14.11/tonic/transport/struct.Endpoint.html
+- `tonic-prost-build` 0.14.11: поле `emit_rerun_if_changed` нигде не читается,
+  новое сообщение в `.proto` вне крейта в код не попало, со своей строкой
+  `cargo::rerun-if-changed` попало. `skip_debug` передаётся в `prost-build`
+  0.14.6, который убирает `Debug` у сообщения и у его `oneof`.
+- `tokio-util` 0.7.20: `LinesCodec` отдал `PAY 20` без перевода строки, обёртка с
+  `decode_eof` по умолчанию вернула `bytes remaining on stream`.
+- `tower` 0.5.3: `call` без `poll_ready` у `ConcurrencyLimit` паникует.
+- `tower-http` 0.7.1: `GZip` даёт 415, после приведения к нижнему регистру 200.
+  Регистр не важен по RFC 9110, раздел 8.4.1.
+- `serde_json` 1.0.158 с `preserve_order`: `remove("a")` дал `d, b, c`.
+- `zeroize` 1.9.2: аллокатор пробы нашёл пароль в двух освобождённых буферах
+  после `to_vec` и ни в одном после `to_writer` в готовую ёмкость.
+- `url` 2 и `std`: `127.1`, `0x7f.1`, `2130706433` разобраны как `Host::Ipv4`, а
+  `parse::<IpAddr>()` их отвергает.
+- `cargo-deny` 0.22.2: `quinn-proto` 0.11.9 из git проходит, та же версия из
+  реестра даёт 8 уязвимостей.

@@ -26,6 +26,10 @@ Crates для тестов (`assert2`, `rstest`, `proptest`, `insta`, `assert_cm
 Путь к нему (`servers[1].port`) даёт `serde_path_to_error::deserialize`, не ищи
 его по тексту ошибки или номеру строки. Crate `config` называет ключ сам.
 
+С feature `preserve_order` метод `Map::remove` ставит на место удалённого ключа
+последний: из `a, b, c, d` без `a` выходит `d, b, c`. Порядок сохраняет
+`shift_remove`.
+
 **Не делай, когда:** тип живёт только в domain core. Не подгоняй доменную модель
 под чужую wire schema и не считай успешную десериализацию полной бизнес-
 валидацией.
@@ -58,6 +62,28 @@ CLI-синтаксис не должен становиться доменной
 по используемому API. Где запускать блокирующую и CPU-bound работу, описывает
 карточка [«Выбор async»](../../rust-application-architecture/references/runtime.md#выбор-async).
 
+`LinesCodec` из `tokio-util` в конце потока отдаёт и строку без `\n`: после
+обрыва связи вместо `PAY 200` придёт `PAY 20`. Если строку завершает только
+`\n`, оберни его и оставь `decode_eof` по умолчанию, который на остаток
+отвечает ошибкой:
+
+```rust
+/// Lines that end with `\n`; a cut line at the end of the stream is an error.
+struct WholeLines(LinesCodec);
+
+impl Decoder for WholeLines {
+    type Item = String;
+    type Error = LinesCodecError;
+
+    fn decode(
+        &mut self,
+        buffer: &mut BytesMut,
+    ) -> Result<Option<String>, LinesCodecError> {
+        self.0.decode(buffer)
+    }
+}
+```
+
 **Не делай, когда:** код является чистым synchronous core, выполняет CPU-bound
 parallelism или делает одну редкую последовательную операцию без concurrent
 I/O. Не добавляй Tokio только ради `async fn`.
@@ -79,6 +105,16 @@ layers в `tower-http`. Что делает handler и где проходит �
 Свой `impl Body` не пиши: тело из готовых байтов, из потока и пустое есть в
 `http-body-util` (`Full`, `StreamBody`, `Empty`), а разные тела к одному типу
 приводит `BodyExt::boxed_unsync`.
+
+Сервис Tower вызывай через `ServiceExt` (feature `util`):
+`service.oneshot(request)` для одного запроса,
+`service.ready().await?.call(request)` для повторных. Голый `call` пропускает
+`poll_ready`, и `concurrency_limit` на нём паникует.
+
+`RequestDecompressionLayer` (tower-http 0.7) сравнивает `Content-Encoding` с
+учётом регистра и на `GZip` отвечает 415, хотя по HTTP регистр там не важен.
+Если запросы шлют чужие клиенты, поставь перед ним `map_request`, который
+переводит значение заголовка в нижний регистр.
 
 **Не делай, когда:** core не обслуживает HTTP или проект уже использует другой
 web stack.
@@ -126,6 +162,22 @@ default features и создание нового client на каждый за�
 в общем каталоге, который собирают и сервер, и клиент.
 Сгенерированные сообщения — DTO: переводи их в доменные типы на границе, как
 serde-DTO. `protoc` ставь в CI явно отдельным шагом.
+
+О правке `.proto` вне каталога крейта cargo не узнаёт, и код остаётся старым.
+Метод `emit_rerun_if_changed` в `tonic-prost-build` 0.14 ничего не делает,
+поэтому выведи каталог в `build.rs` сам:
+
+```rust
+println!("cargo::rerun-if-changed=../proto");
+```
+
+`Endpoint::timeout` ограничивает ожидание только у клиента, сервер продолжает
+работу. Срок серверу передаёт `Request::set_timeout` (заголовок `grpc-timeout`).
+
+Сообщению с паролем или токеном убери `Debug`: `skip_debug([".login.Login"])`.
+Описание метода в `tonic-prost-build` 0.14 обещает обратное. Вместе с
+сообщением `Debug` теряет и его `oneof`; если секретов в нём нет, верни derive:
+`enum_attribute("login.Login.from", "#[derive(Debug)]")`.
 
 **Не делай, когда:** API публичный, его вызывает браузер или это простой
 CRUD: там HTTP/JSON на axum. Не копируй `.proto` в каждый крейт: копии
@@ -235,6 +287,13 @@ defaults; `.env` нужен для локального запуска.
 раз десериализуй и проверь итоговый `Settings`. `dotenvy` подключай только как
 локальный источник environment variables; production secrets получает обычным
 механизмом окружения/secret store.
+`File::required(false)` пропускает любую ошибку чтения: без прав на файл сервис
+стартует так, будто файла нет. К имени файла `config` ещё подставляет
+расширения: вместо `app.conf` он прочитает `app.conf.toml`. Необязательный файл
+по точному пути читай сам через `std::fs::read_to_string`, пропускай только
+`ErrorKind::NotFound`, а текст передавай в
+`File::from_str(&text, FileFormat::Toml)`.
+
 Где читается конфигурация, описывает карточка
 [«Значения среды в конфиге»](../../rust-application-architecture/references/boundaries.md#значения-среды-в-конфиге).
 
@@ -314,6 +373,11 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 внутри HTTP-стека (hyper, axum): он принимает и путь без хоста (`/orders`), и
 хост без схемы, а логин отдаёт только вместе с хостом.
 
+Хост отдельно от URL разбирай `url::Host::parse`. Строки `127.1`, `0x7f.1` и
+`2130706433` он отдаёт как `Host::Ipv4(127.0.0.1)`, а `parse::<IpAddr>()` их не
+узнаёт, и проверка «не адрес, значит домен» пропустит адрес под видом имени.
+IPv6 `Host::parse` ждёт в скобках: `[::1]`.
+
 Адрес клиента перед `IpNet::contains` приведи `to_canonical()`: без этого
 `::ffff:10.1.2.3` не входит в `10.0.0.0/8` и проходит мимо запрета. Сеть после
 разбора приведи `trunc()`: `10.0.0.5/8` разбирается без ошибки и не равна
@@ -339,6 +403,11 @@ IntoStaticStr)]` и `#[strum(serialize_all = "SCREAMING_SNAKE_CASE")]` или
 хешей через `==`. JWT подписывай и проверяй `jsonwebtoken`; алгоритм задавай
 явно (`Validation::new(Algorithm::HS256)` или асимметричный), проверяй `exp`
 и `aud`, если он есть. Ключ подписи загружай из конфига в `secrecy`.
+
+`Validation::new` принимает токен ещё 60 секунд после `exp` и не проверяет
+`nbf`. Запас на расхождение часов задай сам, `validation.leeway = 5`, и включи
+`validation.validate_nbf = true`: токен без `nbf` при этом проходит. С
+`leeway = 0` токен ещё годен в ту секунду, которая записана в `exp`.
 
 Параметры Argon2 (`Params`: память, итерации, потоки) хешер получает
 при создании, а не из констант внутри функции хеширования: прод передаёт

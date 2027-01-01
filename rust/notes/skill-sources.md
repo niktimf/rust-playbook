@@ -3204,3 +3204,15 @@ PostgreSQL», спека §7, пункт 8).
   https://github.com/torvalds/linux/blob/v6.13/net/ipv4/fib_trie.c,
   https://github.com/torvalds/linux/blob/v6.14/net/ipv4/fib_trie.c
 - `sysinfo` 0.40.5, `unix/linux/cpu.rs`: имя по `CPU part` (по исходнику).
+
+## Секрет как ключ множества (2027-01-01)
+
+- crates.io хранит только SHA-256 токена (`HashedToken`):
+  https://github.com/rust-lang/crates.io/blob/main/crates/crates_io_database/src/utils/token.rs
+- Для длинного случайного секрета хватает SHA-256, медленный хеш не нужен:
+  https://docs.sso.earthobservation.vam.wfp.org/architecture/decisions/adrs/0008-api-key-hashing
+- Проба: `SecretString` в `HashSet` (`secrecy` 0.10.3) даёт E0277, нет `Eq` и
+  `Hash`. `KeyDigest` и `AccessKey` из карточки собраны с lint-ами шаблона и
+  запущены (`sha2` 0.11, `derive_more` 2.1.1, `zeroize` 1.9.2).
+- `redact` 0.1.11: `Secret` умеет `Eq` и `Hash`, но память при drop сам не
+  обнуляет.

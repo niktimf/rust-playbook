@@ -3185,3 +3185,22 @@ PostgreSQL», спека §7, пункт 8).
 - `backon` 1.7.1: 150,000006 мс при множителе 1.5.
 - `tokio-util` 0.7.20: `run_until_cancelled` и `DelayQueue` по документации,
   `JoinMap::abort` законченной задачи вернул `true`, `join_next` отдал `Ok(5)`.
+
+## Заметки о библиотеках без карточки (2027-01-01)
+
+Файл `crate-notes.md` в `rust-dependency-selection`. Проверено запуском, если не
+сказано другое.
+
+- `dialoguer` 0.12.1 с `console` 0.16.8 и `inquire` 0.9.5 на псевдотерминале:
+  Ctrl+C, Escape, Ctrl+U, stdout в файл, stdin не терминал; `inquire` с features
+  по умолчанию и с `console`.
+- `glob` 0.3.4: `[^a]` совпал с `a` и `^`, не совпал с `b`.
+- `nftables` 0.6.3 и 0.7.0: запись `LT` и `GT` в JSON обеих версий; с 0.7.0
+  программа вместо `nft`, которая пишет в stderr и выходит с кодом 1. Stderr в
+  0.6.3 и отсутствие срока в обеих версиях видны в `helper.rs`.
+- `procfs-core` 0.18.0: `cpuinfo` от aarch64 дал `None`, таблица маршрутов с
+  метрикой `-1` дала ошибку целиком. `dev_status` по документации.
+- Печать метрики в ядре, `%d` в 6.13 и `%u` в 6.14:
+  https://github.com/torvalds/linux/blob/v6.13/net/ipv4/fib_trie.c,
+  https://github.com/torvalds/linux/blob/v6.14/net/ipv4/fib_trie.c
+- `sysinfo` 0.40.5, `unix/linux/cpu.rs`: имя по `CPU part` (по исходнику).

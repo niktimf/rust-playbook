@@ -16,6 +16,11 @@ description: Use when starting a new Rust project, application, or command-line 
 описывают не только выбор, но и настройку (параметры Argon2, API rand). Это
 список осознанно выбранных crates, а не исчерпывающий каталог экосистемы.
 
+Если задача берёт `dialoguer`, `inquire`, `glob`, `nftables` или `procfs` либо
+меняет код, который их вызывает, прочитай
+[references/crate-notes.md](references/crate-notes.md): там их поведение, о
+котором компилятор не предупредит.
+
 Перед добавлением конкретной версии или рекомендацией crate сверь его
 активность, MSRV и features с актуальными официальными сведениями: они
 меняются.

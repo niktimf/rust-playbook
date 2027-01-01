@@ -3218,3 +3218,10 @@ PostgreSQL», спека §7, пункт 8).
   запущены (`sha2` 0.11, `derive_more` 2.1.1, `zeroize` 1.9.2).
 - `redact` 0.1.11: `Secret` умеет `Eq` и `Hash`, но память при drop сам не
   обнуляет.
+
+## Паника фоновой задачи в логе (2027-01-01)
+
+- `tracing-panic` 0.1.4, MIT OR Apache-2.0: https://docs.rs/tracing-panic
+- Проба с `TaskTracker` (`tokio-util` 0.7.20): без обработчика паника задачи
+  видна только текстом в stderr. С ним JSON-лог получил запись ERROR с местом
+  паники, именем span-а и его полем.

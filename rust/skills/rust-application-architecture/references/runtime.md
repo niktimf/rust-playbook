@@ -360,7 +360,9 @@ fn fill_missing(recorded: Vec<CheckResult>, deadline: Duration) -> Vec<CheckResu
 работа идёт дальше), владелец — `tokio_util::task::TaskTracker` в
 состоянии приложения вместе с `CancellationToken`. Обработчик запускает
 задачу через `tracker.spawn(..)` и `JoinHandle` не хранит; задача сама
-логирует свою ошибку в конце тела и следит за токеном. Shutdown вызывает
+логирует свою ошибку в конце тела и следит за токеном. До конца тела при панике
+она не доходит: панику пишет в лог обработчик из карточки [«Structured
+tracing»](observability.md#structured-tracing). Shutdown вызывает
 `token.cancel()` и `tracker.close()` и ждёт `tracker.wait()` с
 ограничением по времени. Если у приложения ещё нет graceful shutdown,
 `TaskTracker` всё равно заводи: shutdown добавит карточка «Graceful
